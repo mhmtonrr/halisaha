@@ -1,0 +1,66 @@
+// Bildirim kutusunda aynı yerden gelenleri toplama (saf fonksiyonlar).
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  url: string;
+  created_at: string;
+  read_at: string | null;
+}
+
+/** Bildirimin geldiği yer: takım/grup, birebir konuşma, arkadaşlık veya diğer */
+export type Source = { kind: "group"; id: string } | { kind: "dm"; id: string } | { kind: "social" } | { kind: "other" };
+
+export function sourceOf(n: Pick<NotificationItem, "type" | "url">): Source {
+  const group = n.url.match(/^\/g\/([0-9a-f-]{36})/i);
+  if (group) return { kind: "group", id: group[1] };
+  const thread = n.url.match(/^\/sohbet\/([0-9a-f-]{36})/i);
+  if (thread) return { kind: "dm", id: thread[1] };
+  if (n.type === "friend" || n.url.startsWith("/sosyal")) return { kind: "social" };
+  return { kind: "other" };
+}
+
+/** Kart içindeki satır: en yeni bildirim + (sohbet mesajlarında) birleşen bildirim sayısı */
+export interface NotificationRow {
+  item: NotificationItem;
+  count: number;
+  unread: boolean;
+}
+
+export interface NotificationGroup {
+  key: string;
+  source: Source;
+  rows: NotificationRow[];
+  unread: number;
+}
+
+/**
+ * En yeniden eskiye sıralı bildirimleri kaynağa göre toplar; kartlar en son bildirimine göre sıralı kalır.
+ * Aynı sohbetin mesaj bildirimleri tek satırda birleşir.
+ */
+export function groupNotifications(items: NotificationItem[]): NotificationGroup[] {
+  const groups = new Map<string, NotificationGroup>();
+  const chats = new Map<string, NotificationRow>();
+  for (const item of items) {
+    const source = sourceOf(item);
+    const key = "id" in source ? `${source.kind}:${source.id}` : source.kind;
+    let group = groups.get(key);
+    if (!group) groups.set(key, (group = { key, source, rows: [], unread: 0 }));
+    const unread = !item.read_at;
+    if (unread) group.unread++;
+
+    const chatKey = item.type === "chat" || item.type === "dm" ? `${item.type}:${item.url}` : null;
+    const merged = chatKey ? chats.get(chatKey) : undefined;
+    if (merged) {
+      merged.count++;
+      merged.unread ||= unread;
+      continue;
+    }
+    const row = { item, count: 1, unread };
+    if (chatKey) chats.set(chatKey, row);
+    group.rows.push(row);
+  }
+  return [...groups.values()];
+}

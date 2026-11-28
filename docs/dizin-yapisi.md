@@ -33,6 +33,7 @@ src/app/g/[groupId]/GroupExtras.tsx  Grup sayfası ekleri: geçici/dağıtılmı
 src/app/g/[groupId]/istekler/page.tsx  Bekleyen istekler (6a): katılma, ilan onayı, öneri, başvuru sekmeleri (pending_requests)
 src/lib/reliability.ts   Güvenilirlik: oynadığı / (oynadığı + gelmediği) (saf, testli)
 src/lib/notify-rules.ts  Bildirim kuralları: kategori/tercih, alıcı planı, sohbet birleştirme, metinler, push sonucu (saf, testli)
+src/lib/notification-groups.ts  Bildirim kutusunda takım/grup, kişi ve arkadaşlığa göre toplama (saf)
 src/lib/notify.ts        notify(): kutuya yaz + web push gönder (service role; asla fırlatmaz); later(): yanıttan sonra çalıştır
 src/lib/recipients.ts    Alıcı bulma: grup üyeleri/yetkilileri, maç kadrosu, bağlı maçlar
 src/lib/cron-tick.ts     Zamanlanmış işler (/api/cron/tick, 15 dk): yedekten otomatik kadro, toplanan maç iptal, sonuçsuz, bugün maç var, skor/oylama hatırlatması
