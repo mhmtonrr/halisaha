@@ -100,7 +100,7 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 - `match_results.skipped` (karta işlememe nedeni); `rating_before` / `rating_after` = gösterilen. `matches.closed_at` (kapanış sırası).
 - `submit_ballot`: oy ve MVP tek işlemde; en az 3 kişi (hedef daha azsa hepsi); ikinci gönderim reddedilir.
 - `close_match` (yalnızca sunucu): sonuç, kart ve kapanış tek transaction; arada oy, kart veya başka kapanış olduysa `stale` döner, sunucu baştan hesaplar.
-- **Kilit** (yalnızca API rolleri; RPC ve service role etkilenmez): `status` `closed` yapılamaz, `closed_at` yazılamaz; oylamadaki/kapanmış maçta durum, skor, tarih, oylama süresi, tür, grup, rakip bağlantısı ve kadro (ekle/çıkar/takım) değişmez, maç silinemez; böyle maçı olan misafir silinemez (`remove_member` de reddeder, arayüz misafiri onunla siliyor).
+- **Kilit** (yalnızca API rolleri; RPC ve service role etkilenmez): `status` `closed` yapılamaz, `closed_at` yazılamaz; oylamadaki/kapanmış maçta durum, skor, tarih, oylama süresi, tür, grup, rakip bağlantısı ve kadro (ekle/çıkar/takım) değişmez, maç silinemez; böyle maçı olan misafir silinemez (`remove_member` de reddeder, arayüz misafiri onunla siliyor). Bağlı maç API'den `voting` yapılamaz (yalnızca `settle_linked_match`, skorlar eşleşince) ve rakip bağlantısı (`challenge_id`) API'den kurulup koparılamaz.
 - `claim_guest`: maçı çok olan kart kalır. `delete_group`: oylaması süren veya skor bekleyen (skor onayında ya da saati geçmiş planlı) maç varken reddeder.
 
 `0066_rating_v2_reset.sql` (eski kodu bozar):

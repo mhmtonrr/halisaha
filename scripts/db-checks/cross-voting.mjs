@@ -45,6 +45,8 @@ await as(1); await db.query(`select confirm_match($1, $2)`, [mA, kickoff]);
 await as(3); await db.query(`select confirm_match($1, $2)`, [mB, kickoff]);
 await as(1); await db.query(`update matches set score_a=3, score_b=2, status='played' where id=$1`, [mA]);
 await as(3); await db.query(`update matches set score_a=2, score_b=3, status='played' where id=$1`, [mB]);
+ok("bağlı maç skor eşleştirilmeden API'den oylamaya açılamaz", await fails(`update matches set status='voting' where id=$1`, [mB]));
+ok("rakip bağlantısı API'den koparılamaz", await fails(`update matches set challenge_id=null where id=$1`, [mB]));
 ok("skorlar eşleşti", (await q(`select settle_linked_match($1) r`, [mB]))[0].r === "settled");
 
 // --- çapraz oy (oy yalnızca submit_ballot ile, bir kez)

@@ -223,6 +223,20 @@ begin
         raise exception 'Oylamaya açılmış maç değiştirilemez';
       end if;
     end if;
+    -- Bağlı maç yalnızca iki takımın skoru eşleşince (settle_linked_match) oylamaya açılır; rakip bağlantısı da
+    -- API'den kurulup koparılamaz (0061 yalnızca toplanan maçı koruyordu)
+    if tg_op = 'INSERT' then
+      if new.challenge_id is not null then
+        raise exception 'Rakip bağlantısı yalnızca teklifle kurulur';
+      end if;
+    elsif tg_op = 'UPDATE' then
+      if new.challenge_id is distinct from old.challenge_id then
+        raise exception 'Rakip bağlantısı yalnızca teklifle kurulur';
+      end if;
+      if old.challenge_id is not null and new.status = 'voting' and old.status <> 'voting' then
+        raise exception 'Takımlar arası maçta oylama iki takımın skoru eşleşince açılır';
+      end if;
+    end if;
   end if;
   if tg_op = 'DELETE' then return old; end if;
   return new;
