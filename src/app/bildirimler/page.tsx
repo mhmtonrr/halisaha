@@ -33,23 +33,25 @@ const clean = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, "");
 function rowTitle({ item, ids }: NotificationRow) {
   // Sohbet bildiriminin başlığı grup/kişi adı: kart başlığında zaten yazıyor
   if (item.type === "chat" || (item.type === "dm" && !item.title.endsWith("mesaj isteği gönderdi"))) {
-    return ids.length > 1 ? `Yeni mesajlar (${ids.length} bildirim)` : "Yeni mesaj";
+    return ids.length > 1 ? "Yeni mesajlar" : "Yeni mesaj";
   }
   return item.type === "dm" ? "Mesaj isteği" : clean(item.title);
 }
 
-function Row({ row }: { row: NotificationRow }) {
+function Row({ row, place }: { row: NotificationRow; place: string }) {
   const n = row.item;
+  // Takım/grup adı kart başlığında: gövdenin başında tekrarlanmasın
+  const body = n.body?.startsWith(`${place} · `) ? n.body.slice(place.length + 3) : n.body;
   return (
     <div className={cx("flex items-start", row.unread && "bg-accent/5")}>
     <DismissLink href={n.url} ids={row.ids} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1 transition hover:bg-surface-high">
       <Icon name={ICON[n.type as NotificationType] ?? "notifications"} fill className={cx("mt-0.5 text-[20px]", row.unread ? "text-primary" : "text-muted")} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <span className={cx("truncate text-sm", row.unread ? "font-bold" : "font-medium")}>{rowTitle(row)}</span>
+          <span className={cx("line-clamp-2 min-w-0 text-sm", row.unread ? "font-bold" : "font-medium")}>{rowTitle(row)}</span>
           <span className="shrink-0 text-[11px] text-muted">{timeAgo(n.created_at)}</span>
         </div>
-        {n.body && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{n.body}</p>}
+        {body && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{body}</p>}
       </div>
       {row.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label="okunmamış" />}
     </DismissLink>
@@ -104,7 +106,7 @@ function GroupCard({ group, place }: { group: NotificationGroup; place: Place })
       </div>
       <div className="divide-y divide-line">
         {head.map((row) => (
-          <Row key={row.item.id} row={row} />
+          <Row key={row.item.id} row={row} place={place.name} />
         ))}
       </div>
       {rest.length > 0 && (
@@ -117,7 +119,7 @@ function GroupCard({ group, place }: { group: NotificationGroup; place: Place })
           </summary>
           <div className="divide-y divide-line border-t border-line">
             {rest.map((row) => (
-              <Row key={row.item.id} row={row} />
+              <Row key={row.item.id} row={row} place={place.name} />
             ))}
           </div>
         </details>
@@ -186,15 +188,7 @@ export default async function NotificationsPage() {
     <main>
       <LiveRefresh watches={[{ table: "notifications", filter: `user_id=eq.${user.id}` }]} />
       <MarkRead unread={unread} />
-      <Header
-        title="Bildirimler"
-        back="/"
-        right={
-          <Link href="/profil?sekme=ayarlar#bildirimler" className="rounded-lg px-2 py-1 text-sm text-accent hover:bg-pitch-800">
-            Ayarlar
-          </Link>
-        }
-      />
+      <Header title="Bildirimler" back="/" />
       {items.length === 0 ? (
         <Card className="space-y-2 text-center text-sm text-muted">
           <Icon name="notifications" className="text-[36px] text-primary" />
@@ -205,11 +199,17 @@ export default async function NotificationsPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          <form action={dismissNotifications.bind(null, null)} className="flex justify-end">
-            <ConfirmButton message="Tüm bildirimler silinsin mi?" className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-pitch-800">
-              Tümünü temizle
-            </ConfirmButton>
-          </form>
+          <div className="flex items-center justify-between">
+            <Link href="/profil?sekme=ayarlar#bildirimler" className="flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm text-accent hover:bg-pitch-800">
+              <Icon name="settings" className="text-[18px]" />
+              Ayarlar
+            </Link>
+            <form action={dismissNotifications.bind(null, null)}>
+              <ConfirmButton message="Tüm bildirimler silinsin mi?" className="min-h-11 rounded-lg px-2 text-sm text-muted hover:bg-pitch-800">
+                Tümünü temizle
+              </ConfirmButton>
+            </form>
+          </div>
           {groups.map((g) => (
             <GroupCard key={g.key} group={g} place={placeOf(g)} />
           ))}

@@ -31,6 +31,35 @@ ok("url sadece uygulama içi yol olabilir (// ve dış adres reddedilir)", await
   && await fails(`insert into notifications (user_id, type, title, url) values ($1,'vote','X','https://evil.com')`, [U(1)]));
 ok("geçersiz tür reddedilir", await fails(`insert into notifications (user_id, type, title, url) values ($1,'spam','X','/a')`, [U(1)]));
 
+// --- kutudan kaldırma (0063)
+const left = async () => (await q(`select count(*)::int c from notifications where dismissed_at is null`))[0].c;
+await ins(2, "friend");
+await as(2);
+const theirs = (await q(`select id from notifications`)).map((r) => r.id);
+await as(1);
+await db.query(`select dismiss_notifications(p_ids => $1::uuid[])`, [theirs]);
+await db.query(`select dismiss_notifications()`);
+await db.query(`select dismiss_notifications(p_path => '/g/y')`);
+ok("parametresiz veya başka yolla hiçbir bildirim kalkmaz", (await left()) === 2);
+await as(2);
+ok("başkasının bildirimini kaldıramaz (id verilse de)", (await left()) === theirs.length);
+await as(1);
+await db.query(`select dismiss_notifications(p_path => '/g/x')`);
+ok("sayfanın bildirimleri kalkar ve okundu sayılır", (await left()) === 0 && (await q(`select count(*)::int c from notifications where read_at is null`))[0].c === 0);
+await as(2);
+ok("aynı yoldaki başkasının bildirimi durur", (await left()) === theirs.length);
+await db.query(`select dismiss_notifications(p_ids => array[$1]::uuid[])`, [theirs[0]]);
+ok("tek bildirim kaldırılır", (await left()) === theirs.length - 1);
+await db.exec("reset role");
+await db.query(`insert into notifications (user_id, type, title, url) values ($1,'match','X','/g/x/m/1?kabul=1#a')`, [U(2)]);
+await as(2);
+await db.query(`select dismiss_notifications(p_path => '/g/x/m/1')`);
+ok("sorgu ve # eki yok sayılarak yol eşleşir", (await left()) === theirs.length - 1);
+await db.query(`select dismiss_notifications(p_all => true)`);
+ok("tümünü temizle: kendi hepsi kalkar, satırlar silinmez", (await left()) === 0 && (await q(`select count(*)::int c from notifications`))[0].c === theirs.length + 1);
+await db.exec("reset role; set role anon");
+ok("girişsiz kullanıcı fonksiyonu çağıramaz", await fails(`select dismiss_notifications(p_all => true)`));
+
 // --- abonelikler
 await as(1);
 await db.query(`select save_push_subscription('https://push.example/abc', 'p256', 'authkey', 'UA')`);
