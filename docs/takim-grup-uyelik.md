@@ -15,8 +15,8 @@
 
 **Grup istatistikleri (`/g/[id]/istatistik`, kullanıcı kararları 2026-11-29)**: sadece üyeler; takım istatistik sayfasından ayrı ekran. Yalnızca kapanmış, kendi aramızda maçlar. Dönem: Tümü / Bu yıl / Son 10 maç.
 Misafir ve ödünç oyuncular listelerde yok, maç/gol/katılımcı toplamlarında var; ayrılanlar da listelerde yok. Sıralama 3-1-0 (eşitlikte galibiyet %, gol, isim).
-Yapılan: Özet, Sıralama. Bekleyen sekmeler: **Rekorlar** (bir maçta en çok gol/asist, en yüksek maç puanı, en uzun galibiyet serisi, en farklı skor),
-**Katılım** (gelmeme değil katılım: gruba girişten ya da daha erken ilk maçtan sonraki maçların yüzdesi, üst üste katılım), **İkililer** (en çok kazanan ikili,
+Yapılan: Özet, Sıralama, **Rekorlar** (bir maçta en çok gol/asist, en yüksek maç puanı, en uzun galibiyet serisi (oynamadığı maç seriyi bozmaz), en farklı skor; paylaşılan rekorda herkes),
+**Katılım** (gelmeme değil katılım: gruba girişten ya da daha erken ilk maçtan sonraki maçların yüzdesi, üst üste katılım). Bekleyen sekme: **İkililer** (en çok kazanan ikili,
 en çok karşılaşanlar, en iyi ortağın, en zorlu rakibin; **maç eşiği yok, sayıyla sıralanır**, satırda "5 maçta 4 galibiyet"; eşitlikte daha az maçta kazanan/yenen,
 karşılaşmada en yeni).
 

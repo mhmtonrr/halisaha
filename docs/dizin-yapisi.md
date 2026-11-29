@@ -53,7 +53,8 @@ src/lib/invite.ts        Davet kodu: linkten/yazıdan kodu çıkarma, XXXXX-XXXX
 src/lib/fetch-in.ts      Büyük `in (...)` sorgularını parçalayıp sayfalayan yardımcı
 src/components/profile/ProfileView.tsx  Sekmeli profil (Genel/İstatistik/Maçlar/Ayarlar); /profil ve /oyuncu/[id] aynı bileşeni kullanır
 src/lib/team-stats.ts    Takım karnesi, form, seri, rakip bazlı geçmiş, puan tablosu (saf, testli)
-src/lib/group-stats.ts   Grup istatistikleri: dönem, özet, 3-1-0 oyuncu sıralaması (saf); group-stats-data.ts maç+kadro okuması
+src/lib/group-stats.ts   Grup istatistikleri: dönem, özet, 3-1-0 oyuncu sıralaması, rekorlar, katılım (saf); group-stats-data.ts maç+kadro okuması
+src/components/group/RecordsPanel.tsx  Grup rekorları sekmesi; AttendanceList.tsx katılım sekmesi
 src/components/group/GroupStats.tsx  Grup istatistik ekranı (dönem + sekmeler); StandingsTable.tsx sıralanabilir tablo; stats-href.ts sekmeler ve adres
 src/lib/discover-sort.ts  Keşfet grup ve "Adam arayan" sıralamaları (saf, testli)
 src/lib/team-sort.ts      Keşfet takım sıralama seçenekleri (saf, testli)

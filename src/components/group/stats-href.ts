@@ -3,6 +3,8 @@ import type { Period, Sort } from "@/lib/group-stats";
 export const TABS = [
   { key: "ozet", label: "Özet" },
   { key: "siralama", label: "Sıralama" },
+  { key: "rekorlar", label: "Rekorlar" },
+  { key: "katilim", label: "Katılım" },
 ] as const;
 export type Tab = (typeof TABS)[number]["key"];
 

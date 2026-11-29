@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { finalizeExpired } from "@/lib/finalize";
 import { formatDate, getGroupPlayers, isSquadMember } from "@/lib/data";
 import { loadGroupMatches } from "@/lib/group-stats-data";
-import { BALANCED_DIFF, PERIODS, SORTS, inPeriod, standings, summaryOf, type GroupMatch, type Period, type Sort } from "@/lib/group-stats";
+import { BALANCED_DIFF, PERIODS, SORTS, attendanceOf, inPeriod, standings, summaryOf, type GroupMatch, type Period, type Sort } from "@/lib/group-stats";
+import { AttendanceList } from "./AttendanceList";
+import { RecordsPanel } from "./RecordsPanel";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { Card, Header, SectionTitle, cx } from "@/components/ui";
 import { StandingsTable } from "./StandingsTable";
@@ -36,7 +38,17 @@ export async function GroupStats({
   const tab: Tab = TABS.find((t) => t.key === sekme)?.key ?? "ozet";
   const period: Period = PERIODS.find((p) => p.key === donem)?.key ?? "tumu";
   const sort: Sort = sirala && Object.hasOwn(SORTS, sirala) ? (sirala as Sort) : "puan";
-  const matches = inPeriod(await loadGroupMatches(supabase, groupId), period);
+  const all = await loadGroupMatches(supabase, groupId);
+  const matches = inPeriod(all, period);
+  const list = members.map((p) => ({ id: p.id, name: p.display_name }));
+  const photos = new Map(members.map((p) => [p.id, p.photo_url]));
+  // Katılım üyenin gruba girişinden itibaren hesaplanır
+  const joinedAt = new Map<string, string>();
+  if (tab === "katilim") {
+    const { data, error } = await supabase.from("group_players").select("id, created_at").eq("group_id", groupId).is("left_at", null);
+    if (error) throw error;
+    for (const r of data ?? []) joinedAt.set(r.id, r.created_at);
+  }
 
   return (
     <main>
@@ -48,7 +60,7 @@ export async function GroupStats({
       />
       <Header title="Grup istatistikleri" back={`/g/${groupId}`} />
 
-      <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist">
+      <div className="mb-3 grid grid-cols-4 gap-1rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -57,7 +69,7 @@ export async function GroupStats({
             role="tab"
             aria-selected={tab === t.key}
             className={cx(
-              "rounded-lg px-3 py-2 text-center text-sm font-semibold transition",
+              "rounded-lg px-1 py-2 text-center text-[13px] font-semibold transition",
               tab === t.key ? "bg-accent text-pitch-950" : "text-muted hover:bg-pitch-800",
             )}
           >
@@ -94,12 +106,17 @@ export async function GroupStats({
           period={period}
           sort={sort}
           myId={me.id}
-          rows={standings(
-            matches,
-            members.map((p) => ({ id: p.id, name: p.display_name })),
-            sort,
-          )}
-          photos={new Map(members.map((p) => [p.id, p.photo_url]))}
+          rows={standings(matches, list, sort)}
+          photos={photos}
+        />
+      ) : tab === "rekorlar" ? (
+        <RecordsPanel groupId={groupId} matches={matches} players={list} />
+      ) : tab === "katilim" ? (
+        <AttendanceList
+          groupId={groupId}
+          myId={me.id}
+          photos={photos}
+          rows={attendanceOf(matches, all, list.map((p) => ({ ...p, joinedAt: joinedAt.get(p.id)! })))}
         />
       ) : (
         <Summary groupId={groupId} matches={matches} />

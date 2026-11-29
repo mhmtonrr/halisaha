@@ -8,6 +8,8 @@ export interface GroupMatchPlayer {
   assists: number;
   saves: number;
   mvp: boolean;
+  /** Maç puanı; yeterli oy almadıysa null */
+  score: number | null;
 }
 
 export interface GroupMatch {
@@ -115,4 +117,118 @@ export function standings(matches: GroupMatch[], players: { id: string; name: st
   }
   const key = SORTS[sort];
   return [...rows.values()].filter((r) => r.played > 0).sort((a, b) => b[key] - a[key] || byPoints(a, b));
+}
+
+// ---------------------------------------------------------------------------
+// Rekorlar
+// ---------------------------------------------------------------------------
+
+export interface PlayerRecord {
+  value: number;
+  /** Rekoru paylaşanlar, yeniden eskiye; seride maç bağlantısı yoktur */
+  holders: { playerId: string; name: string; matchId: string | null; playedAt: string }[];
+}
+
+/** En yüksek değer ve ona ulaşanların hepsi; en az `min` değilse rekor yok */
+function best(entries: (PlayerRecord["holders"][number] & { value: number })[], min: number): PlayerRecord | null {
+  const value = Math.max(0, ...entries.map((e) => e.value));
+  if (value < min) return null;
+  const holders = entries
+    .filter((e) => e.value === value)
+    .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || a.name.localeCompare(b.name, "tr"));
+  return { value, holders };
+}
+
+/** Oyuncu rekorları sadece verilen oyunculardan; en farklı skor tüm maçlardan. */
+export function recordsOf(matches: GroupMatch[], players: { id: string; name: string }[]) {
+  const names = new Map(players.map((p) => [p.id, p.name]));
+  const oldest = [...matches].sort((a, b) => a.playedAt.localeCompare(b.playedAt) || a.id.localeCompare(b.id));
+
+  const goals: Parameters<typeof best>[0] = [];
+  const assists: Parameters<typeof best>[0] = [];
+  const ratings: Parameters<typeof best>[0] = [];
+  /** Oyuncunun süren galibiyet serisi ve en uzunu (oynamadığı maçlar seriyi bozmaz) */
+  const streaks = new Map<string, { current: number; longest: number; endedAt: string }>();
+
+  for (const m of oldest) {
+    for (const p of m.players) {
+      const name = names.get(p.playerId);
+      if (name === undefined) continue;
+      const entry = { playerId: p.playerId, name, matchId: m.id, playedAt: m.playedAt };
+      goals.push({ ...entry, value: p.goals });
+      assists.push({ ...entry, value: p.assists });
+      // Ekranda tek ondalık görünür; eşitlik de ona göre
+      if (p.score !== null) ratings.push({ ...entry, value: Math.round(p.score * 10) / 10 });
+      const s = streaks.get(p.playerId) ?? { current: 0, longest: 0, endedAt: m.playedAt };
+      const won = p.team === "A" ? m.scoreA > m.scoreB : m.scoreB > m.scoreA;
+      s.current = won ? s.current + 1 : 0;
+      if (won && s.current >= s.longest) {
+        s.longest = s.current;
+        s.endedAt = m.playedAt;
+      }
+      streaks.set(p.playerId, s);
+    }
+  }
+
+  const diff = (m: GroupMatch) => Math.abs(m.scoreA - m.scoreB);
+  const margin = Math.max(0, ...matches.map(diff));
+
+  return {
+    goals: best(goals, 1),
+    assists: best(assists, 1),
+    rating: best(ratings, 0.1),
+    winStreak: best(
+      [...streaks].map(([playerId, s]) => ({ playerId, name: names.get(playerId)!, matchId: null, playedAt: s.endedAt, value: s.longest })),
+      2,
+    ),
+    margin: margin > 0 ? { value: margin, matches: [...oldest].reverse().filter((m) => diff(m) === margin) } : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Katılım
+// ---------------------------------------------------------------------------
+
+export interface Attendance {
+  playerId: string;
+  name: string;
+  played: number;
+  /** Oyuncunun katılabileceği maç sayısı */
+  eligible: number;
+  /** 0-100 */
+  rate: number;
+  /** Son maçtan geriye üst üste katıldığı maç */
+  streak: number;
+  longest: number;
+}
+
+/**
+ * Katılım: oyuncunun gruba girişinden (daha erken maçı varsa ilk maçından) sonraki maçlar sayılır.
+ * `all` ilk maçı bulmak için tüm geçmiş, `matches` seçili dönem.
+ */
+export function attendanceOf(matches: GroupMatch[], all: GroupMatch[], players: { id: string; name: string; joinedAt: string }[]): Attendance[] {
+  const time = (iso: string) => new Date(iso).getTime();
+  const oldest = [...matches].sort((a, b) => time(a.playedAt) - time(b.playedAt) || a.id.localeCompare(b.id));
+  const first = new Map<string, number>();
+  for (const m of all) {
+    for (const p of m.players) first.set(p.playerId, Math.min(first.get(p.playerId) ?? Infinity, time(m.playedAt)));
+  }
+
+  return players
+    .map(({ id, name, joinedAt }) => {
+      const from = Math.min(time(joinedAt), first.get(id) ?? Infinity);
+      const row: Attendance = { playerId: id, name, played: 0, eligible: 0, rate: 0, streak: 0, longest: 0 };
+      for (const m of oldest) {
+        if (time(m.playedAt) < from) continue;
+        row.eligible++;
+        const came = m.players.some((p) => p.playerId === id);
+        if (came) row.played++;
+        row.streak = came ? row.streak + 1 : 0;
+        row.longest = Math.max(row.longest, row.streak);
+      }
+      row.rate = row.eligible ? Math.round((row.played / row.eligible) * 100) : 0;
+      return row;
+    })
+    .filter((r) => r.eligible > 0)
+    .sort((a, b) => b.rate - a.rate || b.played - a.played || a.name.localeCompare(b.name, "tr"));
 }
