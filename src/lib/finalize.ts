@@ -242,6 +242,28 @@ async function loadHistory(admin: SupabaseClient, pool: Pool): Promise<PairHisto
   return history;
 }
 
+/**
+ * Geçici sonuç oylama süresince sık hesaplanır (sayfa 15 sn'de bir yenilenir); eğilim geçmişi sunucu örneğinde
+ * saklanır. Anahtar son kapanış anını içerir: kapanan maç donduğundan geçmiş yalnızca yeni kapanışta değişir.
+ * Kapanış (`finalizeMatch`) önbellek kullanmaz.
+ */
+const historyCache = new Map<string, Promise<PairHistory>>();
+const HISTORY_CACHE_SIZE = 50;
+
+async function cachedHistory(admin: SupabaseClient, pool: Pool): Promise<PairHistory> {
+  const accounts = pool.rows.filter((r) => !r.guest).map((r) => r.key).sort();
+  const key = `${await lastClosedAt(admin)}|${accounts.join(",")}`;
+  let history = historyCache.get(key);
+  if (!history) {
+    history = loadHistory(admin, pool);
+    historyCache.set(key, history);
+    history.catch(() => historyCache.delete(key));
+    // En eski kayıt atılır
+    if (historyCache.size > HISTORY_CACHE_SIZE) historyCache.delete(historyCache.keys().next().value!);
+  }
+  return history;
+}
+
 type RatingRow = {
   raw: number;
   matches_played: number;
@@ -395,7 +417,7 @@ export async function provisionalScores(matchId: string, userId: string): Promis
   const pool = await loadOpenPool(admin, matchId);
   if (!pool || !pool.input.votes.some((v) => v.voterId === userId)) return null;
   if (new Set(normalizeVotes(pool.input).map((v) => v.voterId)).size < CONFIG.MIN_PROVISIONAL_VOTERS) return null;
-  const result = computeMatch(pool.input, await loadHistory(admin, pool));
+  const result = computeMatch(pool.input, await cachedHistory(admin, pool));
   const byKey = new Map(result.players.map((p) => [p.playerId, p]));
   return pool.rows.flatMap((r) => {
     const p = byKey.get(r.key);
