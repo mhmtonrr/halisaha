@@ -1,6 +1,6 @@
 # Yeni puanlama ve oylama tasarımı
 
-**Durum:** kararlaştırıldı (2026-11-29). Üç parça da `puanlama-v2` dalında, test edilmedi (motor artık `src/lib/rating.ts`); canlıda (`main`) hâlâ eski motor çalışıyor.
+**Durum:** kararlaştırıldı (2026-11-29). Üç parça da `puanlama-v2` dalında (motor artık `src/lib/rating.ts`); Vitest ve `db:check` geçti, oylama e2e çalıştırılmadı; canlıda (`main`) hâlâ eski motor çalışıyor.
 Deneme motoru, eski motor ve ölçümler: `scripts/sim/` (`engine-v2.ts`, `rating-v1.ts`; `rating-sim.ts`, `takim-ornegi.ts`, `rakip-sim.ts`).
 
 ## Hedefler

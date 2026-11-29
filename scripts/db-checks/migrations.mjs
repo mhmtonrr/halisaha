@@ -3,12 +3,12 @@ import path from "path";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
-/** supabase/migrations altındaki tüm SQL dosyalarını sırayla birleştirir */
-export function allMigrations() {
+/** supabase/migrations altındaki SQL dosyalarını (süzgece uyanları) sırayla birleştirir */
+export function allMigrations(filter = () => true) {
   const dir = path.join(process.cwd(), "supabase/migrations");
   return fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && filter(f))
     .sort()
     .map((f) => fs.readFileSync(path.join(dir, f), "utf8"))
     .join("\n");
@@ -18,15 +18,16 @@ export function allMigrations() {
  * Supabase'e benzeyen gömülü bir Postgres kurar ve tüm migration'ları uygular:
  * auth şeması, auth.uid() (auth.current tablosundan), authenticated/anon rolleri ve
  * Supabase'deki gibi public şemasındaki yeni tablo/fonksiyonlara varsayılan yetkiler.
+ * `upTo` ("0064" gibi) verilirse yalnızca o numaraya kadarki migration'lar uygulanır (veri göçü kontrolü için).
  */
-export async function setupDb() {
+export async function setupDb({ upTo } = {}) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create schema auth;
     create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
     create table auth.current (uid uuid);
     create function auth.uid() returns uuid language sql stable as $$ select uid from auth.current limit 1 $$;
-    create role authenticated; create role anon;
+    create role authenticated; create role anon; create role service_role;
     grant usage on schema public, auth to authenticated, anon;
     grant all on all tables in schema auth to authenticated;
     alter default privileges in schema public grant all on tables to authenticated, anon;
@@ -42,7 +43,7 @@ export async function setupDb() {
     grant all on storage.objects to authenticated, anon;
     grant select on storage.buckets to authenticated, anon;
   `);
-  await db.exec(allMigrations());
+  await db.exec(allMigrations((f) => !upTo || f.slice(0, 4) <= upTo));
   // Kontrollerdeki current_date İstanbul günü olsun (sunucu istanbul_today() ile karşılaştırır; yoksa 21-24 UTC arası kontroller çöker)
   await db.exec(`set time zone 'Europe/Istanbul'`);
   return db;
