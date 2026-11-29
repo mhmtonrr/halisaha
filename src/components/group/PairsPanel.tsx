@@ -41,7 +41,7 @@ export function PairsPanel({
     <li key={`${a.playerId}:${b.playerId}`} className={cx("flex items-center gap-3 px-4 py-2.5", (a.playerId === myId || b.playerId === myId) && "bg-primary/10")}>
       <div className="flex shrink-0">
         {avatar(a)}
-        {avatar(b, "-ml-3 ring-2 ring-surface-container")}
+        {avatar(b, "-ml-1.5 ring-2 ring-surface-container")}
       </div>
       <Text title={`${a.name} & ${b.name}`} sub={sub} />
     </li>

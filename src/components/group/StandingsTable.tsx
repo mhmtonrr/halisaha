@@ -4,7 +4,9 @@ import { cx } from "@/components/ui";
 import { SORTS, type Period, type Sort, type Standing } from "@/lib/group-stats";
 import { statsHref } from "./stats-href";
 
-const COLS = "grid grid-cols-[1.25rem_minmax(0,1fr)_repeat(4,1.3rem)_1.7rem_1.6rem_repeat(2,1.3rem)_1.75rem] items-center gap-0.5 px-2";
+// 360 px altında sayı sütunları daralır ki ad kelime ortasından bölünmesin
+const COLS =
+  "grid grid-cols-[1.25rem_minmax(0,1fr)_repeat(4,1.3rem)_1.7rem_1.6rem_repeat(2,1.3rem)_1.75rem] items-center gap-0.5 px-2 max-[359px]:grid-cols-[1rem_minmax(0,1fr)_repeat(4,1.05rem)_1.5rem_1.4rem_repeat(2,1.05rem)_1.5rem] max-[359px]:px-1.5";
 
 const HEADS: { sort: Sort; label: string; title: string }[] = [
   { sort: "mac", label: "O", title: "Oynadığı maç" },

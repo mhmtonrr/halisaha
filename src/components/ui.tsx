@@ -67,14 +67,14 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 /** `leading`: geri okunun yerine geçen özel düğme (ör. sihirbazda önceki adım) */
 export function Header({ title, back, right, leading }: { title: ReactNode; back?: string; right?: ReactNode; leading?: ReactNode }) {
   return (
-    <header className="flex items-center gap-3 py-4">
+    <header className="flex items-center gap-3 py-4 max-[359px]:gap-1.5">
       {leading}
       {back && !leading && (
         <BackLink fallback={back}>
           <Icon name="arrow_back" className="text-[22px]" />
         </BackLink>
       )}
-      <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold tracking-tight">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold tracking-tight max-[359px]:text-base">{title}</h1>
       {right}
       <MenuControls />
     </header>

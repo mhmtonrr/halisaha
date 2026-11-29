@@ -106,7 +106,7 @@ export default async function StatsPage({
           { table: "group_players", filter: `group_id=eq.${groupId}` },
         ]}
       />
-      <Header title="Takım istatistikleri" back={`/g/${groupId}`} />
+      <Header title="İstatistikler" back={`/g/${groupId}`} />
       <div className="mb-5 flex items-center gap-3">
         <TeamBadge id={group.id} name={group.name} color={group.color} logo={group.logo} />
         <div className="min-w-0 flex-1">

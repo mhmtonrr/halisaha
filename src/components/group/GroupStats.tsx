@@ -59,7 +59,7 @@ export async function GroupStats({
           { table: "group_players", filter: `group_id=eq.${groupId}` },
         ]}
       />
-      <Header title="Grup istatistikleri" back={`/g/${groupId}`} />
+      <Header title="İstatistikler" back={`/g/${groupId}`} />
 
       <div className="mb-3 grid grid-cols-5 gap-0.5 rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist">
         {TABS.map((t) => (
@@ -70,7 +70,7 @@ export async function GroupStats({
             role="tab"
             aria-selected={tab === t.key}
             className={cx(
-              "rounded-lg py-2 text-center text-xs font-semibold transition sm:text-[13px]",
+              "rounded-lg py-2 text-center text-xs font-semibold transition max-[359px]:text-[11px] sm:text-[13px]",
               tab === t.key ? "bg-accent text-pitch-950" : "text-muted hover:bg-pitch-800",
             )}
           >

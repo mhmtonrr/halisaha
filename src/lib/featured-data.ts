@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchIn } from "@/lib/fetch-in";
-import { one } from "@/lib/data";
+import { fetchAll, one } from "@/lib/data";
 import { findTeams, type TeamSummary } from "@/lib/teams-data";
 import { loadCandidates, loadCandidatesByIds } from "@/lib/players-data";
 import type { PlayerCandidate } from "@/lib/player-search";
@@ -96,15 +96,18 @@ async function weeklyMvps(): Promise<MvpEntry[]> {
 async function risingStars(): Promise<RiserEntry[]> {
   const admin = createAdminClient();
   type M = { played_at: string };
-  const { data, error } = await admin
-    .from("match_results")
-    .select("player_id, rating_before, rating_after, matches!inner(played_at)")
-    // Yalnızca karta işleyen maçlar "puanlı maç" sayılır
-    .is("skipped", null)
-    .gte("matches.played_at", new Date(Date.now() - 30 * DAY).toISOString())
-    .limit(3000);
-  if (error) throw error;
-  const rows = (data ?? []) as { player_id: string; rating_before: number; rating_after: number; matches: M | M[] }[];
+  const since = new Date(Date.now() - 30 * DAY).toISOString();
+  const rows = await fetchAll<{ player_id: string; rating_before: number; rating_after: number; matches: M | M[] }>((from, to) =>
+    admin
+      .from("match_results")
+      .select("player_id, rating_before, rating_after, matches!inner(played_at)")
+      // Yalnızca karta işleyen maçlar "puanlı maç" sayılır
+      .is("skipped", null)
+      .gte("matches.played_at", since)
+      .order("match_id")
+      .order("player_id")
+      .range(from, to),
+  );
   if (!rows.length) return [];
 
   const playerIds = [...new Set(rows.map((r) => r.player_id))];
