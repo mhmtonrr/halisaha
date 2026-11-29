@@ -7,6 +7,7 @@ import { loadGroupMatches } from "@/lib/group-stats-data";
 import { BALANCED_DIFF, PERIODS, SORTS, attendanceOf, inPeriod, standings, summaryOf, type GroupMatch, type Period, type Sort } from "@/lib/group-stats";
 import { AttendanceList } from "./AttendanceList";
 import { RecordsPanel } from "./RecordsPanel";
+import { PairsPanel } from "./PairsPanel";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { Card, Header, SectionTitle, cx } from "@/components/ui";
 import { StandingsTable } from "./StandingsTable";
@@ -60,7 +61,7 @@ export async function GroupStats({
       />
       <Header title="Grup istatistikleri" back={`/g/${groupId}`} />
 
-      <div className="mb-3 grid grid-cols-4 gap-1rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist">
+      <div className="mb-3 grid grid-cols-5 gap-0.5 rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -69,7 +70,7 @@ export async function GroupStats({
             role="tab"
             aria-selected={tab === t.key}
             className={cx(
-              "rounded-lg px-1 py-2 text-center text-[13px] font-semibold transition",
+              "rounded-lg py-2 text-center text-xs font-semibold transition sm:text-[13px]",
               tab === t.key ? "bg-accent text-pitch-950" : "text-muted hover:bg-pitch-800",
             )}
           >
@@ -118,6 +119,8 @@ export async function GroupStats({
           photos={photos}
           rows={attendanceOf(matches, all, list.map((p) => ({ ...p, joinedAt: joinedAt.get(p.id)! })))}
         />
+      ) : tab === "ikililer" ? (
+        <PairsPanel groupId={groupId} matches={matches} players={list} photos={photos} myId={me.id} />
       ) : (
         <Summary groupId={groupId} matches={matches} />
       )}

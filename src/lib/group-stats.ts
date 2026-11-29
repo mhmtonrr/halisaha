@@ -186,6 +186,94 @@ export function recordsOf(matches: GroupMatch[], players: { id: string; name: st
 }
 
 // ---------------------------------------------------------------------------
+// İkililer
+// ---------------------------------------------------------------------------
+
+/** Aynı takımda oynayan iki oyuncu */
+export interface Duo {
+  a: { playerId: string; name: string };
+  b: { playerId: string; name: string };
+  played: number;
+  won: number;
+}
+
+/** Karşı takımlarda oynayan iki oyuncu; `a` daha çok yenen taraf */
+export interface Rivalry {
+  a: { playerId: string; name: string };
+  b: { playerId: string; name: string };
+  played: number;
+  aWon: number;
+  bWon: number;
+  lastPlayedAt: string;
+}
+
+/** Benim açımdan bir ortak ya da rakip */
+export interface PairRow {
+  playerId: string;
+  name: string;
+  played: number;
+  /** Ortakta birlikte kazandığımız, rakipte onun beni yendiği maç */
+  wins: number;
+}
+
+/**
+ * İkililer: sadece verilen oyuncular. Maç eşiği yok, sayıyla sıralanır;
+ * eşitlikte daha az maçta kazanan/yenen, karşılaşmada en yeni.
+ */
+export function pairsOf(matches: GroupMatch[], players: { id: string; name: string }[], myId: string) {
+  const names = new Map(players.map((p) => [p.id, p.name]));
+  const person = (id: string) => ({ playerId: id, name: names.get(id)! });
+  const duos = new Map<string, Duo>();
+  const rivalries = new Map<string, Rivalry>();
+
+  for (const m of matches) {
+    const list = m.players.filter((p) => names.has(p.playerId)).sort((a, b) => a.playerId.localeCompare(b.playerId));
+    const winner = m.scoreA > m.scoreB ? "A" : m.scoreB > m.scoreA ? "B" : null;
+    list.forEach((x, i) => {
+      for (const y of list.slice(i + 1)) {
+        const key = `${x.playerId}:${y.playerId}`;
+        if (x.team === y.team) {
+          const d = duos.get(key) ?? { a: person(x.playerId), b: person(y.playerId), played: 0, won: 0 };
+          d.played++;
+          if (winner === x.team) d.won++;
+          duos.set(key, d);
+        } else {
+          const r = rivalries.get(key) ?? { a: person(x.playerId), b: person(y.playerId), played: 0, aWon: 0, bWon: 0, lastPlayedAt: m.playedAt };
+          r.played++;
+          if (winner === x.team) r.aWon++;
+          else if (winner === y.team) r.bWon++;
+          if (m.playedAt > r.lastPlayedAt) r.lastPlayedAt = m.playedAt;
+          rivalries.set(key, r);
+        }
+      }
+    });
+  }
+
+  const label = (p: { a: { name: string }; b: { name: string } }) => `${p.a.name} ${p.b.name}`;
+  const byWins = (a: PairRow, b: PairRow) => b.wins - a.wins || a.played - b.played || a.name.localeCompare(b.name, "tr");
+
+  const partners: PairRow[] = [];
+  for (const d of duos.values()) {
+    const other = d.a.playerId === myId ? d.b : d.b.playerId === myId ? d.a : null;
+    if (other && d.won > 0) partners.push({ ...other, played: d.played, wins: d.won });
+  }
+  const rivals: PairRow[] = [];
+  for (const r of rivalries.values()) {
+    if (r.a.playerId === myId && r.bWon > 0) rivals.push({ ...r.b, played: r.played, wins: r.bWon });
+    else if (r.b.playerId === myId && r.aWon > 0) rivals.push({ ...r.a, played: r.played, wins: r.aWon });
+  }
+
+  return {
+    duos: [...duos.values()].filter((d) => d.won > 0).sort((a, b) => b.won - a.won || a.played - b.played || label(a).localeCompare(label(b), "tr")),
+    rivalries: [...rivalries.values()]
+      .map((r) => (r.bWon > r.aWon ? { ...r, a: r.b, b: r.a, aWon: r.bWon, bWon: r.aWon } : r))
+      .sort((a, b) => b.played - a.played || b.lastPlayedAt.localeCompare(a.lastPlayedAt) || label(a).localeCompare(label(b), "tr")),
+    partners: partners.sort(byWins),
+    rivals: rivals.sort(byWins),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Katılım
 // ---------------------------------------------------------------------------
 

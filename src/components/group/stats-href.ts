@@ -5,6 +5,7 @@ export const TABS = [
   { key: "siralama", label: "Sıralama" },
   { key: "rekorlar", label: "Rekorlar" },
   { key: "katilim", label: "Katılım" },
+  { key: "ikililer", label: "İkililer" },
 ] as const;
 export type Tab = (typeof TABS)[number]["key"];
 
