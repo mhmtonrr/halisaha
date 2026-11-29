@@ -27,7 +27,8 @@ import { TeamBadge } from "@/components/TeamBadge";
 import { SkillQueueBanner } from "@/components/SkillQueueBanner";
 import { Badge, Button, Card, ErrorNote, Header, Input, SectionTitle, cx } from "@/components/ui";
 import { OvrBadge, PositionChip, shortName } from "@/components/PlayerCard";
-import { VoteForm, VoteHeader } from "./VoteForm";
+import { VoteCleanup, VoteForm, VoteHeader } from "./VoteForm";
+import { ProvisionalView } from "./ProvisionalView";
 import { MatchSummary, type SummarySide } from "./MatchSummary";
 import { ResultsView } from "./ResultsView";
 import { WithdrawalSection, type WithdrawalRow } from "./WithdrawalSection";
@@ -992,16 +993,15 @@ async function VotingView({
   opp: Opponent | null;
   colors: Record<Team, string>;
 }) {
-  const { supabase } = await requireUser();
-  const [{ data: progressRaw }, { data: myVotes }, { data: myMvp }] = await Promise.all([
+  const { supabase, user } = await requireUser();
+  const [{ data: progressRaw }, { count: myVoteCount }] = await Promise.all([
     supabase.rpc("voting_progress", { p_match_id: matchId }),
     me
-      ? supabase.from("votes").select("target_id, score").eq("match_id", matchId).eq("voter_id", me.id)
-      : Promise.resolve({ data: [] as { target_id: string; score: number }[] }),
-    me
-      ? supabase.from("mvp_votes").select("target_id").eq("match_id", matchId).eq("voter_id", me.id).maybeSingle()
-      : Promise.resolve({ data: null as { target_id: string } | null }),
+      ? supabase.from("votes").select("target_id", { count: "exact", head: true }).eq("match_id", matchId).eq("voter_id", me.id)
+      : Promise.resolve({ count: 0 }),
   ]);
+  // Gönderilen oy kilitlidir: form yalnızca henüz oy vermemiş oyuncuya açılır
+  const sent = !!myVoteCount;
   const progress = (Array.isArray(progressRaw) ? progressRaw[0] : progressRaw) as
     | { voters: number; eligible: number }
     | undefined;
@@ -1011,13 +1011,13 @@ async function VotingView({
     <>
       {justVoted && (
         <p className="mb-4 rounded-xl bg-accent/10 p-3 text-center text-sm text-accent">
-          Oyların kaydedildi. Süre bitene kadar değiştirebilirsin.
+          Oyların kaydedildi. Sonuçlar herkes oy verince veya süre dolunca kesinleşir.
         </p>
       )}
       {justVoted && <PushPrompt reason="Sonuçlar açıklanınca haber verelim mi?" />}
       {justVoted && <SkillQueueBanner supabase={supabase} className="mb-4 block" />}
 
-      {me && me.userId ? (
+      {me && me.userId && !sent ? (
         <VoteForm
           groupId={groupId}
           matchId={matchId}
@@ -1040,15 +1040,28 @@ async function VotingView({
             saves: r.saves,
             position: r.position,
           }))}
-          initialScores={Object.fromEntries((myVotes ?? []).map((v) => [v.target_id, v.score]))}
-          initialMvp={myMvp?.target_id ?? null}
         />
       ) : (
         <>
           <section aria-label="Oylama" className="mb-3 rounded-2xl border border-white/10 bg-[#060d14]">
-            <VoteHeader status={status} title="Oylama sürüyor" />
+            <VoteHeader status={status} title={sent ? "Oyunu gönderdin" : "Oylama sürüyor"} />
           </section>
-          <Card className="text-center text-sm text-muted">Bu maçta oynamadığın için oy veremezsin.</Card>
+          {sent && me ? (
+            <>
+              <VoteCleanup matchId={matchId} voterId={me.id} />
+              <ProvisionalView
+                matchId={matchId}
+                userId={user.id}
+                myId={me.id}
+                players={[
+                  ...roster.map((r) => ({ ...r, color: colors[r.team] })),
+                  ...(opp?.roster.map((r) => ({ ...r, color: colors.B })) ?? []),
+                ]}
+              />
+            </>
+          ) : (
+            <Card className="text-center text-sm text-muted">Bu maçta oynamadığın için oy veremezsin.</Card>
+          )}
         </>
       )}
 
@@ -1066,6 +1079,9 @@ async function VotingView({
           <Button variant="secondary" className="w-full">
             Oylamayı şimdi kapat ve sonuçları açıkla
           </Button>
+          <p className="mt-2 text-center text-xs text-muted">
+            En az {CONFIG.MIN_CLOSE_VOTERS} kişinin oyu gerekli; herkese aynı puanı verenin oyu sayılmaz.
+          </p>
         </form>
       )}
     </>

@@ -2,7 +2,7 @@
 
 (CLAUDE.md'den taşındı; ilgili konuda çalışırken oku. Konu değişirse sadece bu dosyayı güncelle.)
 
-**Puanlama/oylama yenileniyor**: kararlaştırılan yeni tasarım `docs/puanlama-tasarimi.md` (henüz kodlanmadı; aşağısı canlıdaki davranış).
+**Puanlama/oylama yenileniyor**: tasarım `docs/puanlama-tasarimi.md`; `puanlama-v2` dalında kodlanıyor (aşağısı o dalın davranışı, canlıda henüz eskisi).
 
 **Maç ekranı sadeleşti (0053, 2026-11-26; aşağıdaki eski notlarda çelişen yerde bu geçerli)**: Sıra: yanıt şeridi → çekilme istekleri / başvurular → diziliş → **kadro panosu** (`RosterBoard.tsx`: Kadromuz / Yedekler / Gelmeyenler; takımdaki herkes bir bölümde (gelemem diyen, çıkarılan, davetli, yanıt vermeyen); yöneten tutamaçtan sürükler veya adına dokunup taşır → `moveRoster` → `move_roster(maç, kullanıcı, misafir satırı, 'in'|'reserve'|'out')`; misafir sadece kaptan/yetkili; takım dışı kişi ancak kadroda/yedekte yer aldıysa geri taşınır) → "Oyuncu mu eksik?" (kapalı: Adam ara + Oyuncu ekle) → skor → kesinleştir/ertele/iptal → en altta "Maça gelemeyeceğim" (**mazeret zorunlu**, en az 3 karakter). Kalktı: Rakip bölümü, saha ücreti düzenleme (ücret sihirbazda ve başlıkta durur), mevki düzenleme, "Üye ekle / kadrodan çıkar". **Rakip Maç ayarla'da zorunlu**; maç ekranında ayrı **Rakip** bölümü (`RivalSection.tsx`; toplanırken her durumda, kesin maçta yalnızca rakip yoksa): onay bekleyen teklif (takım, tarih, kaptan/yetkiliye "Teklifi geri çek" → `withdrawChallenge`), reddedilen teklif + yeni rakip seçimi, uygulama dışı rakip + "Rakibi değiştir", bağlı maçta "Onaylandı" başlıklı karşılaşma kartı; karşı teklif Teklifler sayfasından yanıtlanır. Diziliş şimdilik toplanma ekranında yok.
 
@@ -44,7 +44,7 @@ tek transaction. Arada oy, kart veya başka kapanış olursa `stale` döner ve s
 değişmez. Geçici maç puanları saklanmaz: `provisionalScores` (yalnızca oy vermiş hesaba, oyu sayılan 3+ kişiyle).
 Formül değişirse veya maç iptal edilirse tüm kapanmış maçlar baştan oynatılır (`recomputeAll`, aşağıdaki betik).
 
-**Oylama ekranı** (`VoteForm.tsx`): puanlar boş başlar, 1–10 düğmeleri + MVP (isteğe bağlı), takım arkadaşı/rakip sekmeleri. Ekran şimdilik kendi dışındaki herkesin puanlanmasını ister (düğme kapalı kalır); veritabanı en az 3 kişiyi kabul eder ("Görmedim" ekranı sırada). Gönderilmemiş puan/MVP cihazda taslak kalır (`localStorage` `hs-oy-<maç>-<oyuncu>`), sunucudakiyle eşleşince silinir.
+**Oylama ekranı** (`VoteForm.tsx`): puanlar boş başlar, 1–10 düğmeleri + MVP (isteğe bağlı), takım arkadaşı/rakip sekmeleri. Oyuncu başına "Görmedim"; en az 3 kişi (hedef azsa hepsi) puanlanınca gönderilir, yanıtsız kalan görmedim sayılır. Gönderim onay ister ve kilitlidir: form kapanır, yerine geçici maç puanları gelir (`ProvisionalView.tsx`). Gönderilmemiş puan/MVP cihazda taslak kalır (`localStorage` `hs-oy-<maç>-<oyuncu>`); gönderince `VoteCleanup` taslağı siler ve o cihazdaki oylama push bildirimlerini kapatır.
 
 **Maç özeti** (`MatchSummary.tsx`, oylamada ve sonrasında): skor + taraf bazında gol/asist/kurtarış yapanlar (gol krallığı bölümü yok).
 

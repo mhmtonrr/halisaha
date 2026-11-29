@@ -87,7 +87,16 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 
 1. ~~Motor (`rating-v2.ts`), testler, birleşik son doğrulama~~ (25 test geçti)
 2. ~~Veritabanı ve kapanış (aşağıdaki plan): 2a, 2b~~
-3. Ekranlar (VoteForm, maç sayfası, sonuçlar, kart gösterimi, sıralamalar), bildirimler (`sw.js`)
+3. Ekranlar (plan onaylandı 2026-11-29):
+   - ~~3a: oylama ekranı ("Görmedim", kilitli oy, geçici sonuç, cihazdaki oylama push'unu sayfa kapatır; `sw.js` değişmedi)~~
+   - 3b: sonuçlar ve istatistik. Karta işlememe nedeni (`match_results.skipped`) yazılır. Bugün ekranlar `weight > 0` ile
+     "puanlı" sayıyor; gün/hafta/kadro sınırına takılan maçın puanı da gizleniyor. Düzeltme: 2+ oy alan maçın puanı
+     gösterilir ve ortalamalara girer, yalnızca kart değişmez (sonuç ekranı, oyuncu sayfası, profil, maç listesi, rozet
+     ve istatistik hesapları).
+   - 3c: "geçici" etiketi → "kalibrasyonda" (grup listesi, kadro, oyuncu sayfası, profil); oyuncu sıralama eşiği 3 → 5
+     (öne çıkanlar, Keşfet rating sırası; 5'ten az maçlılar sıra numarasız sonda kalır, yükselenlere girmez; takım
+     sıralaması 3'te kalır); yardım sayfası, dokümanlar, Vitest ve `scripts/e2e/voting.mjs` (onay penceresi dahil;
+     çalıştırılmaz).
 
 **Yayın:** `0065`, `0066` ve `main`e alma 3. parçadan sonra **birlikte**. O zamana kadar canlı veritabanına hiçbir şey uygulanmaz.
 

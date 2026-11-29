@@ -43,6 +43,14 @@ export async function subscribeThisDevice(): Promise<{ endpoint: string; p256dh:
   return { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth };
 }
 
+/** Bu cihazda gösterilmiş, verilen etiketli bildirimleri kapatır (kullanıcının diğer cihazlarına erişemez) */
+export async function closeNotifications(tags: string[]): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  if (!reg?.getNotifications) return;
+  for (const tag of tags) for (const n of await reg.getNotifications({ tag })) n.close();
+}
+
 /** Bu cihazın aboneliğini kaldırır; kaldırılan endpoint'i döndürür (sunucudan da silinsin diye) */
 export async function unsubscribeThisDevice(): Promise<string | null> {
   const reg = await navigator.serviceWorker.getRegistration("/");
