@@ -14,7 +14,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ grou
   const { supabase, user } = await requireUser();
 
   const [{ data: target }, memberships] = await Promise.all([
-    supabase.from("groups").select("id, name, kind").eq("id", groupId).maybeSingle(),
+    supabase.from("groups").select("id, name, kind, archived_at").eq("id", groupId).maybeSingle(),
     getMemberships(supabase, user.id),
   ]);
   if (!target || target.kind !== "team") notFound();
@@ -24,12 +24,15 @@ export default async function ChallengePage({ params }: { params: Promise<{ grou
     (m) => m.group.kind === "team" && ["captain", "admin"].includes(m.role) && m.group.id !== groupId && !m.group.archived,
   );
   const setupHref = (from: string) => `/mac-ayarla?grup=${from}&rakip=${groupId}`;
-  if (mine.length === 1) redirect(setupHref(mine[0].group.id));
+  // Dağıtılmış takım teklif alamaz (veritabanı da engeller); sihirbaza hiç gönderme
+  if (!target.archived_at && mine.length === 1) redirect(setupHref(mine[0].group.id));
 
   return (
     <main>
       <Header title="Maç teklif et" back={`/g/${groupId}`} />
-      {mine.length === 0 ? (
+      {target.archived_at ? (
+        <Card className="text-center text-sm text-muted">{target.name} dağıtılmış; maç teklifi gönderilemez.</Card>
+      ) : mine.length === 0 ? (
         <Card className="space-y-3 text-center text-sm text-muted">
           <p>Teklif göndermek için bir takımın kaptanı veya yetkilisi olmalısın.</p>
           <LinkButton href="/takim-kur" variant="secondary" className="w-full">

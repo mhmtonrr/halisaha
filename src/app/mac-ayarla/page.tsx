@@ -39,7 +39,7 @@ export default async function MatchSetupPage({ searchParams }: { searchParams: P
   const [players, rival, home, friendRows] = await Promise.all([
     getGroupPlayers(supabase, group.id),
     rakip && group.kind === "team"
-      ? supabase.from("groups").select("id, name, kind").eq("id", rakip).eq("kind", "team").maybeSingle().then((r) => r.data)
+      ? supabase.from("groups").select("id, name, kind").eq("id", rakip).eq("kind", "team").is("archived_at", null).maybeSingle().then((r) => r.data)
       : Promise.resolve(null),
     supabase.from("groups").select("city").eq("id", group.id).maybeSingle().then((r) => r.data),
     supabase.from("friendships").select("user_a, user_b").eq("status", "accepted").limit(300).then((r) => r.data ?? []),
