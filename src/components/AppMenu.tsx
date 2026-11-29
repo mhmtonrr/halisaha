@@ -26,6 +26,7 @@ export function MenuControls({ className }: { className?: string }) {
   const { available, open } = useContext(MenuContext);
   const unread = useUnreadCount();
   const chatUnread = useChatUnread();
+  const path = usePathname();
   if (!available) return null;
   return (
     <div className={cx("flex shrink-0 items-center gap-2", className)}>
@@ -39,17 +40,19 @@ export function MenuControls({ className }: { className?: string }) {
           </span>
         )}
       </Link>
-      <Link href="/bildirimler" aria-label="Bildirimler" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-pitch-900 text-on-surface shadow-sm transition active:scale-95 hover:text-accent">
-        <Icon>
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-        </Icon>
-        {unread > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-pitch-950">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </Link>
+      {path !== "/bildirimler" && (
+        <Link href="/bildirimler" aria-label="Bildirimler" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-pitch-900 text-on-surface shadow-sm transition active:scale-95 hover:text-accent">
+          <Icon>
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </Icon>
+          {unread > 0 && (
+            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-pitch-950">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </Link>
+      )}
       <button
         type="button"
         onClick={open}

@@ -8,12 +8,15 @@ export interface NotificationItem {
   url: string;
   created_at: string;
   read_at: string | null;
+  group_id?: string | null;
+  group_name?: string | null;
 }
 
 /** Bildirimin geldiği yer: takım/grup, birebir konuşma, arkadaşlık veya diğer */
 export type Source = { kind: "group"; id: string } | { kind: "dm"; id: string } | { kind: "social" } | { kind: "other" };
 
-export function sourceOf(n: Pick<NotificationItem, "type" | "url">): Source {
+export function sourceOf(n: Pick<NotificationItem, "type" | "url" | "group_id">): Source {
+  if (n.group_id) return { kind: "group", id: n.group_id };
   const group = n.url.match(/^\/g\/([0-9a-f-]{36})/i);
   if (group) return { kind: "group", id: group[1] };
   const thread = n.url.match(/^\/sohbet\/([0-9a-f-]{36})/i);

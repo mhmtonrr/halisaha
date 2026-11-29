@@ -100,7 +100,7 @@ describe("metinler", () => {
     text.removedFromMatch("Grup", "g", "m", "Cum 21:00"),
     text.removedFromMatch("Grup", "g", "m", "Cum 21:00", true),
     text.inviteDeclined("Ali", "Grup", "g", "m"),
-    text.inviteRejected("Grup", "m", "Cum 21:00"),
+    text.inviteRejected("Grup", "g", "m", "Cum 21:00"),
     text.opponentScored("Kartallar", "g", "m", 3, 2),
     text.scoreMismatch("Kartallar", "g", "m"),
     text.challengeWithdrawn("Kartallar", "g"),

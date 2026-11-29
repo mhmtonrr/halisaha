@@ -11,6 +11,7 @@ import { ConfirmButton } from "@/components/settings/Interactive";
 import { dismissNotifications } from "@/lib/actions";
 import { MarkRead } from "./MarkRead";
 import { DismissLink } from "./DismissLink";
+import { SwipeRow } from "./SwipeRow";
 
 const ICON: Record<NotificationType, string> = { vote: "how_to_vote", poll: "campaign", match: "sports_soccer", offer: "handshake", listing: "person_search", chat: "forum", dm: "mail", invite: "shield", friend: "waving_hand" };
 
@@ -43,24 +44,26 @@ function Row({ row, place }: { row: NotificationRow; place: string }) {
   // Takım/grup adı kart başlığında: gövdenin başında tekrarlanmasın
   const body = n.body?.startsWith(`${place} · `) ? n.body.slice(place.length + 3) : n.body;
   return (
-    <div className={cx("flex items-start", row.unread && "bg-accent/5")}>
-    <DismissLink href={n.url} ids={row.ids} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1 transition hover:bg-surface-high">
-      <Icon name={ICON[n.type as NotificationType] ?? "notifications"} fill className={cx("mt-0.5 text-[20px]", row.unread ? "text-primary" : "text-muted")} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className={cx("line-clamp-2 min-w-0 text-sm", row.unread ? "font-bold" : "font-medium")}>{rowTitle(row)}</span>
-          <span className="shrink-0 text-[11px] text-muted">{timeAgo(n.created_at)}</span>
-        </div>
-        {body && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{body}</p>}
+    <SwipeRow ids={row.ids}>
+      <div className={cx("flex items-start", row.unread && "bg-accent/5")}>
+        <DismissLink href={n.url} ids={row.ids} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1 transition hover:bg-surface-high">
+          <Icon name={ICON[n.type as NotificationType] ?? "notifications"} fill className={cx("mt-0.5 text-[20px]", row.unread ? "text-primary" : "text-muted")} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className={cx("line-clamp-2 min-w-0 text-sm", row.unread ? "font-bold" : "font-medium")}>{rowTitle(row)}</span>
+              <span className="shrink-0 text-[11px] text-muted">{timeAgo(n.created_at)}</span>
+            </div>
+            {body && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{body}</p>}
+          </div>
+          {row.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label="okunmamış" />}
+        </DismissLink>
+        <form action={dismissNotifications.bind(null, row.ids)}>
+          <button type="submit" aria-label="Bildirimi sil" className="flex h-11 w-11 items-center justify-center text-muted transition hover:text-on-surface">
+            <Icon name="close" className="text-[18px]" />
+          </button>
+        </form>
       </div>
-      {row.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label="okunmamış" />}
-    </DismissLink>
-    <form action={dismissNotifications.bind(null, row.ids)}>
-      <button type="submit" aria-label="Bildirimi sil" className="flex h-11 w-11 items-center justify-center text-muted transition hover:text-on-surface">
-        <Icon name="close" className="text-[18px]" />
-      </button>
-    </form>
-    </div>
+    </SwipeRow>
   );
 }
 
@@ -133,7 +136,7 @@ export default async function NotificationsPage() {
   const { supabase, user } = await requireUser();
   const { data } = await supabase
     .from("notifications")
-    .select("id, type, title, body, url, created_at, read_at")
+    .select("id, type, title, body, url, created_at, read_at, group_id, group_name")
     .is("dismissed_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -158,11 +161,11 @@ export default async function NotificationsPage() {
   const teamOf = new Map((teams ?? []).map((t) => [t.id, t]));
   const personOf = new Map((people ?? []).map((p) => [p.id, p]));
 
-  function placeOf({ source }: NotificationGroup): Place {
+  function placeOf({ source, rows }: NotificationGroup): Place {
     if (source.kind === "group") {
       const t = teamOf.get(source.id);
       // Görme yetkisi kalmamış (ayrılınan özel grup) veya silinmiş
-      if (!t) return { name: "Takım / grup", mark: <IconMark name="shield" /> };
+      if (!t) return { name: rows.find((r) => r.item.group_name)?.item.group_name ?? "Takım / grup", mark: <IconMark name="shield" /> };
       return {
         name: t.name,
         hint: t.kind === "team" ? "Takım" : "Grup",

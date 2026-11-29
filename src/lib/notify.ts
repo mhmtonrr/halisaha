@@ -93,6 +93,8 @@ export async function notify(
       body: content.body,
       url: content.url,
       tag: content.tag ?? null,
+      group_id: content.place?.id ?? null,
+      group_name: content.place?.name ?? null,
     }));
     const { error } = await admin.from("notifications").insert(rows);
     if (error) throw error;

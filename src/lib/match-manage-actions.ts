@@ -134,7 +134,7 @@ export async function decideApplication(fd: FormData) {
     const r = result as "in" | "reserve" | "rejected";
     const name = await groupName(admin, m.group_id);
     const when = matchWhen(m.played_at, m.time_tbd);
-    const content = wasInvite && r === "rejected" ? text.inviteRejected(name, matchId, when) : text.applicationDecided(name, m.group_id, matchId, r, when);
+    const content = wasInvite && r === "rejected" ? text.inviteRejected(name, m.group_id, matchId, when) : text.applicationDecided(name, m.group_id, matchId, r, when);
     await notify([target], "match", content);
   });
   done(back, wasInvite && result === "rejected" ? "davet-onaylanmadi" : `basvuru-${result as string}`);

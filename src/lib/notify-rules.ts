@@ -71,6 +71,8 @@ export interface Content {
   body: string;
   url: string;
   tag?: string;
+  /** Adres takım/grup sayfası değilse bildirim kutusunda hangi takım/grup kartına düşeceği */
+  place?: { id: string; name: string };
 }
 
 export const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
@@ -125,6 +127,7 @@ export const text = {
     ),
     url: accepted ? `/g/${groupId}` : kind === "team" ? "/kesfet" : "/kesfet?sekme=grup",
     tag: `join-decided:${groupId}`,
+    place: { id: groupId, name: groupName },
   }),
   roleChanged: (groupName: string, groupId: string, roleLabel: string): Content => ({
     title: "🎖️ Rolün değişti",
@@ -256,11 +259,12 @@ export const text = {
     tag: `application-result:${matchId}`,
   }),
   /** Kadrodaki oyuncunun daveti onaylanmadı: davet edilene (maçı göremeyebilir, sohbete gider) */
-  inviteRejected: (groupName: string, matchId: string, when: string): Content => ({
+  inviteRejected: (groupName: string, groupId: string, matchId: string, when: string): Content => ({
     title: "Maç daveti onaylanmadı",
     body: truncate(join(groupName, when), 300),
     url: "/sohbet",
     tag: `application-result:${matchId}`,
+    place: { id: groupId, name: groupName },
   }),
   /** Gruba onay bekleyen ilan: o grubun kaptan/yetkililerine */
   listingNeedsApproval: (who: string, fromName: string, targetGroupId: string, when: string): Content => ({
@@ -337,6 +341,7 @@ export const text = {
     body: truncate(join(groupName, when), 300),
     url: outsider ? "/sohbet" : `/g/${groupId}/m/${matchId}`,
     tag: `match:${matchId}`,
+    place: { id: groupId, name: groupName },
   }),
   /** Bağlı maçta rakip skoru girdi; skor alıcı takımın açısından (kendi-rakip) */
   opponentScored: (opponent: string, groupId: string, matchId: string, own: number, theirs: number): Content => ({
@@ -412,6 +417,7 @@ export const text = {
     ),
     url: accepted ? `/g/${groupId}` : "/sosyal",
     tag: `invite-reply:${groupId}:${who}`,
+    place: { id: groupId, name: groupName },
   }),
   /** Sohbette paylaşılan maç/çağrı/ilan kartı */
   matchCard: (inviter: string, groupName: string, label: string, whenText: string, threadId: string, refId: string): Content => ({
