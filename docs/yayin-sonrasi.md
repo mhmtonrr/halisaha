@@ -20,5 +20,7 @@
 
 - **Takım logosu denetimi**: yüklenen logolarda otomatik uygunsuzluk kontrolü yok; açılıştan önce bildirme/kaldırma yolu eklenmeli.
 
+- **Maç doğrulaması (kitleye açılış şartı)**: uygulama içi fotoğraf + admin onayı; sahte maçla kart şişirmeye karşı tek koruma. Ayrıntı: `docs/puanlama-tasarimi.md`.
+
 ## Karar: yapılmayacaklar
 - **"Pas Ustası" rozeti**: pas isabeti verisi toplanmıyor; rozet kapsam dışı.

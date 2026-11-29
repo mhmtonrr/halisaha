@@ -104,7 +104,7 @@ scripts/setup-cron.mjs   Supabase pg_cron+pg_net ile /api/cron/tick'i 15 dakikad
 scripts/e2e/             Canlı veritabanına karşı Playwright akış testleri
 scripts/perf/ttfb.mjs   Sayfa yanıt süresi ölçümü (geçici kullanıcıyla canlı site, TTFB)
 scripts/recompute-all.ts Tüm ratingleri baştan hesaplar (vite-node ile, aşağıda)
-scripts/sim/              Puanlama simülasyonu: rating-sim.ts (kötü niyetli oy senaryoları), engine-v2.ts (deneme motoru, canlıda kullanılmaz); `npx vite-node scripts/sim/rating-sim.ts [senaryo|katman]`
+scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım: docs/puanlama-tasarimi.md): engine-v2.ts (deneme motoru), rating-sim.ts (`senaryo|katman|koruma|paket|hiz|kart`), takim-ornegi.ts (7 kişilik takım örneği, `alt`), rakip-sim.ts (rakip oyları); `npx vite-node scripts/sim/<dosya> [mod]`
 ```
 
 Sayfalar: `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)
