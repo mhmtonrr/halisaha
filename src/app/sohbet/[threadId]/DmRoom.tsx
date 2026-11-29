@@ -12,6 +12,9 @@ import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/NavHistory";
 import { cx } from "@/components/ui";
 import { useStickToBottom } from "@/components/useStickToBottom";
+import { Composer } from "@/components/chat/Composer";
+import { isContinued, time } from "@/components/chat/format";
+import { DaySeparator, LoadOlder, TextBubble } from "@/components/chat/Messages";
 import { MatchCardView, type LiveMatch, type MatchCard } from "./MatchCardView";
 
 export interface DmMessage {
@@ -39,36 +42,7 @@ export interface InviteInfo {
   inviter_id: string;
 }
 
-const MAX = 1000;
-const TZ = "Europe/Istanbul";
 const COLS = "id, author_id, kind, body, invite_id, card, match_id, revoked_at, deleted_at, created_at";
-const dayKey = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { timeZone: TZ });
-const time = (iso: string) => new Date(iso).toLocaleTimeString("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-
-function dayLabel(iso: string) {
-  const d = dayKey(iso);
-  if (d === dayKey(new Date().toISOString())) return "Bugün";
-  if (d === dayKey(new Date(Date.now() - 86400000).toISOString())) return "Dün";
-  return new Date(iso).toLocaleDateString("tr-TR", { timeZone: TZ, day: "numeric", month: "long", weekday: "long" });
-}
-
-function Linkify({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
-  return (
-    <>
-      {parts.map((p, i) =>
-        /^https?:\/\//.test(p) ? (
-          <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="underline">
-            {p}
-          </a>
-        ) : (
-          p
-        ),
-      )}
-    </>
-  );
-}
-
 const INVITE_STATUS: Record<InviteInfo["status"], string> = {
   pending: "Yanıt bekliyor",
   accepted: "Kabul edildi",
@@ -207,8 +181,7 @@ export function DmRoom({
     requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight - before + window.scrollY));
   }
 
-  async function send(e?: React.FormEvent) {
-    e?.preventDefault();
+  async function send() {
     const body = text.trim();
     if (!body || alreadyAsked) return;
     setError("");
@@ -317,13 +290,7 @@ export function DmRoom({
         </div>
       )}
 
-      {hasMore && (
-        <div className="py-2 text-center">
-          <button onClick={loadOlder} disabled={loadingOlder} className="rounded-full bg-pitch-800 px-3 py-1 text-xs text-muted hover:text-white">
-            {loadingOlder ? "Yükleniyor…" : "Daha eski mesajlar"}
-          </button>
-        </div>
-      )}
+      {hasMore && <LoadOlder loading={loadingOlder} onClick={loadOlder} />}
 
       {messages.length === 0 && (
         <div className="py-16 text-center text-muted">
@@ -335,17 +302,11 @@ export function DmRoom({
       <ol className="space-y-0.5">
         {messages.map((m, i) => {
           const prev = messages[i - 1];
-          const newDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
           const mine = m.author_id === meId;
-          const continued = !newDay && prev && prev.kind === "text" && m.kind === "text" && prev.author_id === m.author_id && new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60000;
           const invite = m.invite_id ? inviteOf.get(m.invite_id) : undefined;
           return (
             <li key={m.id}>
-              {newDay && (
-                <div className="my-3 text-center">
-                  <span className="rounded-full bg-pitch-800 px-3 py-1 text-[11px] text-muted">{dayLabel(m.created_at)}</span>
-                </div>
-              )}
+              <DaySeparator prev={prev?.created_at} at={m.created_at} />
               {m.kind === "match" && m.card ? (
                 <MatchCardView
                   card={m.card}
@@ -390,70 +351,29 @@ export function DmRoom({
                   </div>
                 </div>
               ) : (
-                <div className={cx("flex items-end gap-2", mine ? "justify-end" : "justify-start", !continued && "mt-2")}>
-                  <div className="max-w-[78%]">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(selected === m.id ? null : m.id)}
-                      className={cx(
-                        "block w-full whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-left text-[15px] leading-snug",
-                        m.deleted_at ? "border border-line italic text-muted" : mine ? "bg-accent text-pitch-950" : "bg-pitch-800",
-                        mine ? "rounded-br-md" : "rounded-bl-md",
-                        m.pending && "opacity-60",
-                        m.failed && "ring-1 ring-red-400",
-                      )}
-                    >
-                      {m.deleted_at ? "Bu mesaj silindi" : <Linkify text={m.body} />}
-                      <span className={cx("ml-2 inline-block align-bottom text-[10px]", mine && !m.deleted_at ? "text-pitch-900/70" : "text-muted")}>
-                        {m.failed ? "gönderilemedi" : m.pending ? "…" : time(m.created_at)}
-                      </span>
-                    </button>
-                    {selected === m.id && !m.deleted_at && m.id > 0 && mine && (
-                      <div className="mt-1 flex justify-end">
-                        <button onClick={() => remove(m.id)} className="rounded-lg bg-red-950 px-2 py-1 text-xs text-red-300">
-                          Mesajı sil
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <TextBubble
+                  message={m}
+                  mine={mine}
+                  continued={isContinued(prev, m)}
+                  selected={selected === m.id}
+                  onToggle={() => setSelected(selected === m.id ? null : m.id)}
+                  onDelete={mine ? () => remove(m.id) : undefined}
+                />
               )}
             </li>
           );
         })}
       </ol>
 
-      <form onSubmit={send} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-pitch-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        {error && <p className="mx-auto max-w-lg px-4 pt-2 text-xs text-red-300">{error}</p>}
-        {alreadyAsked && (
-          <p className="mx-auto max-w-lg px-4 pt-2 text-xs text-muted">İsteğin gönderildi. {other.name} kabul edene kadar yeni mesaj yazamazsın.</p>
-        )}
-        <div className="mx-auto flex max-w-lg items-end gap-2 px-4 py-2">
-          <textarea
-            value={text}
-            disabled={alreadyAsked}
-            onChange={(e) => setText(e.target.value.slice(0, MAX))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send();
-              }
-            }}
-            rows={1}
-            placeholder={alreadyAsked ? "Kabul bekleniyor…" : waiting ? "İlk mesajını yaz (istek olarak gider)…" : "Mesaj yaz…"}
-            aria-label="Mesaj"
-            className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-pitch-900 px-4 py-2.5 text-[15px] outline-none placeholder:text-muted/60 focus:border-accent disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={!text.trim() || alreadyAsked}
-            aria-label="Gönder"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-pitch-950 disabled:opacity-40"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
-          </button>
-        </div>
-      </form>
+      <Composer
+        value={text}
+        onChange={setText}
+        onSend={send}
+        disabled={alreadyAsked}
+        placeholder={alreadyAsked ? "Kabul bekleniyor…" : waiting ? "İlk mesajını yaz (istek olarak gider)…" : undefined}
+        error={error}
+        notice={alreadyAsked ? `İsteğin gönderildi. ${other.name} kabul edene kadar yeni mesaj yazamazsın.` : undefined}
+      />
     </main>
   );
 }
