@@ -1,5 +1,6 @@
-// Oylama → maç özeti → sonuç ekranı → takım puan tablosu. Grup içi maç (sekmeler, cihazda taslak, kilitli oy, geçici puan) ve
-// takım maçları (puan tablosu, ▲▼ / YENİ, istatistik sayfası). Canlı Supabase'e karşı çalışır; test verisini sonunda siler.
+// Oylama → maç özeti → sonuç ekranı → takım puan tablosu. Grup içi maç (sekmeler, cihazda taslak, kilitli oy, geçici puan;
+// 4 kişide karta işlemez, 8 kişide işler) ve takım maçları (puan tablosu, ▲▼ / YENİ, istatistik sayfası).
+// Canlı Supabase'e karşı çalışır; test verisini sonunda siler.
 import { createRequire } from "module";
 import fs from "fs";
 import os from "os";
@@ -21,12 +22,15 @@ const must = ({ data, error }) => { if (error) throw new Error(error.message); r
 const names = ["Ali Atak", "Barış Bek", "Cem Orta", "Deniz Kaleci"];
 const users = []; const groupIds = []; let browser;
 try {
-  for (const [i, n] of names.entries()) {
-    const email = `e2e-voting-${Date.now()}-${i}@example.com`, password = "Sifre-" + Math.random().toString(36).slice(2, 8) + "9";
+  const mkUser = async (n) => {
+    const email = `e2e-voting-${Date.now()}-${users.length}@example.com`, password = "Sifre-" + Math.random().toString(36).slice(2, 8) + "9";
     const data = must(await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: n } }));
-    users.push({ id: data.user.id, email, password, name: n });
+    const user = { id: data.user.id, email, password, name: n };
+    users.push(user);
     must(await admin.from("profiles").update({ city: "İstanbul", district: "Kadıköy", onboarded_at: new Date().toISOString() }).eq("id", data.user.id));
-  }
+    return user;
+  };
+  for (const n of names) await mkUser(n);
   const [a, b, c, d] = users;
 
   const mkGroup = async (name, kind) => {
@@ -117,11 +121,15 @@ try {
   check("hatadan sonra taslak duruyor", (await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').count()) === 1);
 
   console.log("4) Gönder: oy kilitlenir");
-  const rateAll = async (page, n) => {
+  /** Boş satırlara n verir; byName'de adı geçen oyuncuya oradaki puanı */
+  const rateAll = async (page, n, byName = {}) => {
     for (const tab of await page.locator('section[aria-label="Oylama"] [role="tab"]').all()) {
       await tab.click();
       for (const r of await page.locator("[data-vote-row]:visible").all()) {
-        if ((await r.locator('[role="radio"][aria-checked="true"]').count()) === 0) await r.locator('[role="radio"]').nth(n - 1).click();
+        if ((await r.locator('[role="radio"][aria-checked="true"]').count()) > 0) continue;
+        const label = await r.innerText();
+        const score = Object.entries(byName).find(([name]) => label.includes(name))?.[1] ?? n;
+        await r.locator('[role="radio"]').nth(score - 1).click();
       }
     }
   };
@@ -161,7 +169,50 @@ try {
   check("sonuçta yatay taşma yok", await noOverflow(A));
   await shot(A, "v3-sonuc-grup");
 
-  console.log("6) Takım: puan tablosu ve ▲▼");
+  console.log("6) Grup içi maç, 8 kişi (4 hesap + 4 misafir): karta işler");
+  // Ayrı kullanıcılar: bu maç A-D'nin haftalık sınırından yemesin (takım senaryosu onların kartlarını kullanır)
+  const eight = [];
+  for (const n of ["Emre Forvet", "Fatih Stoper", "Gökhan Kanat", "Hakan File"]) eight.push(await mkUser(n));
+  const [e, , , h] = eight;
+  const g8 = must(await admin.from("groups").insert({ name: "E2E Sekiz Kişilik Grup", kind: "community", created_by: e.id, city: "İstanbul", district: "Kadıköy" }).select("id").single()).id;
+  groupIds.push(g8);
+  for (const u of eight.slice(1)) must(await admin.from("group_players").insert({ group_id: g8, user_id: u.id, display_name: u.name, position: "MID" }));
+  const guests = must(await admin.from("group_players").insert(["Misafir Bir", "Misafir İki", "Misafir Üç", "Misafir Dört"].map((n) => ({ group_id: g8, display_name: n, position: "MID" }))).select("id"));
+  const members = must(await admin.from("group_players").select("id, user_id").eq("group_id", g8));
+  const [pe, pf, pg, ph] = eight.map((u) => members.find((p) => p.user_id === u.id).id);
+  const [x1, x2, x3, x4] = guests.map((p) => p.id);
+  const all8 = [pe, pf, pg, ph, x1, x2, x3, x4];
+  const m8 = await mkMatch(g8, "internal", 0, [3, 2], [[pe, "A", 3, 0, 0], [pf, "A", 0, 0, 0], [x1, "A", 0, 1, 0], [x2, "A", 0, 0, 0], [pg, "B", 1, 0, 0], [ph, "B", 0, 0, 4], [x3, "B", 1, 0, 0], [x4, "B", 0, 0, 0]]);
+  // Emre en iyi (9), Fatih en zayıf (3), diğerleri 6; üç hesap servisle, dördüncüsü arayüzden oy verir
+  await seedVotes(m8, [pe, pf, pg], all8, (t) => (t === pe ? 9 : t === pf ? 3 : 6), pe);
+  const H = await open(h);
+  await H.goto(`${BASE}/g/${g8}/m/${m8}`, { waitUntil: "networkidle" });
+  await rateAll(H, 6, { "Emre Forvet": 9, "Fatih Stoper": 3 });
+  await H.locator('button:has-text("Oylarımı gönder")').click();
+  await H.waitForURL(/voted=1/, { timeout: 30000 }); await H.waitForLoadState("networkidle");
+  check("hesapların hepsi oy verince maç kapandı (misafir beklenmez)", must(await admin.from("matches").select("status").eq("id", m8).single()).status === "closed");
+  const r8 = must(await admin.from("match_results").select("player_id, rating_before, rating_after, weight, skipped").eq("match_id", m8));
+  const of8 = (id) => r8.find((r) => r.player_id === id);
+  check("8 sonuç, hiçbiri atlanmadı", r8.length === 8 && r8.every((r) => r.skipped === null));
+  check("herkes 65'ten başladı", r8.every((r) => r.rating_before === 65));
+  check("grup maçı yarım etki (0 < ağırlık ≤ 0,5)", r8.every((r) => r.weight > 0 && r.weight <= 0.5));
+  check("en iyinin kartı yükseldi, en zayıfın düştü", of8(pe)?.rating_after > 65 && of8(pf)?.rating_after < 65);
+  const cards = must(await admin.from("user_ratings").select("user_id, overall, matches_played").in("user_id", eight.map((u) => u.id)));
+  check("4 hesabın kartı yazıldı (1 maç, sonuçla aynı)", cards.length === 4 && cards.every((k) => k.matches_played === 1 && k.overall === of8(members.find((p) => p.user_id === k.user_id).id)?.rating_after));
+  const guestCards = must(await admin.from("player_ratings").select("player_id, overall, matches_played").in("player_id", guests.map((p) => p.id)));
+  check("4 misafirin kartı yazıldı", guestCards.length === 4 && guestCards.every((k) => k.matches_played === 1 && k.overall === of8(k.player_id)?.rating_after));
+  const res8 = H.locator('section[aria-label="Maç sonuçları"]').first();
+  check("sonuçta 'karta işlemedi' uyarısı yok", !(await text(res8)).includes("işlemedi") && (await res8.locator("ol > li").count()) === 8);
+  const delta = (r) => { const v = r.rating_after - r.rating_before; return v > 0 ? `▲${v}` : v < 0 ? `▼${-v}` : "±0"; };
+  const rowText = async (n) => (await res8.locator("ol > li", { hasText: n }).innerText()).replace(/\s+/g, " ");
+  check("sıralamada yeni rating ve ▲", (await rowText("Emre Forvet")).includes(`${of8(pe)?.rating_after} ${delta(of8(pe))}`));
+  check("sıralamada yeni rating ve ▼", (await rowText("Fatih Stoper")).includes(`${of8(pf)?.rating_after} ${delta(of8(pf))}`));
+  const own = (await H.locator('section[aria-label="Senin sonucun"]').innerText()).replace(/\s+/g, " ");
+  check("senin sonucunda yeni rating", own.includes(`${of8(ph)?.rating_after} Rating ${delta(of8(ph))}`));
+  check("8 kişilik sonuçta yatay taşma yok", await noOverflow(H));
+  await shot(H, "v3b-sonuc-8-kisi");
+
+  console.log("7) Takım: puan tablosu ve ▲▼");
   const T = await mkGroup("E2E Oylama Takımı", "team");
   const p = T.gp;
   const close = async (m) => { must(await admin.from("matches").update({ voting_deadline: new Date(Date.now() - 1000).toISOString() }).eq("id", m)); await A.goto(`${BASE}/g/${T.g}/m/${m}`, { waitUntil: "networkidle" }); };
@@ -194,7 +245,7 @@ try {
   await A.mouse.move(0, 0); await A.waitForTimeout(600);
   await shot(A, "v5-puan-tablosu");
 
-  console.log("7) Takım istatistikleri sayfası");
+  console.log("8) Takım istatistikleri sayfası");
   await A.goto(`${BASE}/g/${T.g}/istatistik`, { waitUntil: "networkidle" });
   const st = A.locator('section[aria-label="Puan tablosu"]');
   check("istatistikte puan tablosu, 4 oyuncu", (await st.locator("ol > li").count()) === 4);
