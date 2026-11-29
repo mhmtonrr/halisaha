@@ -8,6 +8,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Suspense } from "react";
 import { NavTracker } from "@/components/NavHistory";
 import { AppMenuShell } from "@/components/AppMenu";
+import { NotificationDismisser } from "@/components/NotificationDismisser";
 
 export const metadata: Metadata = {
   title: "Halısaha Performans",
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <NavTracker />
           </Suspense>
           <BottomNav />
+          <NotificationDismisser />
         </AppMenuShell>
       </body>
     </html>

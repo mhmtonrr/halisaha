@@ -7,7 +7,10 @@ import { TeamBadge } from "@/components/TeamBadge";
 import { Card, Header, cx } from "@/components/ui";
 import type { NotificationType } from "@/lib/notify-rules";
 import { groupNotifications, type NotificationGroup, type NotificationRow } from "@/lib/notification-groups";
+import { ConfirmButton } from "@/components/settings/Interactive";
+import { dismissNotifications } from "@/lib/actions";
 import { MarkRead } from "./MarkRead";
+import { DismissLink } from "./DismissLink";
 
 const ICON: Record<NotificationType, string> = { vote: "how_to_vote", poll: "campaign", match: "sports_soccer", offer: "handshake", listing: "person_search", chat: "forum", dm: "mail", invite: "shield", friend: "waving_hand" };
 
@@ -27,10 +30,10 @@ function timeAgo(iso: string) {
 /** Başlığın başındaki emoji push içindir; kutuda ikon var */
 const clean = (title: string) => title.replace(/^[^\p{L}\p{N}]+/u, "");
 
-function rowTitle({ item, count }: NotificationRow) {
+function rowTitle({ item, ids }: NotificationRow) {
   // Sohbet bildiriminin başlığı grup/kişi adı: kart başlığında zaten yazıyor
   if (item.type === "chat" || (item.type === "dm" && !item.title.endsWith("mesaj isteği gönderdi"))) {
-    return count > 1 ? `Yeni mesajlar (${count} bildirim)` : "Yeni mesaj";
+    return ids.length > 1 ? `Yeni mesajlar (${ids.length} bildirim)` : "Yeni mesaj";
   }
   return item.type === "dm" ? "Mesaj isteği" : clean(item.title);
 }
@@ -38,7 +41,8 @@ function rowTitle({ item, count }: NotificationRow) {
 function Row({ row }: { row: NotificationRow }) {
   const n = row.item;
   return (
-    <Link href={n.url} className={cx("flex items-start gap-3 px-4 py-3 transition hover:bg-surface-high", row.unread && "bg-accent/5")}>
+    <div className={cx("flex items-start", row.unread && "bg-accent/5")}>
+    <DismissLink href={n.url} ids={row.ids} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1 transition hover:bg-surface-high">
       <Icon name={ICON[n.type as NotificationType] ?? "notifications"} fill className={cx("mt-0.5 text-[20px]", row.unread ? "text-primary" : "text-muted")} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
@@ -48,7 +52,13 @@ function Row({ row }: { row: NotificationRow }) {
         {n.body && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{n.body}</p>}
       </div>
       {row.unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label="okunmamış" />}
-    </Link>
+    </DismissLink>
+    <form action={dismissNotifications.bind(null, row.ids)}>
+      <button type="submit" aria-label="Bildirimi sil" className="flex h-11 w-11 items-center justify-center text-muted transition hover:text-on-surface">
+        <Icon name="close" className="text-[18px]" />
+      </button>
+    </form>
+    </div>
   );
 }
 
@@ -122,6 +132,7 @@ export default async function NotificationsPage() {
   const { data } = await supabase
     .from("notifications")
     .select("id, type, title, body, url, created_at, read_at")
+    .is("dismissed_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
   const items = data ?? [];
@@ -187,13 +198,18 @@ export default async function NotificationsPage() {
       {items.length === 0 ? (
         <Card className="space-y-2 text-center text-sm text-muted">
           <Icon name="notifications" className="text-[36px] text-primary" />
-          <p>Henüz bildirimin yok. Oylama, maç çağrısı, teklif ve ilan gelişmeleri burada görünür.</p>
+          <p>Bildirimin yok. Oylama, maç çağrısı, teklif ve ilan gelişmeleri burada görünür.</p>
           <Link href="/profil?sekme=ayarlar#bildirimler" className="text-accent">
             Push bildirimlerini aç ›
           </Link>
         </Card>
       ) : (
         <div className="space-y-3">
+          <form action={dismissNotifications.bind(null, null)} className="flex justify-end">
+            <ConfirmButton message="Tüm bildirimler silinsin mi?" className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-pitch-800">
+              Tümünü temizle
+            </ConfirmButton>
+          </form>
           {groups.map((g) => (
             <GroupCard key={g.key} group={g} place={placeOf(g)} />
           ))}

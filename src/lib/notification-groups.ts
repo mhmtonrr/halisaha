@@ -22,10 +22,10 @@ export function sourceOf(n: Pick<NotificationItem, "type" | "url">): Source {
   return { kind: "other" };
 }
 
-/** Kart içindeki satır: en yeni bildirim + (sohbet mesajlarında) birleşen bildirim sayısı */
+/** Kart içindeki satır: en yeni bildirim + (sohbet mesajlarında) birleşenlerin kimlikleri */
 export interface NotificationRow {
   item: NotificationItem;
-  count: number;
+  ids: string[];
   unread: boolean;
 }
 
@@ -54,11 +54,11 @@ export function groupNotifications(items: NotificationItem[]): NotificationGroup
     const chatKey = item.type === "chat" || item.type === "dm" ? `${item.type}:${item.url}` : null;
     const merged = chatKey ? chats.get(chatKey) : undefined;
     if (merged) {
-      merged.count++;
+      merged.ids.push(item.id);
       merged.unread ||= unread;
       continue;
     }
-    const row = { item, count: 1, unread };
+    const row = { item, ids: [item.id], unread };
     if (chatKey) chats.set(chatKey, row);
     group.rows.push(row);
   }

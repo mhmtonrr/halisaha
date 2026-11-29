@@ -1342,6 +1342,23 @@ export async function friendAction(fd: FormData) {
   }
   if (error) fail(back, rpcMessage(error, "İşlem yapılamadı"));
 
+  // Yanıtlanan veya geri çekilen isteğin bildirimi alıcının kutusundan kalkar
+  if (op !== "add") {
+    const admin = createAdminClient();
+    const { data: names } = await admin.from("profiles").select("id, display_name").in("id", [user.id, id]);
+    const nameOf = new Map((names ?? []).map((p) => [p.id as string, p.display_name as string]));
+    // Kabul/ret: bendeki bildirim (isteği atan karşı taraf). Çıkarma/geri çekme: iki yön de olabilir.
+    const pairs = op === "remove" ? [[user.id, id], [id, user.id]] : [[user.id, id]];
+    for (const [recipient, requester] of pairs) {
+      await admin
+        .from("notifications")
+        .update({ dismissed_at: new Date().toISOString(), read_at: new Date().toISOString() })
+        .eq("user_id", recipient)
+        .eq("tag", text.friendRequest(nameOf.get(requester) ?? "Bir oyuncu").tag!)
+        .is("dismissed_at", null);
+    }
+  }
+
   // Bildirim: istek gitti → karşı tarafa; kabul edildi (veya karşılıklı istek) → isteği atana
   if ((op === "add" && result === "pending") || result === "accepted") {
     later(async () => {
@@ -1394,6 +1411,13 @@ export async function respondDmRequest(threadId: string, accept: boolean) {
 export async function markNotificationsRead(ids?: string[]) {
   const { supabase } = await requireUser();
   await supabase.rpc("mark_notifications_read", { p_ids: ids?.length ? ids : null });
+  revalidatePath("/bildirimler");
+}
+
+/** Bildirimleri kutudan kaldır; ids null ise hepsi */
+export async function dismissNotifications(ids: string[] | null) {
+  const { supabase } = await requireUser();
+  await supabase.rpc("dismiss_notifications", ids ? { p_ids: ids } : { p_all: true });
   revalidatePath("/bildirimler");
 }
 

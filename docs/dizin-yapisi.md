@@ -33,6 +33,7 @@ src/app/g/[groupId]/GroupExtras.tsx  Grup sayfası ekleri: geçici/dağıtılmı
 src/app/g/[groupId]/istekler/page.tsx  Bekleyen istekler (6a): katılma, ilan onayı, öneri, başvuru sekmeleri (pending_requests)
 src/lib/reliability.ts   Güvenilirlik: oynadığı / (oynadığı + gelmediği) (saf, testli)
 src/lib/notify-rules.ts  Bildirim kuralları: kategori/tercih, alıcı planı, sohbet birleştirme, metinler, push sonucu (saf, testli)
+src/components/NotificationDismisser.tsx  Açık sayfanın bildirimlerini kutudan kaldırır (layout'ta)
 src/lib/notification-groups.ts  Bildirim kutusunda takım/grup, kişi ve arkadaşlığa göre toplama (saf)
 src/lib/notify.ts        notify(): kutuya yaz + web push gönder (service role; asla fırlatmaz); later(): yanıttan sonra çalıştır
 src/lib/recipients.ts    Alıcı bulma: grup üyeleri/yetkilileri, maç kadrosu, bağlı maçlar
@@ -101,6 +102,7 @@ scripts/setup-cron.mjs   Supabase pg_cron+pg_net ile /api/cron/tick'i 15 dakikad
 scripts/e2e/             Canlı veritabanına karşı Playwright akış testleri
 scripts/perf/ttfb.mjs   Sayfa yanıt süresi ölçümü (geçici kullanıcıyla canlı site, TTFB)
 scripts/recompute-all.ts Tüm ratingleri baştan hesaplar (vite-node ile, aşağıda)
+scripts/sim/              Puanlama simülasyonu: rating-sim.ts (kötü niyetli oy senaryoları), engine-v2.ts (deneme motoru, canlıda kullanılmaz); `npx vite-node scripts/sim/rating-sim.ts [senaryo|katman]`
 ```
 
 Sayfalar: `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)
