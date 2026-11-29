@@ -63,7 +63,7 @@ const add = (s: Split, o: Outcome) => {
   else if (o === "draw") s.draws++;
   else s.losses++;
 };
-const rated = (m: ProfileMatch) => m.matchScore !== null && m.weight > 0;
+const rated = (m: ProfileMatch) => m.matchScore !== null;
 
 export function computeProfileStats(matches: ProfileMatch[]): ProfileStats {
   const sorted = [...matches].sort((a, b) => b.playedAt.localeCompare(a.playedAt));

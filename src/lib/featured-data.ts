@@ -99,6 +99,8 @@ async function risingStars(): Promise<RiserEntry[]> {
   const { data, error } = await admin
     .from("match_results")
     .select("player_id, rating_before, rating_after, matches!inner(played_at)")
+    // Yalnızca karta işleyen maçlar "puanlı maç" sayılır
+    .is("skipped", null)
     .gte("matches.played_at", new Date(Date.now() - 30 * DAY).toISOString())
     .limit(3000);
   if (error) throw error;

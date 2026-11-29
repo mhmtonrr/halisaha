@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icon";
 import { PositionChip } from "@/components/PlayerCard";
 import { cx } from "@/components/ui";
 import { getGroupSummaries, isSquadMember, type Position } from "@/lib/data";
+import { CONFIG, ratedScore, type SkipReason } from "@/lib/rating";
 import { requireUser } from "@/lib/supabase/server";
 import { TeamTable } from "@/components/team/TeamTable";
 import { ResultTabs } from "./ResultTabs";
@@ -23,7 +24,15 @@ export interface ResultPlayer {
 const statLine = (p: ResultPlayer) =>
   [p.goals && `${p.goals} gol`, p.assists && `${p.assists} asist`, p.saves && `${p.saves} kurtarış`].filter(Boolean).join(" · ");
 
-const RANK_STYLE = ["bg-amber-400 text-pitch-950", "bg-silver-1 text-pitch-950", "bg-bronze-1 text-pitch-950"];
+/** Maç oyuncunun kartına işlemediyse nedeni */
+const SKIP_TEXT: Record<SkipReason, string> = {
+  roster: `Kadroda ${CONFIG.MIN_ROSTER} kişiden az olduğu için bu maç kartlara işlemedi.`,
+  votes: "Yeterli oy almadığın için bu maç kartına işlemedi.",
+  day: "Aynı gün oynadığın maçlardan yalnızca biri karta işler; bu maç işlemedi.",
+  week: `${CONFIG.WEEK_DAYS} günde en fazla ${CONFIG.MAX_PER_WEEK} maç karta işler; bu maç işlemedi.`,
+};
+
+const RANK_STYLE =["bg-amber-400 text-pitch-950", "bg-silver-1 text-pitch-950", "bg-bronze-1 text-pitch-950"];
 
 function Delta({ value }: { value: number }) {
   return (
@@ -53,14 +62,13 @@ export async function ResultsView({
   const { supabase } = await requireUser();
   const { data: results } = await supabase
     .from("match_results")
-    .select("player_id, match_score, votes_received, rating_before, rating_after, is_mvp, weight")
+    .select("player_id, match_score, votes_received, rating_before, rating_after, is_mvp, skipped")
     .eq("match_id", matchId);
   const byId = new Map((results ?? []).map((r) => [r.player_id, r]));
-  // Yeterli oy alamayanlar (ağırlık 0) sıralamanın sonunda, puansız
-  const scoreOf = (id: string) => {
-    const r = byId.get(id);
-    return r && r.weight > 0 ? r.match_score : -1;
-  };
+  // Kadro eksikse hiçbir kart işlemez: oynamayanlar da nedenini görsün
+  const shortRoster = !!results?.length && results.every((r) => r.skipped === "roster");
+  // Yeterli oy alamayanlar sıralamanın sonunda, puansız
+  const scoreOf = (id: string) => ratedScore(byId.get(id)) ?? -1;
   const rows = roster
     .map((p) => ({ p, r: byId.get(p.id) }))
     .sort((a, b) => scoreOf(b.p.id) - scoreOf(a.p.id) || a.p.name.localeCompare(b.p.name, "tr"));
@@ -69,8 +77,19 @@ export async function ResultsView({
   const mine = myIndex >= 0 && rows[myIndex].r ? { ...rows[myIndex], r: rows[myIndex].r! } : null;
   const squad = isTeam ? (await getGroupSummaries(supabase, groupId)).filter(isSquadMember) : [];
 
+  const mvpScore = ratedScore(mvp?.r);
+  const myScore = ratedScore(mine?.r);
+  // Kadro uyarısı üstte yazıldığında kendi sonucumda tekrar edilmez
+  const mySkip = mine?.r.skipped && !shortRoster ? SKIP_TEXT[mine.r.skipped as SkipReason] : null;
+
   const match = (
     <>
+      {shortRoster && (
+        <p className="mx-3 mt-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3 text-center text-xs text-amber-200">
+          {SKIP_TEXT.roster}
+        </p>
+      )}
+
       {mvp && (
         <Link
           href={`/g/${groupId}/p/${mvp.p.id}`}
@@ -86,7 +105,7 @@ export async function ResultsView({
             </span>
             <span className="line-clamp-2 break-words font-display text-xl font-black leading-tight">{mvp.p.name}</span>
             <span className="mt-0.5 block text-xs text-white/60">
-              {[mvp.r!.weight > 0 && `Maç puanı ${mvp.r!.match_score.toFixed(1)}`, statLine(mvp.p)].filter(Boolean).join(" · ")}
+              {[mvpScore !== null && `Maç puanı ${mvpScore.toFixed(1)}`, statLine(mvp.p)].filter(Boolean).join(" · ")}
             </span>
           </span>
         </Link>
@@ -98,13 +117,13 @@ export async function ResultsView({
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
               <div className="font-display text-3xl font-black tabular-nums leading-none">
-                {mine.r.weight > 0 ? mine.r.match_score.toFixed(1) : "–"}
+                {myScore?.toFixed(1) ?? "–"}
               </div>
               <div className="mt-1 text-[11px] text-white/55">Maç puanı</div>
             </div>
             <div>
               <div className="font-display text-3xl font-black tabular-nums leading-none">
-                {mine.r.weight > 0 ? `${myIndex + 1}.` : "–"}
+                {myScore !== null ? `${myIndex + 1}.` : "–"}
               </div>
               <div className="mt-1 text-[11px] text-white/55">{roster.length} kişide sıran</div>
             </div>
@@ -117,15 +136,15 @@ export async function ResultsView({
           </div>
           <div className="mt-2 text-center text-xs text-white/55">
             {[statLine(mine.p), `${mine.r.votes_received} oy aldın`].filter(Boolean).join(" · ")}
-            {mine.r.weight === 0 && " · puan için yeterli oy yok"}
           </div>
+          {mySkip && <p className="mt-2 rounded-xl bg-amber-400/10 p-2 text-center text-xs text-amber-200">{mySkip}</p>}
         </section>
       )}
 
       <div className="t-label-caps px-4 pb-2 pt-3 uppercase text-white/50">Performans sıralaması</div>
       <ol className="space-y-1.5 px-3 pb-3">
         {rows.map(({ p, r }, i) => {
-          const rated = !!r && r.weight > 0;
+          const score = ratedScore(r);
           return (
             <li key={p.id}>
               <Link
@@ -138,7 +157,7 @@ export async function ResultsView({
                 <span
                   className={cx(
                     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-black tabular-nums",
-                    (rated && RANK_STYLE[i]) || "text-white/45",
+                    (score !== null && RANK_STYLE[i]) || "text-white/45",
                   )}
                 >
                   {i + 1}
@@ -160,7 +179,7 @@ export async function ResultsView({
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-display text-xl font-black tabular-nums leading-tight">
-                    {rated ? r.match_score.toFixed(1) : "–"}
+                    {score?.toFixed(1) ?? "–"}
                   </span>
                   {r && (
                     <span className="block text-[11px] tabular-nums text-white/55">

@@ -69,7 +69,7 @@ export function MatchesList({ matches, isMe, viewerGroups, between }: { matches:
               </span>
             );
             const hatTrick = h.goals >= 3;
-            const scored = h.status !== "voting" && h.matchScore !== null && h.weight > 0;
+            const scored = h.status !== "voting" && h.matchScore !== null;
             const body = (
               <article className="relative flex flex-col gap-2 overflow-hidden rounded-xl bg-surface-container p-[14px] shadow-md transition-all hover:bg-surface-high">
                 <div className={cx("absolute bottom-0 left-0 top-0 w-1", bar[h.outcome])} />

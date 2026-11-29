@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchIn } from "@/lib/fetch-in";
-import { DEFAULT_OVERALL } from "@/lib/rating";
+import { DEFAULT_OVERALL, ratedScore } from "@/lib/rating";
 import { loadUserCards } from "@/lib/user-cards";
 import { one, type Foot, type Position } from "@/lib/data";
 import { computeProfileStats, type ProfileMatch } from "@/lib/profile-stats";
@@ -188,10 +188,10 @@ export async function loadPersonMatches(admin: SupabaseClient, person: Person): 
         .in("matches.status", ["voting", "closed"])
         .range(from, to),
     ),
-    fetchIn<{ match_id: string; player_id: string; match_score: number | null; weight: number | null; is_mvp: boolean | null }>(
+    fetchIn<{ match_id: string; player_id: string; match_score: number; votes_received: number; is_mvp: boolean | null }>(
       person.rowIds,
       (part, from, to) =>
-        admin.from("match_results").select("match_id, player_id, match_score, weight, is_mvp").in("player_id", part).range(from, to),
+        admin.from("match_results").select("match_id, player_id, match_score, votes_received, is_mvp").in("player_id", part).range(from, to),
     ),
   ]);
   const res = new Map(results.map((r) => [`${r.match_id}:${r.player_id}`, r]));
@@ -211,8 +211,7 @@ export async function loadPersonMatches(admin: SupabaseClient, person: Person): 
       assists: r.assists,
       saves: r.saves,
       outcome: us > them ? "win" : us < them ? "loss" : "draw",
-      matchScore: result?.match_score ?? null,
-      weight: result?.weight ?? 0,
+      matchScore: ratedScore(result),
       mvp: result?.is_mvp ?? false,
       kind: m.kind ?? "internal",
       opponentName: m.opponent_name,

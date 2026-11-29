@@ -381,7 +381,7 @@ function StatsPanel({
 
   // Son 5 maç: eskiden yeniye (soldan sağa)
   const last5 = allMatches.slice(0, 5).reverse();
-  const scored = last5.filter((m) => m.matchScore !== null && m.weight > 0);
+  const scored = last5.filter((m) => m.matchScore !== null);
   const avg = scored.length ? scored.reduce((s, m) => s + m.matchScore!, 0) / scored.length : null;
   let trend: { icon: string; text: string } = { icon: "trending_flat", text: "Form eğilimi dengeli" };
   if (scored.length >= 3) {
@@ -423,7 +423,7 @@ function StatsPanel({
         <div className="grid grid-cols-5 gap-2">
           {last5.map((m) => {
             const st = FORM_CHIP[m.outcome];
-            const sc = m.matchScore !== null && m.weight > 0 ? m.matchScore.toFixed(1) : "–";
+            const sc = m.matchScore?.toFixed(1) ?? "–";
             return (
               <div key={m.matchId} className={cx("relative flex flex-col items-center gap-2 overflow-hidden rounded-xl bg-surface-high p-2.5", m.mvp && "ring-1 ring-primary/40")}>
                 {m.mvp && <div className="absolute right-0 top-0 h-3 w-3 rounded-bl-md bg-primary/30" />}

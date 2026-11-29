@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_OVERALL } from "@/lib/rating";
+import { DEFAULT_OVERALL, ratedScore } from "@/lib/rating";
 import { cardSkills } from "@/lib/skills";
 import { loadUserCards } from "@/lib/user-cards";
 import { computeAttributes, recentForm, totals, type Attribute, type MatchRecord, type PlayerTotals } from "@/lib/attributes";
@@ -144,7 +144,7 @@ export async function getGroupHistory(
       .limit(10000),
     supabase
       .from("match_results")
-      .select("match_id, player_id, match_score, weight, is_mvp, matches!inner(group_id)")
+      .select("match_id, player_id, match_score, votes_received, is_mvp, matches!inner(group_id)")
       .eq("matches.group_id", groupId)
       .limit(10000),
   ]);
@@ -167,8 +167,7 @@ export async function getGroupHistory(
       assists: r.assists,
       saves: r.saves,
       outcome: us > them ? "win" : us < them ? "loss" : "draw",
-      matchScore: result?.match_score ?? null,
-      weight: result?.weight ?? 0,
+      matchScore: ratedScore(result),
       mvp: result?.is_mvp ?? false,
       kind: m.kind ?? "internal",
       opponentName: m.opponent_name,

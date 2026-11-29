@@ -8,7 +8,7 @@ const m = (over: Partial<MatchRecord> = {}): MatchRecord => {
   return {
     matchId: `m${n}`,
     playedAt: `2026-01-${String(n).padStart(2, "0")}T18:00:00Z`,
-    goals: 0, assists: 0, saves: 0, outcome: "draw", matchScore: null, weight: 0,
+    goals: 0, assists: 0, saves: 0, outcome: "draw", matchScore: null,
     mvp: false, kind: "internal", opponentName: null, position: null, ...over,
   };
 };

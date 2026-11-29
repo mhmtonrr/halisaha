@@ -39,7 +39,7 @@ export default async function PlayerPage({
   const ranked = players.filter((p) => p.matches_played > 0).sort(byRanking);
   const rank = ranked.findIndex((p) => p.id === playerId) + 1;
   const isMe = player.user_id === user.id;
-  const form = player.history.filter((h) => h.matchScore !== null && h.weight > 0).slice(0, 5).reverse();
+  const form = player.history.filter((h) => h.matchScore !== null).slice(0, 5).reverse();
   const winRate = t.played ? Math.round((t.wins / t.played) * 100) : 0;
 
   // Maçlarda en çok oynadığı mevki
@@ -231,7 +231,7 @@ export default async function PlayerPage({
                           {h.saves > 0 && ` · ${h.saves} kurtarış`}
                         </div>
                       </div>
-                      <div className="font-black tabular-nums">{h.matchScore !== null && h.weight > 0 ? h.matchScore.toFixed(1) : "–"}</div>
+                      <div className="font-black tabular-nums">{h.matchScore?.toFixed(1) ?? "–"}</div>
                     </Link>
                   </li>
                 );

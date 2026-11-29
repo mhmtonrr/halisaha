@@ -505,6 +505,13 @@ export function displayOverall(card: number): number {
   return Math.round(shown);
 }
 
+/**
+ * Ekranda gösterilen ve ortalamalara giren maç puanı; yeterli oy alınmadıysa null.
+ * Maçın karta işlememesi (kadro, gün ve hafta sınırı) puanı gizlemez.
+ */
+export const ratedScore = (r: { match_score: number; votes_received: number } | null | undefined) =>
+  r && r.votes_received >= CONFIG.MIN_VOTES_RECEIVED ? r.match_score : null;
+
 /** Kartı olan ama henüz oturmamış oyuncu */
 export const isCalibrating = (matches: number) => matches > 0 && matches < CONFIG.CALIBRATION_MATCHES;
 

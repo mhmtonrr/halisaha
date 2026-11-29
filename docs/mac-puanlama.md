@@ -41,7 +41,9 @@ Oylama süre dolunca **grup/maç sayfası açıldığında** veya en geç **gün
 **Kapanış** (`finalize.ts` → `close_match`, 0065): maç saklanan kartların üstüne **bir kez** işlenir; sonuç, kart ve kapanış
 tek transaction. Arada oy, kart veya başka kapanış olursa `stale` döner ve sunucu baştan hesaplar. Eğilim yalnızca daha
 önce kapanmış maçlardan öğrenilir. Kapanan maç donar (veritabanı kilitleri). Oy `submit_ballot` ile tek seferde yazılır ve
-değişmez. Geçici maç puanları saklanmaz: `provisionalScores` (yalnızca oy vermiş hesaba, oyu sayılan 3+ kişiyle).
+değişmez. Geçici maç puanları saklanmaz: `provisionalScores` (yalnızca oy vermiş hesaba, oyu sayılan 3+ kişiyle; eğilim
+geçmişi sunucu belleğinde, son kapanış anına göre önbellekli). Ekranlarda "puanlı maç" = 2+ oy alan maç (`ratedScore`);
+karta işlemese de puanı görünür, nedeni (`skipped`) sonuç ekranında yazar.
 Formül değişirse veya maç iptal edilirse tüm kapanmış maçlar baştan oynatılır (`recomputeAll`, aşağıdaki betik).
 
 **Oylama ekranı** (`VoteForm.tsx`): puanlar boş başlar, 1–10 düğmeleri + MVP (isteğe bağlı), takım arkadaşı/rakip sekmeleri. Oyuncu başına "Görmedim"; en az 3 kişi (hedef azsa hepsi) puanlanınca gönderilir, yanıtsız kalan görmedim sayılır. Gönderim onay ister ve kilitlidir: form kapanır, yerine geçici maç puanları gelir (`ProvisionalView.tsx`). Gönderilmemiş puan/MVP cihazda taslak kalır (`localStorage` `hs-oy-<maç>-<oyuncu>`); gönderince `VoteCleanup` taslağı siler ve o cihazdaki oylama push bildirimlerini kapatır.

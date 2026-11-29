@@ -3,7 +3,7 @@ import { PositionChip } from "@/components/PlayerCard";
 import { cx } from "@/components/ui";
 import type { Position } from "@/lib/data";
 import { provisionalScores } from "@/lib/finalize";
-import { CONFIG } from "@/lib/rating";
+import { CONFIG, ratedScore } from "@/lib/rating";
 
 interface Player {
   id: string;
@@ -40,7 +40,7 @@ export async function ProvisionalView({
     .map((p) => {
       const s = byId.get(p.id);
       // Kapanışta da puanlı sayılmayacak kadar az oy alanın puanı gösterilmez
-      return { p, score: s && s.votesReceived >= CONFIG.MIN_VOTES_RECEIVED ? s.matchScore : null };
+      return { p, score: ratedScore(s && { match_score: s.matchScore, votes_received: s.votesReceived }) };
     })
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.p.name.localeCompare(b.p.name, "tr"));
 

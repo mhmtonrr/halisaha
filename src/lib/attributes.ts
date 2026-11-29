@@ -10,10 +10,8 @@ export interface MatchRecord {
   assists: number;
   saves: number;
   outcome: "win" | "draw" | "loss";
-  /** Oylamadan gelen maç puanı (1-10); maç puanlanmadıysa null */
+  /** Oylamadan gelen maç puanı (1-10); maç puanlanmadıysa veya yeterli oy alınmadıysa null (`ratedScore`) */
   matchScore: number | null;
-  /** Maçın rating'e etkisi; 0 ise yeterli oy alınmamış */
-  weight: number;
   mvp: boolean;
   kind: "internal" | "external";
   opponentName: string | null;
@@ -37,7 +35,7 @@ const saturate = (x: number, scale: number) => Math.round(40 + 59 * (1 - Math.ex
 /** Puanlanmış maçlar, en yeniden eskiye */
 function rated(records: MatchRecord[]) {
   return records
-    .filter((r) => r.matchScore !== null && r.weight > 0)
+    .filter((r) => r.matchScore !== null)
     .sort((a, b) => b.playedAt.localeCompare(a.playedAt));
 }
 

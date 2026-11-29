@@ -12,7 +12,6 @@ const m = (over: Partial<ProfileMatch> = {}): ProfileMatch => {
     saves: 0,
     outcome: "draw",
     matchScore: null,
-    weight: 0,
     mvp: false,
     kind: "internal",
     opponentName: null,
@@ -53,9 +52,9 @@ describe("computeProfileStats", () => {
   });
 
   it("ortalama puan sadece yeterli oy almış maçlardan; en iyi maç en yüksek puanlı", () => {
-    const a = m({ matchScore: 8, weight: 1 });
-    const b = m({ matchScore: 6, weight: 1 });
-    const c = m({ matchScore: 10, weight: 0 }); // yeterli oy yok: sayılmaz
+    const a = m({ matchScore: 8 });
+    const b = m({ matchScore: 6 });
+    const c = m({ matchScore: null }); // yeterli oy yok: sayılmaz
     const s = computeProfileStats([a, b, c]);
     expect(s.avgScore).toBe(7);
     expect(s.best?.matchId).toBe(a.matchId);
@@ -116,7 +115,7 @@ describe("computeProfileStats", () => {
   });
 
   it("puan grafiği son 10 puanlı maçı eskiden yeniye verir", () => {
-    const list = Array.from({ length: 12 }, (_, i) => m({ matchScore: i + 1, weight: 1 }));
+    const list = Array.from({ length: 12 }, (_, i) => m({ matchScore: i + 1 }));
     const s = computeProfileStats(list);
     expect(s.recentScores).toHaveLength(10);
     expect(s.recentScores[0].score).toBe(3);

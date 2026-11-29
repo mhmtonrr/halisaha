@@ -9,7 +9,6 @@ const rec = (i: number, over: Partial<MatchRecord> = {}): MatchRecord => ({
   saves: 0,
   outcome: "draw",
   matchScore: 6.5,
-  weight: 1,
   mvp: false,
   kind: "internal",
   opponentName: null,
@@ -34,7 +33,7 @@ describe("computeAttributes", () => {
   });
 
   it("yeterli oy almamış maç formu etkilemez", () => {
-    const records = [rec(0, { matchScore: 8 }), rec(1, { matchScore: 2, weight: 0 })];
+    const records = [rec(0, { matchScore: 8 }), rec(1, { matchScore: null })];
     expect(get(computeAttributes(records, false), "FRM")).toBe(80);
   });
 
