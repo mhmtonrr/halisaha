@@ -1,0 +1,17 @@
+import type { Period, Sort } from "@/lib/group-stats";
+
+export const TABS = [
+  { key: "ozet", label: "Özet" },
+  { key: "siralama", label: "Sıralama" },
+] as const;
+export type Tab = (typeof TABS)[number]["key"];
+
+/** Grup istatistikleri adresi; varsayılan değerler yazılmaz */
+export function statsHref(groupId: string, q: { sekme: Tab; donem: Period; sirala?: Sort }) {
+  const p = new URLSearchParams();
+  if (q.sekme !== "ozet") p.set("sekme", q.sekme);
+  if (q.donem !== "tumu") p.set("donem", q.donem);
+  if (q.sirala && q.sirala !== "puan") p.set("sirala", q.sirala);
+  const s = p.toString();
+  return `/g/${groupId}/istatistik${s ? `?${s}` : ""}`;
+}

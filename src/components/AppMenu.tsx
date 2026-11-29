@@ -119,7 +119,7 @@ function GroupSection({
                 { href: `/g/${g.id}/teklifler`, label: "Maç teklifleri" },
                 { href: `/g/${g.id}/istatistik`, label: "Takım istatistikleri" },
               ]
-            : []),
+            : [{ href: `/g/${g.id}/istatistik`, label: "Grup istatistikleri" }]),
           { href: `/g/${g.id}/players?bolum=oyuncular`, label: g.kind === "team" ? "Oyuncular" : "Üyeler" },
         ];
         return (

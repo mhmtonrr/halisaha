@@ -120,9 +120,9 @@ export default async function GroupPage({
       .filter((x) => x.v > 0)
       .sort((a, b) => b.v - a.v)[0];
   const leaders = [
-    { label: "Gol kralı", icon: "sports_soccer", x: leader("goals") },
-    { label: "Asist kralı", icon: "target", x: leader("assists") },
-    { label: "En çok MVP", icon: "star", x: leader("mvps") },
+    { label: "Gol kralı", icon: "sports_soccer", sort: "gol", x: leader("goals") },
+    { label: "Asist kralı", icon: "target", sort: "asist", x: leader("assists") },
+    { label: "En çok MVP", icon: "star", sort: "mvp", x: leader("mvps") },
   ].filter((l) => l.x);
   const accounts = players.filter((p) => p.user_id);
   const guestCount = players.length - accounts.length;
@@ -286,6 +286,7 @@ export default async function GroupPage({
         )}
         {isTeam && me && <Tile href={`/g/${groupId}/teklifler`} icon="handshake" label="Maç teklifleri" badge={pendingOffers > 0 ? `${pendingOffers} yeni` : undefined} warn />}
         <Tile href={`/g/${groupId}/kadro`} icon="style" label={isTeam ? "Kadro" : "Üye kartları"} />
+        {!isTeam && me && <Tile href={`/g/${groupId}/istatistik`} icon="query_stats" label="İstatistikler" />}
       </div>
 
       {me && <MuteToggle groupId={groupId} muted={!!myRow?.muted} />}
@@ -401,15 +402,28 @@ export default async function GroupPage({
 
       {leaders.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {leaders.map((l) => (
-            <div key={l.label} className="rounded-xl bg-surface-container p-3 text-center shadow-sm">
-              <Icon name={l.icon} fill className="text-[22px] text-gold-1" />
-              <div className="mt-1 truncate text-sm font-semibold">{l.x!.p.display_name}</div>
-              <div className="text-xs text-on-surface-variant">
-                {l.label} · {l.x!.v}
+          {leaders.map((l) => {
+            const box = "rounded-xl bg-surface-container p-3 text-center shadow-sm";
+            const inner = (
+              <>
+                <Icon name={l.icon} fill className="text-[22px] text-gold-1" />
+                <div className="mt-1 truncate text-sm font-semibold">{l.x!.p.display_name}</div>
+                <div className="text-xs text-on-surface-variant">
+                  {l.label} · {l.x!.v}
+                </div>
+              </>
+            );
+            // Grupta üyeler kutudan ilgili sıralamaya gider
+            return !isTeam && me ? (
+              <Link key={l.label} href={`/g/${groupId}/istatistik?sekme=siralama&sirala=${l.sort}`} className={cx(box, "transition hover:bg-surface-high")}>
+                {inner}
+              </Link>
+            ) : (
+              <div key={l.label} className={box}>
+                {inner}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

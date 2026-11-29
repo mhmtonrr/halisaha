@@ -53,6 +53,8 @@ src/lib/invite.ts        Davet kodu: linkten/yazıdan kodu çıkarma, XXXXX-XXXX
 src/lib/fetch-in.ts      Büyük `in (...)` sorgularını parçalayıp sayfalayan yardımcı
 src/components/profile/ProfileView.tsx  Sekmeli profil (Genel/İstatistik/Maçlar/Ayarlar); /profil ve /oyuncu/[id] aynı bileşeni kullanır
 src/lib/team-stats.ts    Takım karnesi, form, seri, rakip bazlı geçmiş, puan tablosu (saf, testli)
+src/lib/group-stats.ts   Grup istatistikleri: dönem, özet, 3-1-0 oyuncu sıralaması (saf); group-stats-data.ts maç+kadro okuması
+src/components/group/GroupStats.tsx  Grup istatistik ekranı (dönem + sekmeler); StandingsTable.tsx sıralanabilir tablo; stats-href.ts sekmeler ve adres
 src/lib/discover-sort.ts  Keşfet grup ve "Adam arayan" sıralamaları (saf, testli)
 src/lib/team-sort.ts      Keşfet takım sıralama seçenekleri (saf, testli)
 src/app/kesfet/           DiscoverForm (ortak arama formu), DiscoverControls (sıralama/filtre düğmesi), PlayerSearch (oyuncu filtreleri/sonuçları)
@@ -111,4 +113,4 @@ scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım
 Sayfalar: `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)
 · `/` ana sayfa · `/kesfet` takım sıralaması (`?sekme=oyuncu` oyuncu arama, `?sekme=mac` adam arayan maçlar) · `/profil` · `/takim-kur` · `/grup-kur` · `/sifre-yenile`
 · `/profil/ayarlar/{kisisel,futbolcu,iletisim,guvenlik,gorunurluk,engellenenler}` · `/sohbet` (genel sohbet: takım/grup/kişi; `/sohbet/[threadId]` birebir) · `/sosyal` (arkadaşlar ve istekler, takımlarım, gruplarım) · `/bildirimler` (bildirim kutusu, son 50) · `/privacy` (gizlilik) · `/yardim` · `/geri-bildirim` · `/yetenek` (yetenek değerlendirmesi) · `/oyuncu/[userId]` (başkasının profili) · `/katil` (davet koduyla takıma/gruba katıl; `?tur=takim|grup`) · `/join/[code]` · `/mac-ayarla` (Maç ayarla sihirbazı: `MatchSetupForm` + `components/RivalPicker`; `?grup=&rakip=&adim=`) · `/davet/m/[code]` (maç davet bağlantısı: özet, kadro, Başvur) · `/g/[id]` grup/takım · `/g/[id]/{players,kadro,sohbet,cagri/[pollId],m/[matchId],p/[playerId]}` (`matches/new` ve `cagri/yeni` → `/mac-ayarla`)
-· takımlara özel: `/g/[id]/teklif` (bu takıma maç teklif et: takım seçip `/mac-ayarla?grup=&rakip=`'e yönlenir) · `/g/[id]/teklifler` (gelen/giden/kabul edilen) · `/g/[id]/istatistik` (herkese açık)
+· takımlara özel: `/g/[id]/teklif` (bu takıma maç teklif et: takım seçip `/mac-ayarla?grup=&rakip=`'e yönlenir) · `/g/[id]/teklifler` (gelen/giden/kabul edilen) · `/g/[id]/istatistik` (herkese açık; grupta aynı adres sadece üyelere, `?sekme=siralama&donem=yil|son10&sirala=`)

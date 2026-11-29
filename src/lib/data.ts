@@ -121,6 +121,21 @@ export async function getGroupPlayers(
   });
 }
 
+/**
+ * API tek istekte en fazla 1000 satır döndürür (daha yüksek `.limit` işlemez); hepsini sayfa sayfa okur.
+ * Sayfalar kaymasın diye sorgu benzersiz bir sırayla gelmeli.
+ */
+export async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  const SIZE = 1000;
+  const out: T[] = [];
+  for (let from = 0; ; from += SIZE) {
+    const { data, error } = await page(from, from + SIZE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if ((data?.length ?? 0) < SIZE) return out;
+  }
+}
+
 /** Kapanmış maçlardan oyuncu başına maç kayıtları (yeniden eskiye). */
 export async function getGroupHistory(
   supabase: SupabaseClient,
@@ -133,27 +148,33 @@ export async function getGroupHistory(
     kind: "internal" | "external";
     opponent_name: string | null;
   };
-  const [{ data: rows, error }, { data: results, error: rError }] = await Promise.all([
-    supabase
-      .from("match_players")
-      .select(
-        "match_id, player_id, team, goals, assists, saves, position, matches!inner(group_id, status, played_at, score_a, score_b, kind, opponent_name)",
-      )
-      .eq("matches.group_id", groupId)
-      .eq("matches.status", "closed")
-      .limit(10000),
-    supabase
-      .from("match_results")
-      .select("match_id, player_id, match_score, votes_received, is_mvp, matches!inner(group_id)")
-      .eq("matches.group_id", groupId)
-      .limit(10000),
+  const [rows, results] = await Promise.all([
+    fetchAll((from, to) =>
+      supabase
+        .from("match_players")
+        .select(
+          "match_id, player_id, team, goals, assists, saves, position, matches!inner(group_id, status, played_at, score_a, score_b, kind, opponent_name)",
+        )
+        .eq("matches.group_id", groupId)
+        .eq("matches.status", "closed")
+        .order("match_id")
+        .order("player_id")
+        .range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase
+        .from("match_results")
+        .select("match_id, player_id, match_score, votes_received, is_mvp, matches!inner(group_id)")
+        .eq("matches.group_id", groupId)
+        .order("match_id")
+        .order("player_id")
+        .range(from, to),
+    ),
   ]);
-  if (error) throw error;
-  if (rError) throw rError;
 
-  const res = new Map((results ?? []).map((r) => [`${r.match_id}:${r.player_id}`, r]));
+  const res = new Map(results.map((r) => [`${r.match_id}:${r.player_id}`, r]));
   const history = new Map<string, MatchRecord[]>();
-  for (const r of rows ?? []) {
+  for (const r of rows) {
     const m = one(r.matches as M | M[]);
     if (!m) continue;
     const us = r.team === "A" ? (m.score_a ?? 0) : (m.score_b ?? 0);

@@ -20,6 +20,7 @@ import {
 } from "@/lib/team-stats";
 import { TeamBadge } from "@/components/TeamBadge";
 import { TeamTable } from "@/components/team/TeamTable";
+import { GroupStats } from "@/components/group/GroupStats";
 import { OvrBadge } from "@/components/PlayerCard";
 import { Card, Header, LinkButton, SectionTitle, cx } from "@/components/ui";
 
@@ -30,7 +31,13 @@ const OUTCOME_STYLE: Record<Outcome, string> = {
 };
 const OUTCOME_WORD: Record<Outcome, string> = { W: "galibiyet", D: "beraberlik", L: "mağlubiyet" };
 
-export default async function TeamStatsPage({ params }: { params: Promise<{ groupId: string }> }) {
+export default async function StatsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ groupId: string }>;
+  searchParams: Promise<{ sekme?: string; donem?: string; sirala?: string }>;
+}) {
   const { groupId } = await params;
   const { supabase, user } = await requireUser();
 
@@ -39,7 +46,9 @@ export default async function TeamStatsPage({ params }: { params: Promise<{ grou
     .select("id, name, kind, city, district, color, logo")
     .eq("id", groupId)
     .maybeSingle();
-  if (!group || group.kind !== "team") notFound();
+  if (!group) notFound();
+  // Grup istatistikleri ayrı bir ekran: rakip karnesi yok, oyuncular öne çıkar
+  if (group.kind !== "team") return <GroupStats supabase={supabase} groupId={groupId} userId={user.id} {...await searchParams} />;
   await finalizeExpired(groupId);
 
   const [players, { data: rows }] = await Promise.all([
