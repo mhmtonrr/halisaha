@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   competitive,
-  extremes,
   form,
   headToHead,
   leagueTable,
@@ -9,6 +8,7 @@ import {
   perMatch,
   recordOf,
   streak,
+  teamRecords,
   type StatMatch,
   type TableRow,
 } from "@/lib/team-stats";
@@ -70,14 +70,30 @@ describe("form ve seri", () => {
   });
 });
 
-describe("en büyük galibiyet / mağlubiyet", () => {
-  it("averaj farkına göre seçer", () => {
-    const { biggestWin, biggestLoss } = extremes([m(1, 6, 1), m(2, 3, 0), m(3, 0, 4), m(4, 1, 2)]);
-    expect(`${biggestWin?.scoreFor}-${biggestWin?.scoreAgainst}`).toBe("6-1");
-    expect(`${biggestLoss?.scoreFor}-${biggestLoss?.scoreAgainst}`).toBe("0-4");
+describe("takım rekorları", () => {
+  const score = (x: StatMatch) => `${x.scoreFor}-${x.scoreAgainst}`;
+  const day = (x: StatMatch) => x.playedAt.slice(8, 10);
+
+  it("en farklı galibiyet ve mağlubiyeti averaja göre, paylaşılanı yeniden eskiye verir", () => {
+    const r = teamRecords([m(1, 6, 1), m(2, 3, 0), m(3, 0, 4), m(4, 1, 2), m(5, 5, 0)]);
+    expect(r.biggestWin?.value).toBe(5);
+    expect(r.biggestWin?.matches.map(score)).toEqual(["5-0", "6-1"]);
+    expect(r.biggestLoss?.matches.map(score)).toEqual(["0-4"]);
   });
-  it("hiç yenilmediyse mağlubiyet boş", () => {
-    expect(extremes([m(1, 2, 0)]).biggestLoss).toBeNull();
+  it("en gollü maçı toplam gole göre seçer", () => {
+    expect(teamRecords([m(1, 6, 1), m(2, 4, 4), m(3, 2, 0)]).mostGoals).toMatchObject({ value: 8 });
+  });
+  it("galibiyet ve yenilmezlik serisini tarih sırasından bulur", () => {
+    const r = teamRecords([m(6, 2, 0), m(1, 1, 0), m(2, 2, 1), m(3, 1, 1), m(4, 0, 3), m(5, 3, 0)]);
+    expect(r.winStreak?.value).toBe(2);
+    expect(r.winStreak?.runs.map((x) => [day(x.first), day(x.last)])).toEqual([["05", "06"], ["01", "02"]]);
+    expect(r.unbeaten?.value).toBe(3);
+    expect(r.unbeaten?.runs).toHaveLength(1);
+  });
+  it("olmayan rekor boş: yenilgi yok, tek maçlık seri, golsüz maç", () => {
+    expect(teamRecords([m(1, 2, 0)])).toMatchObject({ biggestLoss: null, winStreak: null, unbeaten: null });
+    expect(teamRecords([m(1, 0, 0)]).mostGoals).toBeNull();
+    expect(teamRecords([]).biggestWin).toBeNull();
   });
 });
 
@@ -97,6 +113,7 @@ describe("rakip bazlı geçmiş", () => {
     ]);
     const aslan = h.find((x) => x.opponentGroupId === "g1")!;
     expect(aslan).toMatchObject({ won: 1, lost: 1, goalsFor: 3, goalsAgainst: 3, opponentName: "Aslanlar FK" });
+    expect(aslan.matches.map((x) => x.playedAt.slice(8, 10))).toEqual(["02", "01"]);
   });
 });
 

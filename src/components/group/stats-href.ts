@@ -9,8 +9,16 @@ export const TABS = [
 ] as const;
 export type Tab = (typeof TABS)[number]["key"];
 
-/** Grup istatistikleri adresi; varsayılan değerler yazılmaz */
-export function statsHref(groupId: string, q: { sekme: Tab; donem: Period; sirala?: Sort }) {
+export const TEAM_TABS = [
+  { key: "ozet", label: "Özet" },
+  { key: "oyuncular", label: "Oyuncular" },
+  { key: "rakipler", label: "Rakipler" },
+  { key: "rekorlar", label: "Rekorlar" },
+] as const;
+export type TeamTab = (typeof TEAM_TABS)[number]["key"];
+
+/** Grup ve takım istatistikleri adresi; varsayılan değerler yazılmaz */
+export function statsHref(groupId: string, q: { sekme: Tab | TeamTab; donem: Period; sirala?: Sort }) {
   const p = new URLSearchParams();
   if (q.sekme !== "ozet") p.set("sekme", q.sekme);
   if (q.donem !== "tumu") p.set("donem", q.donem);

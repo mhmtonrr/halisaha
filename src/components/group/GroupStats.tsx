@@ -11,6 +11,7 @@ import { PairsPanel } from "./PairsPanel";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { Card, Header, SectionTitle, cx } from "@/components/ui";
 import { StandingsTable } from "./StandingsTable";
+import { PeriodNav, StatsTabs } from "./StatsNav";
 import { TABS, statsHref, type Tab } from "./stats-href";
 
 /** Grup istatistikleri (sadece üyeler): dönem seçici + sekmeler */
@@ -61,41 +62,8 @@ export async function GroupStats({
       />
       <Header title="İstatistikler" back={`/g/${groupId}`} />
 
-      <div className="mb-3 grid grid-cols-5 gap-0.5 rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={statsHref(groupId, { sekme: t.key, donem: period })}
-            replace
-            role="tab"
-            aria-selected={tab === t.key}
-            className={cx(
-              "rounded-lg py-2 text-center text-xs font-semibold transition max-[359px]:text-[11px] sm:text-[13px]",
-              tab === t.key ? "bg-accent text-pitch-950" : "text-muted hover:bg-pitch-800",
-            )}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
-
-      <nav aria-label="Dönem" className="mb-4 flex justify-center gap-2">
-        {PERIODS.map((p) => (
-          <Link
-            key={p.key}
-            href={statsHref(groupId, { sekme: tab, donem: p.key, sirala: sort })}
-            replace
-            scroll={false}
-            aria-current={period === p.key ? "true" : undefined}
-            className={cx(
-              "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
-              period === p.key ? "border-primary bg-primary/15 text-primary" : "border-line text-on-surface-variant hover:bg-surface-high",
-            )}
-          >
-            {p.label}
-          </Link>
-        ))}
-      </nav>
+      <StatsTabs tabs={TABS.map((t) => ({ ...t, href: statsHref(groupId, { sekme: t.key, donem: period }), active: tab === t.key }))} />
+      <PeriodNav period={period} href={(donem) => statsHref(groupId, { sekme: tab, donem, sirala: sort })} />
 
       {matches.length === 0 ? (
         <Card className="text-center text-sm text-on-surface-variant">

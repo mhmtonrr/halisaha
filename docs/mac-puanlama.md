@@ -50,7 +50,7 @@ Formül değişirse veya maç iptal edilirse tüm kapanmış maçlar baştan oyn
 
 **Maç özeti** (`MatchSummary.tsx`, oylamada ve sonrasında): skor + taraf bazında gol/asist/kurtarış yapanlar (gol krallığı bölümü yok).
 
-**Sonuç ekranı** (`ResultsView.tsx`, kapanmış maç; rakip sonuçları aynı görünüm): maçın adamı, senin sonucun, performans sıralaması. Takımlarda ikinci sekme **puan tablosu** (aynısı Takım istatistikleri sayfasında, eski "Liderler" listelerinin yerinde; `leagueTable`, tüm zamanlar, sezon yok, asıl kadro, rating sırası; M/G/G-M/A/K/MVP; ▲▼ takımın son kapanmış maçından önceki sıraya göre).
+**Sonuç ekranı** (`ResultsView.tsx`, kapanmış maç; rakip sonuçları aynı görünüm): maçın adamı, senin sonucun, performans sıralaması. Takımlarda ikinci sekme **puan tablosu** (aynısı Takım istatistikleri → Oyuncular sekmesinde, eski "Liderler" listelerinin yerinde; `leagueTable`, tüm zamanlar, sezon yok, asıl kadro, rating sırası; M/G/G-M/A/K/MVP; ▲▼ takımın son kapanmış maçından önceki sıraya göre).
 
 **Genel rating (migration 0010; saklama 0032/0033/0065)**: hesap sahibinin kartı tüm grup/takım/maçlarda **tek**tir:
 `user_ratings` (anahtar `user_id`, hesap başına TEK satır; ham kart `raw`, görünen `overall`, sayılan maç, gün listeleri);
@@ -92,7 +92,7 @@ edilmiş maçı iki taraf da iptal eder — iki maç silinmez, `cancelled` olur,
 `settle_linked_match` RPC'si çağrılır: skorlar birbirinin aynası değilse `mismatch` (oylama açılmaz, taraflar düzeltir),
 rakip girmediyse `waiting`, eşleşirse `settled` ve iki maç da `voting` (24 saat) olur. Maç ekranı ortak karşılaşma ekranıdır:
 iki takım kartı, rakip kadro/ratingler (takımlar herkese açık olduğu için RLS değişmedi), kapanınca rakibin oyuncu puanları.
-Takım istatistikleri `finished` (voting+closed) rakip maçlarından hesaplanır (`team-stats.ts`).
+Takım karnesi voting+closed rakip maçlarından hesaplanır (`team-stats.ts`; sayfa yapısı `takim-grup-uyelik.md` "Takım istatistikleri").
 
 **Maçtan çekilme (migration 0022, kullanıcı kararı: "her zaman onay")**: çağrı aşamasında "geliyorum"dan "gelemem"e geçmek serbest (eskisi gibi); **maç kurulup kadroya girdikten sonra** oyuncu maç ekranında
 "Maçtan çekilmek istiyorum" der (isteğe bağlı sebep ≤200), `request_withdrawal` RPC'si `match_withdrawals` satırı açar (`pending`); kaptan/yetkili `decide_withdrawal` ile onaylar (oyuncu `match_players`'tan çıkar) veya reddeder

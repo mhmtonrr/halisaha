@@ -246,14 +246,16 @@ try {
   await shot(A, "v5-puan-tablosu");
 
   console.log("8) Takım istatistikleri sayfası");
-  await A.goto(`${BASE}/g/${T.g}/istatistik`, { waitUntil: "networkidle" });
+  await A.goto(`${BASE}/g/${T.g}/istatistik?sekme=oyuncular`, { waitUntil: "networkidle" });
   const st = A.locator('section[aria-label="Puan tablosu"]');
   check("istatistikte puan tablosu, 4 oyuncu", (await st.locator("ol > li").count()) === 4);
   const body = await text(A.locator("main"));
   check("eski Liderler listeleri yok", !body.includes("liderler") && !body.includes("gol krallığı"));
-  check("karne ve rakipler duruyor", body.includes("galibiyet %") && body.includes("yıldızspor"));
   check("istatistikte yatay taşma yok", await noOverflow(A));
   await shot(A, "v6-istatistik");
+  await A.goto(`${BASE}/g/${T.g}/istatistik`, { waitUntil: "networkidle" });
+  const ozet = await text(A.locator("main"));
+  check("özette karne ve rakip adı", ozet.includes("galibiyet %") && ozet.includes("yıldızspor"));
 } catch (e) {
   console.log("  ✗ ÇÖKTÜ:", e?.message ?? e);
   failed++;

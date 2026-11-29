@@ -56,7 +56,7 @@ export function recordOf(matches: StatMatch[]): TeamRecord {
 }
 
 /** Bitmiş rakip maçları, eskiden yeniye */
-export function competitive(matches: StatMatch[]): StatMatch[] {
+export function competitive<T extends StatMatch>(matches: T[]): T[] {
   return matches
     .filter((m) => m.external && m.finished)
     .sort((a, b) => a.playedAt.localeCompare(b.playedAt) || a.id.localeCompare(b.id));
@@ -80,28 +80,70 @@ export function streak(matches: StatMatch[]): { outcome: Outcome; length: number
   return { outcome, length };
 }
 
-/** En büyük galibiyet ve en ağır mağlubiyet (averaj farkına göre) */
-export function extremes(matches: StatMatch[]): { biggestWin: StatMatch | null; biggestLoss: StatMatch | null } {
-  let biggestWin: StatMatch | null = null;
-  let biggestLoss: StatMatch | null = null;
-  for (const m of competitive(matches)) {
-    const diff = m.scoreFor - m.scoreAgainst;
-    if (diff > 0 && (!biggestWin || diff > biggestWin.scoreFor - biggestWin.scoreAgainst)) biggestWin = m;
-    if (diff < 0 && (!biggestLoss || diff < biggestLoss.scoreFor - biggestLoss.scoreAgainst)) biggestLoss = m;
-  }
-  return { biggestWin, biggestLoss };
+export interface MatchRecordList<T> {
+  value: number;
+  /** Rekoru paylaşan maçlar, yeniden eskiye */
+  matches: T[];
 }
 
-export interface HeadToHead extends TeamRecord {
+export interface StreakRecord<T> {
+  value: number;
+  /** Aynı uzunluktaki seriler, yeniden eskiye */
+  runs: { first: T; last: T }[];
+}
+
+/** En yüksek değere ulaşan maçlar; değer 0'sa rekor yok */
+function topMatches<T extends StatMatch>(list: T[], value: (m: T) => number): MatchRecordList<T> | null {
+  const top = Math.max(0, ...list.map(value));
+  return top > 0 ? { value: top, matches: list.filter((m) => value(m) === top).reverse() } : null;
+}
+
+/** Koşulu sağlayan en uzun ardışık maç serisi (en az 2) */
+function longestRun<T extends StatMatch>(list: T[], keep: (o: Outcome) => boolean): StreakRecord<T> | null {
+  const runs: T[][] = [];
+  let current: T[] = [];
+  for (const m of list) {
+    if (!keep(outcomeOf(m))) current = [];
+    else {
+      if (!current.length) runs.push(current);
+      current.push(m);
+    }
+  }
+  const value = Math.max(0, ...runs.map((r) => r.length));
+  if (value < 2) return null;
+  return {
+    value,
+    runs: runs
+      .filter((r) => r.length === value)
+      .map((r) => ({ first: r[0], last: r[r.length - 1] }))
+      .reverse(),
+  };
+}
+
+/** Takım rekorları: en farklı galibiyet/mağlubiyet, en gollü maç, galibiyet ve yenilmezlik serisi */
+export function teamRecords<T extends StatMatch>(matches: T[]) {
+  const list = competitive(matches);
+  return {
+    biggestWin: topMatches(list, (m) => m.scoreFor - m.scoreAgainst),
+    biggestLoss: topMatches(list, (m) => m.scoreAgainst - m.scoreFor),
+    mostGoals: topMatches(list, (m) => m.scoreFor + m.scoreAgainst),
+    winStreak: longestRun(list, (o) => o === "W"),
+    unbeaten: longestRun(list, (o) => o !== "L"),
+  };
+}
+
+export interface HeadToHead<T extends StatMatch = StatMatch> extends TeamRecord {
   /** Takım hesabı varsa id'si; yoksa (elle yazılmış rakip) null */
   opponentGroupId: string | null;
   opponentName: string;
   lastPlayedAt: string;
+  /** Bu rakiple maçlar, yeniden eskiye */
+  matches: T[];
 }
 
 /** Rakip bazında karne; çok oynanan önce. Takımı olan rakipler id'ye, olmayanlar ada göre birleşir. */
-export function headToHead(matches: StatMatch[]): HeadToHead[] {
-  const groups = new Map<string, StatMatch[]>();
+export function headToHead<T extends StatMatch>(matches: T[]): HeadToHead<T>[] {
+  const groups = new Map<string, T[]>();
   for (const m of competitive(matches)) {
     const key = m.opponentGroupId ?? `ad:${(m.opponentName ?? "Rakip").trim().toLocaleLowerCase("tr")}`;
     groups.set(key, [...(groups.get(key) ?? []), m]);
@@ -114,6 +156,7 @@ export function headToHead(matches: StatMatch[]): HeadToHead[] {
         opponentGroupId: last.opponentGroupId,
         opponentName: (last.opponentName ?? "").trim() || "Rakip",
         lastPlayedAt: last.playedAt,
+        matches: [...ms].reverse(),
       };
     })
     .sort((a, b) => b.played - a.played || b.lastPlayedAt.localeCompare(a.lastPlayedAt));

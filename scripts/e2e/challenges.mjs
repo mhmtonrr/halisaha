@@ -306,6 +306,7 @@ try {
   // 10) İstatistik: Kartallar 4-2 kazandı
   await X.goto(`${BASE}/g/${teamA}/istatistik`);
   check("istatistik herkese açık: 1 maç, 1 galibiyet", (await X.locator("h1:has-text(\"İstatistikler\")").count()) > 0 && (await X.locator("text=Galibiyet %").count()) > 0 && (await X.locator("text=%100").count()) > 0);
+  await X.goto(`${BASE}/g/${teamA}/istatistik?sekme=rakipler`);
   check("rakipler listesinde Aslanlar", (await X.locator("text=E2E Aslanlar").count()) > 0);
   await shot(X, "39-istatistik-kartallar");
   await X.goto(`${BASE}/g/${teamB}/istatistik`);

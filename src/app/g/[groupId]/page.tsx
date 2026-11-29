@@ -17,6 +17,8 @@ import { Avatar } from "@/components/Avatar";
 import { InviteLink } from "./InviteLink";
 import { openDm, regenerateInvite } from "@/lib/actions";
 import { countIncoming } from "@/lib/challenges-data";
+import { recordOf } from "@/lib/team-stats";
+import { loadTeamMatches } from "@/lib/team-stats-data";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { MuteToggle, Proposals, TeamStateBanner, type Proposal } from "./GroupExtras";
 
@@ -105,13 +107,8 @@ export default async function GroupPage({
   const recent = (matches ?? []).filter((m) => m.status === "closed").slice(0, 8);
   const rating = teamRating(members.map((p) => p.overall));
 
-  // Takımın rakiplere karşı karnesi
-  const ext = (matches ?? []).filter((m) => m.status === "closed" && m.kind === "external");
-  const record = {
-    w: ext.filter((m) => (m.score_a ?? 0) > (m.score_b ?? 0)).length,
-    d: ext.filter((m) => (m.score_a ?? 0) === (m.score_b ?? 0)).length,
-    l: ext.filter((m) => (m.score_a ?? 0) < (m.score_b ?? 0)).length,
-  };
+  // Takımın rakiplere karşı karnesi: istatistik sayfasıyla aynı (skoru açıklanan maçlar, oylamadakiler dahil)
+  const record = recordOf(isTeam ? await loadTeamMatches(supabase, groupId) : []);
   const staff = players.filter((p) => p.role !== "member").sort((a, b) => (a.role === "captain" ? -1 : b.role === "captain" ? 1 : 0));
 
   const leader = (key: "goals" | "assists" | "mvps") =>
@@ -210,10 +207,10 @@ export default async function GroupPage({
         <Link href={`/g/${groupId}/istatistik`} className="mb-4 block">
           <div className="grid grid-cols-4 gap-2 text-center">
             {[
-              { v: record.w + record.d + record.l, l: "Maç" },
-              { v: record.w, l: "Galibiyet", c: "text-primary" },
-              { v: record.d, l: "Beraberlik" },
-              { v: record.l, l: "Mağlubiyet", c: "text-error" },
+              { v: record.played, l: "Maç" },
+              { v: record.won, l: "Galibiyet", c: "text-primary" },
+              { v: record.drawn, l: "Beraberlik" },
+              { v: record.lost, l: "Mağlubiyet", c: "text-error" },
             ].map((x) => (
               <div key={x.l} className="rounded-xl bg-surface-container p-2 shadow-sm">
                 <div className={cx("t-stat-md", x.c)}>{x.v}</div>

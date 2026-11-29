@@ -32,7 +32,7 @@ export type Period = (typeof PERIODS)[number]["key"];
 const yearOf = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul", year: "numeric" });
 
 /** Dönemdeki maçlar, yeniden eskiye */
-export function inPeriod(matches: GroupMatch[], period: Period, now = new Date()): GroupMatch[] {
+export function inPeriod<T extends { id: string; playedAt: string }>(matches: T[], period: Period, now = new Date()): T[] {
   const sorted = [...matches].sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.id.localeCompare(a.id));
   if (period === "son10") return sorted.slice(0, 10);
   if (period === "yil") return sorted.filter((m) => yearOf(new Date(m.playedAt)) === yearOf(now));

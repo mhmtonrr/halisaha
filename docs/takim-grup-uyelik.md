@@ -13,6 +13,10 @@
 | Rating etkisi | yarım (`CONFIG.CASUAL_IMPORTANCE = 0.5`) | rakip maçı tam; iç/antrenman maçı (eski veri) yarım |
 | Görünürlük | özel | herkese açık (açık maçlar hariç, 0058); teklif, diziliş, çapraz oylama sadece takımda |
 
+**Takım istatistikleri (`/g/[id]/istatistik`, kullanıcı kararları 2026-11-29)**: herkese açık; sekmeler Özet / Oyuncular / Rakipler / Rekorlar. **Karne her ekranda (takım sayfası dahil) skoru açıklanan rakip maçlarını sayar** (oylamadakiler dahil, `loadTeamMatches`);
+oyuncu sayıları (puan tablosu, oyuncu rekorları) yalnız kapanmış maçlardan, ekranda "oylamada" notuyla. Dönem (Tümü / Bu yıl / Son 10) Oyuncular dışında; Özet'teki form ve güncel seri dönemden bağımsız.
+Rakipler: satır açılınca o maçlar; uygulamadaki rakipte takım sayfası, kaptan/yetkiliye (organizatöre değil) "Rövanş teklif et" (kapanmış takımda yok). Katılım ve İkililer takımda **yok** (katılım takımın iç meselesi). Test: `team-stats.test.ts`, `e2e/team-stats.mjs`.
+
 **Grup istatistikleri (`/g/[id]/istatistik`, kullanıcı kararları 2026-11-29)**: sadece üyeler; takım istatistik sayfasından ayrı ekran. Yalnızca kapanmış, kendi aramızda maçlar. Dönem: Tümü / Bu yıl / Son 10 maç.
 Misafir ve ödünç oyuncular listelerde yok, maç/gol/katılımcı toplamlarında var; ayrılanlar da listelerde yok. Sıralama 3-1-0 (eşitlikte galibiyet %, gol, isim).
 Yapılan: Özet, Sıralama, **Rekorlar** (bir maçta en çok gol/asist, en yüksek maç puanı, en uzun galibiyet serisi (oynamadığı maç seriyi bozmaz), en farklı skor; paylaşılan rekorda herkes),

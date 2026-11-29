@@ -20,6 +20,7 @@ src/app/g/[groupId]/m/[matchId]/ProvisionalView.tsx  Oylama sürerken oyunu gön
 src/app/g/[groupId]/m/[matchId]/ResultsView.tsx  Maç sonuçları (maçın adamı, senin sonucun, performans sıralaması); ResultTabs.tsx sekmeler
 src/components/NoMatchAccess.tsx  "Bu maça erişimin yok" ekranı (maç sayfası ve /davet/m)
 src/components/team/TeamTable.tsx  Takım puan tablosu verisi (sonuç ekranı + takım istatistikleri); LeagueTable.tsx tablo görünümü
+src/components/team/TeamStats.tsx  Takım istatistik ekranı (dönem + sekmeler); RivalsPanel.tsx rakipler, TeamRecordsPanel.tsx rekorlar, TeamMatchList.tsx maç satırları, outcome.tsx G/B/M kutusu
 src/app/g/[groupId]/m/[matchId]/RosterBoard.tsx  Kadro panosu: toplanırken Kadromuz / Yedekler / Kadro dışı (sürükle-bırak); planlanmış maçta yalnızca Kadro dışı
 src/app/g/[groupId]/m/[matchId]/AddPlayer.tsx  Oyuncu ekle: arkadaşlardan / uygulamada arayarak davet, misafir (GuestForm)
 src/app/g/[groupId]/m/[matchId]/InviteBox.tsx  Davet bağlantısı kutusu; RivalSection.tsx açık maçta rakip durumu; RivalChooser.tsx maç ekranında rakip seçimi (components/RivalPicker.tsx: Maç ayarla ile ortak)
@@ -52,10 +53,11 @@ src/lib/profile-data.ts  Kişi bazlı veri (service role): loadPerson, loadPerso
 src/lib/invite.ts        Davet kodu: linkten/yazıdan kodu çıkarma, XXXXX-XXXXX biçimi, tür eşleşmesi (saf, testli)
 src/lib/fetch-in.ts      Büyük `in (...)` sorgularını parçalayıp sayfalayan yardımcı
 src/components/profile/ProfileView.tsx  Sekmeli profil (Genel/İstatistik/Maçlar/Ayarlar); /profil ve /oyuncu/[id] aynı bileşeni kullanır
-src/lib/team-stats.ts    Takım karnesi, form, seri, rakip bazlı geçmiş, puan tablosu (saf, testli)
 src/lib/group-stats.ts   Grup istatistikleri: dönem, özet, 3-1-0 oyuncu sıralaması, rekorlar, katılım, ikililer (saf); group-stats-data.ts maç+kadro okuması
+src/lib/team-stats.ts    Takım karnesi, form, seri, rakip geçmişi, takım rekorları, puan tablosu (saf, testli); team-stats-data.ts skoru açıklanan rakip maçları
 src/components/group/RecordsPanel.tsx  Grup rekorları sekmesi; AttendanceList.tsx katılım sekmesi; PairsPanel.tsx ikililer sekmesi
 src/components/group/GroupStats.tsx  Grup istatistik ekranı (dönem + sekmeler); StandingsTable.tsx sıralanabilir tablo; stats-href.ts sekmeler ve adres
+src/components/group/StatsNav.tsx  Grup ve takım istatistiklerinin sekme + dönem seçici; RecordCards.tsx ortak rekor kartları
 src/lib/discover-sort.ts  Keşfet grup ve "Adam arayan" sıralamaları (saf, testli)
 src/lib/team-sort.ts      Keşfet takım sıralama seçenekleri (saf, testli)
 src/app/kesfet/           DiscoverForm (ortak arama formu), DiscoverControls (sıralama/filtre düğmesi), PlayerSearch (oyuncu filtreleri/sonuçları)
