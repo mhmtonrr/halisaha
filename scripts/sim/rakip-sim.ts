@@ -3,7 +3,7 @@
  * rakibin oyunun payı ne olmalı?  npx vite-node scripts/sim/rakip-sim.ts
  */
 import type { MatchInput, Vote } from "../../src/lib/rating";
-import { FINAL, computeV2, type Opts } from "./engine-v2";
+import { FINAL, combined, computeV2, type Opts } from "./engine-v2";
 
 const SEEDS = 100;
 const TEAMS = 6;
@@ -207,6 +207,15 @@ const RULES: [string, Opts][] = [
   ["İki kural (pay + <3)", { ...ENGINE, rivalPerVoter: 0.15, soloMin: 3 }],
   ...[0.1, 0.25, 0.5, 0.75].map((c): [string, Opts] => [`pay + yumuşak sınır ${c}`, { ...ENGINE, rivalPerVoter: 0.15, soloCap: c }]),
 ];
+if (process.argv.includes("son")) {
+  table(
+    "Birleşik tasarım. Hücre: oyuncu doğruluğu / takım doğruluğu · hedefin kart farkı",
+    ["Senaryo", "Yayılım 3,5", "Yayılım 4", "Yayılım 4,35"],
+    SCENARIOS.map((s) => [s.name, ...[3.5, 4, 4.35].map((x) => cell(s, combined(x)))]),
+  );
+  process.exit(0);
+}
+
 table(
   "1) İki yeni kural. Hücre: oyuncu doğruluğu / takım doğruluğu · hedefin kart farkı",
   ["Kural", ...SCENARIOS.map((s) => s.name)],

@@ -5,7 +5,8 @@
  *   npx vite-node scripts/sim/rating-sim.ts
  */
 import { computeRatings, type MatchInput, type Vote } from "../../src/lib/rating";
-import { FINAL, V2, computeV2, type Opts } from "./engine-v2";
+import { replay } from "../../src/lib/rating-v2";
+import { FINAL, V2, combined, computeV2, shown, type Opts } from "./engine-v2";
 
 const SEEDS = 60;
 /** Ayarı seçerken kullanılmayan dünyalarla doğrulamak için: SIM_OFFSET=1000 */
@@ -94,7 +95,9 @@ function simulate(sc: Scenario, seed: number, withTrolls: boolean) {
         schedule = [[t[0], t[1]], [t[2], t[3]], [t[4], t[5]]];
       }
       const [x, y] = schedule.pop()!;
-      const squad = (t: number) => world.shuffle([...Array(9).keys()].map((i) => t * 9 + i)).slice(0, 7);
+      // Zorunlu oyuncular takımlarının her maçında oynar
+      const forced = (i: number) => (sc.forced?.includes(i) ? 0 : 1);
+      const squad = (t: number) => world.shuffle([...Array(9).keys()].map((i) => t * 9 + i)).sort((p, q) => forced(p) - forced(q)).slice(0, 7);
       a = squad(x);
       b = squad(y);
     }
@@ -592,4 +595,174 @@ if (only === "kart") {
     ["Ayar", "Ortalama kart (kısa → uzun)", "En düşük / %10 / orta / %90 / en yüksek", "75+", "80+", "85+", "Maç puanı 6+ / 7+ / 8+ / 9+"],
     distRows,
   );
+}
+
+// Birleşik son doğrulama: tasarımın tamamı, yalnızca yayılım değişiyor
+if (only === "son") {
+  const OPTIONS: [string, Opts][] = [
+    ["Yayılım 3,5", combined(3.5)],
+    ["Yayılım 4", combined(4)],
+    ["Yayılım 4,35", combined(4.35)],
+    ["4,35 · eğilim düzeltmesiz (kontrol)", combined(4.35, { pairBias: false })],
+  ];
+  const table = (title: string, head: string[], rows: string[][]) => {
+    console.log(`\n${title}\n\n| ${head.join(" | ")} |\n|${head.map(() => "---").join("|")}|`);
+    for (const r of rows) console.log(`| ${r.join(" | ")} |`);
+  };
+  const find = (name: string) => SCENARIOS.find((x) => x.name.startsWith(name))!;
+  const hate = (name: string, extra: Partial<Scenario>): Scenario => ({ name, world: "grup", trolls: many(0, 4, "hater"), victims: [10], forced: [10], ...extra });
+  const fake = (ring: number): Scenario => ({ name: `Sahte ${ring} kişi × 12`, world: "grup", trolls: {}, friends: [0], fake: { ring, count: 12 } });
+  const cases: Scenario[] = [
+    find("Grup · temiz"),
+    find("Takım · temiz"),
+    find("Grup · 4 kişi hep 10"),
+    find("Grup · 4 kişi rastgele"),
+    hate("Yeni oyuncu 2 maç, 4 gıcık", { total: 2 }),
+    find("Grup · 2 sinsi"),
+    find("Grup · 4 gıcık"),
+    find("Grup · 2 kişi bir"),
+    find("Grup · 4 kişilik çete"),
+    find("Grup · ÇOĞUNLUK"),
+    find("Takım · bir takımda"),
+    find("Takım · tüm takım"),
+    fake(6),
+    fake(8),
+    fake(10),
+  ];
+  const cell = (engine: Engine, sc: Scenario) => {
+    const r = measure(sc, engine);
+    const t = r.victim ?? r.friend;
+    return t === null ? r.acc.toFixed(3) : f(t);
+  };
+  const engines: [string, Engine][] = [["Bugünkü canlı", OLD], ...OPTIONS.map(([l, o]): [string, Engine] => [l, v2(o)])];
+  table(
+    "1) Temizde doğruluk, saldırıda hedefin kart farkı",
+    ["Senaryo", ...engines.map(([l]) => l)],
+    cases.map((sc) => [sc.name, ...engines.map(([, e]) => cell(e, sc))]),
+  );
+
+  const speed: string[][] = [];
+  for (const world of ["takim", "grup"] as const) {
+    for (const level of [0.5, 1, 1.5, 2, 2.5]) {
+      const row = [`${world === "takim" ? "Takım" : "Grup"} +${level}`];
+      for (const [, o] of OPTIONS.slice(0, 3)) {
+        const at: number[][] = [[], [], [], [], []];
+        const first80: number[] = [];
+        const scores: number[] = [];
+        for (let k = 1; k <= SEEDS; k++) {
+          // Haftada 1 maç: takımda 40 hafta = 120 maçlık lig
+          const w = simulate({ name: "", world, trolls: {}, total: world === "takim" ? 120 : 40, forced: [0], improve: { player: 0, by: 0 }, level }, OFFSET + k, true);
+          let reached = 0;
+          const history: number[] = [];
+          computeV2(w.matches, o, (id, c, s, n) => {
+            if (id !== "p0") return;
+            history.push(c);
+            scores.push(s);
+            if (!reached && c >= 79.5) reached = n;
+          });
+          [4, 8, 12, 24, 40].forEach((n, i) => at[i].push(shown(history[Math.min(n, history.length) - 1] ?? 65)));
+          first80.push(reached || 99);
+        }
+        first80.sort((a, b) => a - b);
+        const q = (p: number) => {
+          const v = first80[Math.floor(p * (first80.length - 1))];
+          return v === 99 ? "–" : String(v);
+        };
+        const ten = (100 * scores.filter((s) => s >= 9.5).length) / scores.length;
+        row.push(`${mean(scores).toFixed(1)} (%${ten.toFixed(1)}): ${at.map((x) => mean(x).toFixed(0)).join("/")} · ${q(0.1)}/${q(0.5)}/${q(0.9)}`);
+      }
+      speed.push(row);
+    }
+  }
+  table(
+    "2) Her hafta oynayan iyi oyuncu. Ort. maç puanı (9,5+ oranı): 4/8/12/24/40. maçta kart · 80'e ulaştığı maç (%10 / ortanca / %90)",
+    ["Oyuncu", ...OPTIONS.slice(0, 3).map(([l]) => l)],
+    speed,
+  );
+
+  const dist: string[][] = [];
+  for (const [label, o] of OPTIONS.slice(0, 3)) {
+    for (const world of ["grup", "takim"] as const) {
+      const cards: number[] = [];
+      const scores: number[] = [];
+      for (let k = 1; k <= SEEDS; k++) {
+        const w = simulate({ name: "", world, trolls: {}, total: world === "grup" ? 150 : 225 }, OFFSET + k, false);
+        cards.push(...[...computeV2(w.matches, o, (_, __, s) => scores.push(s)).values()].map((x) => shown(x.overall)));
+      }
+      cards.sort((a, b) => a - b);
+      const q = (p: number) => cards[Math.min(cards.length - 1, Math.floor(p * cards.length))].toFixed(0);
+      const share = (l: number[], k: number) => `%${((100 * l.filter((v) => v >= k).length) / l.length).toFixed(1)}`;
+      dist.push([
+        `${label} · ${world}`,
+        mean(cards).toFixed(1),
+        [0, 0.1, 0.5, 0.9, 1].map(q).join(" / "),
+        [75, 80, 85, 90].map((k) => share(cards, k)).join(" / "),
+        [7, 8, 9, 9.5].map((k) => share(scores, k)).join(" / "),
+        `%${((100 * scores.filter((v) => v <= 1.5).length) / scores.length).toFixed(1)}`,
+      ]);
+    }
+  }
+  table("3) Uzun sezon dağılımı (gösterilen kart)", ["Ayar", "Ortalama", "En düşük / %10 / orta / %90 / en yüksek", "75+ / 80+ / 85+ / 90+", "Maç puanı 7+ / 8+ / 9+ / 9,5+", "Maç puanı ≤1,5"], dist);
+}
+
+// Haftalık sınır seçimi (yayılım 4): sahte maçın etkisi ve sık oynayanın hızı
+if (only === "hafta") {
+  const limits = [0, 2, 3];
+  const fake = (ring: number, count: number): Scenario => ({ name: "", world: "grup", trolls: {}, friends: [0], fake: { ring, count } });
+  console.log("| Haftada en fazla | Sahte 8×12 (12 gün) | Sahte 10×12 | Sahte 10×30 (30 gün) | Haftada 4 maç oynayan +1,5: 80'e ulaştığı gün (ortanca / en hızlı %10) | Grup temiz |");
+  console.log("|---|---|---|---|---|---|");
+  for (const perWeek of limits) {
+    const o = combined(4, { perWeek });
+    const days: number[] = [];
+    for (let k = 1; k <= SEEDS; k++) {
+      const w = simulate({ name: "", world: "takim", trolls: {}, total: 120, forced: [0], improve: { player: 0, by: 0 }, level: 1.5 }, OFFSET + k, true);
+      // Her takım haftada 4 maç: maç sırası korunup tarihler sıkıştırılır (günde 3 maçlık tur, 7 günde 4 tur)
+      const ms = w.matches.map((m, i) => ({ ...m, playedAt: new Date(Date.UTC(2026, 0, 1 + Math.floor((Math.floor(i / 3) * 7) / 4), 0, i)).toISOString() }));
+      let reached = 999;
+      let index = -1;
+      const own = ms.filter((m) => m.players.some((p) => p.playerId === "p0"));
+      computeV2(ms, o, (id, c) => {
+        if (id !== "p0") return;
+        index++;
+        if (reached === 999 && c >= 79.5) {
+          // Sayılan maç sırası → gün: sınır yüzünden atlanan maçlar da hesaba katılır
+          const counted: number[] = [];
+          for (const m of own) {
+            const d = Math.floor((Date.parse(m.playedAt) - Date.UTC(2026, 0, 1)) / 86_400_000);
+            if (counted.includes(d) || (perWeek && counted.filter((x) => d - x < 7).length >= perWeek)) continue;
+            counted.push(d);
+          }
+          reached = counted[index] ?? 999;
+        }
+      });
+      days.push(reached);
+    }
+    days.sort((a, b) => a - b);
+    const q = (p: number) => days[Math.floor(p * (days.length - 1))];
+    console.log(`| ${perWeek || "sınırsız"} | ${f(measure(fake(8, 12), v2(o)).friend)} | ${f(measure(fake(10, 12), v2(o)).friend)} | ${f(measure(fake(10, 30), v2(o)).friend)} | ${q(0.5)} / ${q(0.1)} | ${measure(SCENARIOS[0], v2(o)).acc.toFixed(3)} |`);
+  }
+}
+
+// Gerçek motor (src/lib/rating-v2.ts) ölçülen deneme motoruyla aynı kartı üretiyor mu?
+if (only === "esdeger") {
+  const cases: Scenario[] = [
+    ...SCENARIOS,
+    { name: "Sahte 10×30", world: "grup", trolls: {}, friends: [0], fake: { ring: 10, count: 30 } },
+    { name: "Küçük kadro, rakip yok", world: "dis", trolls: {}, side: 6, participation: 0.5 },
+    { name: "Küçük kadro, iki taraflı", world: "grup", trolls: {}, side: 3 },
+  ];
+  let worst = 0;
+  let compared = 0;
+  for (const sc of cases) {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { matches } = simulate(sc, seed, true);
+      const measured = computeV2(matches, combined(4));
+      const { cards } = replay(matches.map((m) => ({ ...m, linked: m.rivalShare !== undefined })));
+      for (const [id, state] of cards) {
+        worst = Math.max(worst, Math.abs(state.card - (65 + 12 * (measured.get(id)?.raw ?? 0))));
+        compared++;
+      }
+    }
+  }
+  console.log(`${compared} kart karşılaştırıldı, en büyük fark: ${worst.toExponential(2)}`);
 }

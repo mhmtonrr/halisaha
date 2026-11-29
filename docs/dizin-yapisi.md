@@ -5,6 +5,7 @@ CLAUDE.md'den taşındı. Yeni dosya/sayfa eklenince buraya tek satır ekle.
 ```
 src/lib/search.ts          Türkçe i/ı/İ/I ayırmayan ad arama deseni (imatch / RegExp)
 src/lib/rating.ts        Puanlama motoru (saf, testli) — en kritik dosya
+src/lib/rating-v2.ts     Yeni puanlama motoru (docs/puanlama-tasarimi.md), testli; finalize.ts geçince rating.ts'in yerini alacak
 src/lib/teams.ts         Dengeli takım kurma (saf, testli)
 src/lib/attributes.ts    Kart özellikleri FRM/İST/GOL|KRT/AST/GAL/MVP (saf, testli)
 src/lib/teams-data.ts    Takım rating'i (en iyi 7), rol etiketleri, takım/üyelik sorguları
@@ -104,7 +105,7 @@ scripts/setup-cron.mjs   Supabase pg_cron+pg_net ile /api/cron/tick'i 15 dakikad
 scripts/e2e/             Canlı veritabanına karşı Playwright akış testleri
 scripts/perf/ttfb.mjs   Sayfa yanıt süresi ölçümü (geçici kullanıcıyla canlı site, TTFB)
 scripts/recompute-all.ts Tüm ratingleri baştan hesaplar (vite-node ile, aşağıda)
-scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım: docs/puanlama-tasarimi.md): engine-v2.ts (deneme motoru), rating-sim.ts (`senaryo|katman|koruma|paket|hiz|kart`), takim-ornegi.ts (7 kişilik takım örneği, `alt`), rakip-sim.ts (rakip oyları); `npx vite-node scripts/sim/<dosya> [mod]`
+scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım: docs/puanlama-tasarimi.md): engine-v2.ts (deneme motoru), rating-sim.ts (`senaryo|katman|koruma|paket|hiz|kart|son|hafta|esdeger`), takim-ornegi.ts (7 kişilik takım örneği, `alt`), rakip-sim.ts (rakip oyları, `son`); `npx vite-node scripts/sim/<dosya> [mod]`
 ```
 
 Sayfalar: `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)

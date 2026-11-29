@@ -57,6 +57,11 @@ export interface Opts {
   strengthBonus: boolean;
   /** Eski maçlar yalnızca yeni maçın ağırlığı kadar zayıflar */
   weightedDecay: boolean;
+  /**
+   * Tasarımdaki sıra: eğilim yalnızca DAHA ÖNCE kapanmış maçlardan öğrenilip oydan düşülür,
+   * takım farkı sınırı bundan sonra uygulanır
+   */
+  chrono?: boolean;
 }
 
 export const V2: Opts = {
@@ -95,6 +100,23 @@ export const FINAL: Opts = {
   perSide: false,
   sideLimit: 0.25,
 };
+
+/** Tasarımın birleşik hali (docs/puanlama-tasarimi.md); seçilen yayılım 4, motorun kendisi src/lib/rating-v2.ts */
+export const combined = (spread: number, extra: Partial<Opts> = {}): Opts => ({
+  ...FINAL,
+  chrono: true,
+  strengthBonus: false,
+  rivalPerVoter: 0.15,
+  soloCap: 0.25,
+  minRoster: 8,
+  perDay: 1,
+  perWeek: 2,
+  card: { spread, perScore: 6, step: 0.2, calibration: [1 / 3, 1 / 3, 1 / 4], capUntil: 8 },
+  ...extra,
+});
+
+/** Ekranda gösterilen kart: 65 altındaki mesafe küçültülür */
+export const shown = (card: number) => (card < 65 ? 65 - (65 - card) * 0.6 : card);
 
 const P = {
   /** Eğilim/güvenilirlik için en az maç */
@@ -175,7 +197,7 @@ function normalize(match: MatchInput, o: Opts): Z[] {
       }
     }
   }
-  if (o.sideLimit && !solo && match.rivalShare !== undefined) out = limitSides(out, teamOf, o);
+  if (!o.chrono && o.sideLimit && !solo && match.rivalShare !== undefined) out = limitSides(out, teamOf, o);
   return out;
 }
 
@@ -211,25 +233,27 @@ function limitSides(votes: Z[], teamOf: Map<string, "A" | "B">, o: Opts): Z[] {
   });
 }
 
+/** Bir maçta her oyun, aynı hedefe diğerlerinin verdiğinden farkı */
+function deviations(votes: Z[], match: number) {
+  const devs: { voterId: string; targetId: string; match: number; d: number }[] = [];
+  const byTarget = new Map<string, Z[]>();
+  for (const v of votes) push(byTarget, v.targetId, v);
+  for (const received of byTarget.values()) {
+    if (received.length < 3) continue;
+    const sorted = received.map((r) => r.z).sort((a, b) => a - b);
+    for (const v of received) {
+      // Diğerlerinin ORTANCASI: başka bir kötü niyetli oy ölçüyü kaydırmasın
+      const others = [...sorted];
+      others.splice(others.indexOf(v.z), 1);
+      devs.push({ voterId: v.voterId, targetId: v.targetId, match, d: v.z - median(others) });
+    }
+  }
+  return devs;
+}
+
 /** 4-5. katman: geçmişten kişiye özel eğilim ve oy veren güvenilirliği */
 function learn(all: Z[][], o: Opts) {
-  const devs: { voterId: string; targetId: string; match: number; d: number }[] = [];
-  all.forEach((votes, match) => {
-    const byTarget = new Map<string, Z[]>();
-    for (const v of votes) push(byTarget, v.targetId, v);
-    for (const received of byTarget.values()) {
-      if (received.length < 3) continue;
-      const sorted = received.map((r) => r.z).sort((a, b) => a - b);
-      for (const v of received) {
-        // Diğerlerinin ORTANCASI: başka bir kötü niyetli oy ölçüyü kaydırmasın
-        const others = [...sorted];
-        others.splice(others.indexOf(v.z), 1);
-        const mid = others.length >> 1;
-        const consensus = others.length % 2 ? others[mid] : (others[mid - 1] + others[mid]) / 2;
-        devs.push({ voterId: v.voterId, targetId: v.targetId, match, d: v.z - consensus });
-      }
-    }
-  });
+  const devs = all.flatMap(deviations);
 
   const bias = new Map<string, number>();
   if (o.pairBias) {
@@ -274,7 +298,10 @@ function trimmedMean(items: { z: number; w: number }[], trim: number): number {
 export function computeV2(matches: MatchInput[], o: Opts = V2, trace?: Trace) {
   const ordered = [...matches].sort((a, b) => a.playedAt.localeCompare(b.playedAt));
   const normalized = ordered.map((m) => normalize(m, o));
-  const { bias, reliability } = learn(normalized, o);
+  const learned = o.chrono ? null : learn(normalized, o);
+  const reliability = learned?.reliability ?? new Map<string, number>();
+  /** chrono: o ana kadar kapanmış maçlardaki ikili sapmaları */
+  const history = new Map<string, number[]>();
 
   const state = new Map<string, { w: number; wp: number }>();
   const raw = (id: string) => {
@@ -304,9 +331,25 @@ export function computeV2(matches: MatchInput[], o: Opts = V2, trace?: Trace) {
       : 2 * CONFIG.RESULT_BONUS * (actualA - 0.5);
     const voters = match.players.filter((p) => p.canVote !== false).map((p) => p.playerId);
 
+    let votes = normalized[i];
+    let bias = learned?.bias ?? new Map<string, number>();
+    if (o.chrono) {
+      if (o.pairBias) {
+        votes = votes.map((v) => {
+          const d = history.get(`${v.voterId}>${v.targetId}`);
+          if (!d || d.length < (o.pairMin || P.MIN_HISTORY)) return v;
+          const m = mean(d);
+          return Math.abs(m) >= P.BIAS_THRESHOLD ? { ...v, z: v.z - (m * d.length) / (d.length + P.BIAS_SHRINK) } : v;
+        });
+        for (const x of deviations(normalized[i], i)) push(history, `${x.voterId}>${x.targetId}`, x.d);
+      }
+      if (o.sideLimit && match.rivalShare !== undefined) votes = limitSides(votes, teamOf, o);
+      bias = new Map();
+    }
+
     const results = match.players.map((p) => {
       const received = shareWeights(
-        normalized[i]
+        votes
           .filter((v) => v.targetId === p.playerId)
           .map((v) => ({
             z: v.z - (bias.get(`${v.voterId}>${v.targetId}`) ?? 0),

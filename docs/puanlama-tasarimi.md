@@ -1,6 +1,6 @@
 # Yeni puanlama ve oylama tasarımı
 
-**Durum:** kullanıcıyla kararlaştırıldı (2026-11-29), **henüz kodlanmadı**. Canlıdaki davranış hâlâ `docs/mac-puanlama.md` ve `src/lib/rating.ts`'tekidir. Kodlanınca bu not güncellenir.
+**Durum:** kararlaştırıldı (2026-11-29). 1. parçanın motoru `puanlama-v2` dalında (`src/lib/rating-v2.ts`), henüz hiçbir yer çağırmıyor. Canlıdaki davranış hâlâ `docs/mac-puanlama.md` ve `src/lib/rating.ts`'tekidir.
 Deneme motoru ve ölçümler: `scripts/sim/` (`engine-v2.ts`; `rating-sim.ts`, `takim-ornegi.ts`, `rakip-sim.ts`).
 
 ## Hedefler
@@ -40,7 +40,7 @@ Deneme motoru ve ölçümler: `scripts/sim/` (`engine-v2.ts`; `rating-sim.ts`, `
 4. **Rakip payı:** `min(%60, %15 × o oyuncuya oy veren rakip sayısı)`; kalanı kendi takımı. Bir tarafta hiç oy yoksa diğeri tam sayılır.
 5. **Uç oylar:** 5 ve üstü oyda en yüksek ve en düşük atılır; kalanların ağırlıklı ortalaması.
 6. **Sonuç etkisi:** galibiyet +0,15, mağlubiyet −0,15 (rakibin gücüne bakılmaz).
-7. **Maç puanı** = `5 + 3,5 × performans`, 1-10 arası (bkz. açık konu 1).
+7. **Maç puanı** = `5 + 4 × performans`, 1-10 arası (en yüksek 9,6).
 
 **Maçın etkisi (ağırlık, 0-1):** alınan oy < 2 → 0; aksi halde `min(1, katılım / 0,5) × min(1, oy / 4) × önem`. Katılım = alınan oy / oy verebilecek hesap sayısı. Önem: **takım maçı 1** (rakip uygulamada olmasa da), grup ve iç maç **0,5**.
 
@@ -62,12 +62,14 @@ Deneme motoru ve ölçümler: `scripts/sim/` (`engine-v2.ts`; `rating-sim.ts`, `
 ## 3. Maç korumaları
 
 - İki taraflı maçta kadroda **en az 8 kişi** yoksa maç karta işlemez (rakibi uygulamada olmayan maç muaf).
-- Oyuncunun **aynı gün** yalnızca ilk maçı karta işler.
+- Oyuncunun **aynı gün** yalnızca ilk (ilk kapanan) maçı karta işler.
+- **7 günde en fazla 2 maç** karta işler. **Geçici:** sahte maça karşı; maç doğrulaması gelince kaldırılacak (`CONFIG.MAX_PER_WEEK`).
 - Maç karta işlemediyse ekranda nedeni yazar.
-- **Kaldırıldı (kullanıcı kararı):** aynı çevre azalması ve haftalık sınır; sahte maça karşı çözüm maç doğrulaması.
+- **Kaldırıldı (kullanıcı kararı):** aynı çevre azalması. Sahte maça karşı asıl çözüm maç doğrulaması.
 
 ## Maç doğrulaması (sonraki aşama, **kitleye açılış şartı**)
 
+Doğrulama yayına girince haftalık sınır kaldırılır.
 Maç sonunda yalnızca uygulama içi kamerayla (dosya yükleme yok) takım oyuncularının göründüğü fotoğraf; admine bildirim; admin onaylayınca maç geçerli.
 Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda kontrol; oylama onayı beklemesin, yalnızca kart beklesin; admin yükü için ileride örnekleme; yüz içeren fotoğrafta açık rıza ve onay sonrası silme (KVKK, 18 yaş altı).
 
@@ -82,17 +84,48 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 
 ## Parçalar
 
-1. Motor (`rating.ts`, `finalize.ts`), testler, **birleşik son doğrulama** simülasyonu
-2. Migration: oy kilidi, kart durumu, geçici sonuç, sıfırlama
+1. ~~Motor (`rating-v2.ts`), testler, birleşik son doğrulama~~ (testler yazıldı, çalıştırılmadı)
+2. Migration: oy kilidi, kart durumu, geçici sonuç, sıfırlama; `finalize.ts` yeni motora geçer, eski `rating.ts` silinip `rating-v2.ts` onun adını alır (simülasyonların kullandığı eski motor `scripts/sim/` altına taşınır)
 3. Ekranlar (VoteForm, maç sayfası, sonuçlar, kart gösterimi, sıralamalar), bildirimler (`sw.js`)
 
 ## Açık konular
 
-1. **Maç puanı 10'a ulaşamıyor:** ±1,0 tavan ve 3,5 yayılımla en yüksek yaklaşık 9,0. Yayılım 4 → 9,6; 4,35 → 10. Kartın hızını da değiştirir; son doğrulamada ölçülüp seçilecek.
-2. **Birleşik hali ölçülmedi:** çevre azalması ve haftalık sınır olmadan, rakip kurallarıyla, geçmişten öğrenen eğilim düzeltmesiyle birlikte.
-3. Doğrulama gelene kadar sahte maçla şişirme açık (12 maçta +11 ve üzeri).
-4. Israrlı çoğunluk saldırısı kartı belirgin düşürebiliyor (18 kişilik grupta 10 kişi, 24 maç: yaklaşık −16; tek takım maçında en kötü −6, ilk iki maçta −10). İleride şikâyet düğmesi.
-5. Hiç karşılaşmayan çevrelerin kartları tam kıyaslanamaz; rakip oynandıkça dengelenir.
+1. Doğrulama gelene kadar sahte maçla şişirme kısmen açık (aşağıdaki ölçüm).
+2. Israrlı çoğunluk saldırısı kartı belirgin düşürebiliyor (18 kişilik grupta 10 kişi, 24 maç: yaklaşık −16; tek takım maçında en kötü −6, ilk iki maçta −10). İleride şikâyet düğmesi.
+3. Hiç karşılaşmayan çevrelerin kartları tam kıyaslanamaz; rakip oynandıkça dengelenir.
+
+## Birleşik son doğrulama (2026-11-29)
+
+**Seçilen: yayılım 4, haftada en fazla 2 maç.** `rating-sim.ts esdeger`: `rating-v2.ts` ölçülen deneme motoruyla aynı kartı üretiyor.
+
+`npx vite-node scripts/sim/rating-sim.ts son` ve `rakip-sim.ts son` (60-100 tekrar). Seviye +1 ≈ oyuncuların en iyi %16'sı; haftada 1 maç.
+
+| | 3,5 | 4 | 4,35 |
+|---|---|---|---|
+| Takımda +1 oyuncunun 80'e ulaştığı maç (ortanca) | 18 | 11 | 10 |
+| Takımda +1,5 | 9 | 8 | 8 |
+| Gruptaki +1,5 | 16 | 12 | 10 |
+| En yüksek maç puanı | ~9,0 | ~9,6 | 10 |
+| Uzun sezonda 80+ / 90+ (takım) | %20 / %3 | %26 / %8 | %31 / %12 |
+| Maç puanı ≤1,5 oranı (takım) | %8 | %12 | %15 |
+| 4 gıcık → 1 kişi | −3,6 | −4,1 | −4,4 |
+| Çoğunluk (10/18) → 1 kişi | −16 | −18 | −19 |
+
+- Doğruluk üçünde aynı (grup 0,958; takım 0,93; canlı motor 0,950 / 0,922).
+- Eğilim düzeltmesi birleşik halde de gerekli: kapatılınca 4 gıcık −4,4 → −7,6, çete +2,2 → +5,4.
+- Sahte maç: 6 kişi etkisiz (kadro şartı), **8+ kişi 12 günde +16 ile +20** (canlıdaki kadar).
+- Bir takım taraflı ve rakip hiç oy vermiyorsa o takım +3,6 ile +4,4.
+- 80'e en erken 8. maçta ulaşılır; haftada 2 maç oynayan bir ayda ulaşabilir.
+
+### Haftalık sınır (yayılım 4, `rating-sim.ts hafta`)
+
+| Haftada en fazla | sınırsız | **2** | 3 |
+|---|---|---|---|
+| Sahte 10 kişi, 12 gün üst üste | +18,8 | **+9,8** | +13,1 |
+| Sahte 10 kişi, 30 gün üst üste | +19,0 | **+17,4** | +19,7 |
+| Haftada 4 maç oynayan çok iyi oyuncunun 80'e ulaştığı gün | 12 | **22** | 15 |
+
+Üstteki ilk ölçümün sahte maç bulgusu sınırsız haldedir. Doğruluk değişmiyor; bir aydan uzun süren sahte maç dizisine sınır yetmez.
 
 ## Denenip alınmayanlar (ölçümde fayda yok veya zararlı)
 
