@@ -84,6 +84,7 @@ export function MatchSetupForm({
   homeCity,
   today,
   rival,
+  rivalNotice,
   error,
 }: {
   group: { id: string; name: string; kind: "team" | "community" };
@@ -94,6 +95,8 @@ export function MatchSetupForm({
   homeCity: string;
   today: string;
   rival: { id: string; name: string } | null;
+  /** Bağlantıdaki rakip seçilemiyorsa nedeni */
+  rivalNotice?: string;
   error?: string;
 }) {
   const team = group.kind === "team";
@@ -263,6 +266,7 @@ export function MatchSetupForm({
       </div>
 
       <ErrorNote message={error} />
+        {rivalNotice && (step === "info" || step === "rival") && <p role="status" className="mb-4 text-sm text-amber-300">{rivalNotice}</p>}
 
       <div key={step} className="hs-page-in space-y-5 pb-6">
         {step === "info" && (

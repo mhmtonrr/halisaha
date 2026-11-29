@@ -124,7 +124,7 @@ Ertelenenlerin ve sıradaki işlerin tam listesi: `docs/yayin-sonrasi.md`.
 ## Yol haritası (kullanıcıyla konuşulan)
 
 1. ~~Puanlama, takım dengeleme, oylama~~ · ~~profil/mevki/rakip maç~~ · ~~takımlar, roller, çağrı~~ · ~~sohbet~~
-2. ~~Takımlar arası maç teklifi + ortak maç ekranı + takım istatistikleri~~ (yapıldı; sonraki adım: karşı teklif/tarih değiştirme, takım sıralamasında W/D/L)
+2. ~~Takımlar arası maç teklifi + ortak maç ekranı + takım istatistikleri~~ (yapıldı; karşı teklif/tarih değişikliği 0044, Keşfet takım sıralamasında G/B/M ve takım istatistik sekmeleri de yapıldı)
 3. ~~Bildirimler~~ (yapıldı: kutu + web push; kullanıcı Vercel'e VAPID anahtarlarını eklemeli, bkz. yukarı)
 4. Halısaha tesis rehberi, işletme hesapları, rezervasyon/turnuva (gelir modeli)
 5. **Sıradaki (sırayla): ~~a) kart adı alanı~~ (yapıldı: 0025), ~~b) kart fotoğrafı yükleme + arka plan kaldırma~~ (yapıldı: 0026, kartlara bağlandı; gerçek model telefonda denenmeli)**; ~~takım rozeti tasarımı~~ (takım/grup logo sistemiyle karşılandı: 0054). ~~Başarı rozetleri~~ (yapıldı: profil İstatistik sekmesi, `src/lib/badges.ts`), ~~yetenek oylaması (hız/şut/pas…)~~ (yapıldı: 0019), sohbette fotoğraf
