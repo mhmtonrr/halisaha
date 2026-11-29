@@ -84,7 +84,7 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 
 ## Parçalar
 
-1. ~~Motor (`rating-v2.ts`), testler, birleşik son doğrulama~~ (testler yazıldı, çalıştırılmadı)
+1. ~~Motor (`rating-v2.ts`), testler, birleşik son doğrulama~~ (25 test geçti)
 2. Migration: oy kilidi, kart durumu, geçici sonuç, sıfırlama; `finalize.ts` yeni motora geçer, eski `rating.ts` silinip `rating-v2.ts` onun adını alır (simülasyonların kullandığı eski motor `scripts/sim/` altına taşınır)
 3. Ekranlar (VoteForm, maç sayfası, sonuçlar, kart gösterimi, sıralamalar), bildirimler (`sw.js`)
 
