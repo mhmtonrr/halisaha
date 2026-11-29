@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "db:check": "node scripts/db-checks/run-all.mjs"
+    "db:check": "node scripts/db-checks/run-all.mjs",
+    "demo:kur": "vite-node --config scripts/recompute.vite.config.mjs scripts/demo/kur.ts",
+    "demo:sil": "vite-node --config scripts/recompute.vite.config.mjs scripts/demo/sil.ts"
   },
   "dependencies": {
     "@imgly/background-removal": "^1.7.0",
