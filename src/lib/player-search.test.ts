@@ -15,6 +15,12 @@ const names = (f: Parameters<typeof searchCandidates>[1], sort?: Parameters<type
 
 describe("oyuncu arama", () => {
   it("rating'e göre sıralar, maçsızlar sona", () => expect(names({})).toEqual(["Ali", "İlker", "Işıl", "Can"]));
+  it("5'ten az maçlı (kalibrasyonda) rating sıralamasında geride kalır", () => {
+    const l = [P({ name: "Yeni", overall: 79, matches: 4 }), P({ name: "Eski", overall: 66, matches: 5 })];
+    for (const sort of ["rating", "rating-artan"] as const) {
+      expect(searchCandidates(l, {}, sort).map((c) => c.name)).toEqual(["Eski", "Yeni"]);
+    }
+  });
   it("Türkçe harfe duyarsız ad arar", () => {
     expect(names({ q: "ışıl" })).toEqual(["Işıl"]);
     expect(names({ q: "İLK" })).toEqual(["İlker"]);

@@ -1,4 +1,4 @@
-// Oylama → maç özeti → sonuç ekranı → takım puan tablosu. Grup içi maç (sekmeler, cihazda taslak, zorunlu puan) ve
+// Oylama → maç özeti → sonuç ekranı → takım puan tablosu. Grup içi maç (sekmeler, cihazda taslak, kilitli oy, geçici puan) ve
 // takım maçları (puan tablosu, ▲▼ / YENİ, istatistik sayfası). Canlı Supabase'e karşı çalışır; test verisini sonunda siler.
 import { createRequire } from "module";
 import fs from "fs";
@@ -53,6 +53,7 @@ try {
   const open = async (u) => {
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     page.on("pageerror", (e) => { console.log("  [sayfa hatası]", e.message); failed++; });
+    page.on("dialog", (d) => d.accept()); // oy gönderme onayı
     await page.goto(BASE + "/login", { waitUntil: "networkidle" }); await page.fill('input[type="email"]', u.email); await page.fill('input[type="password"]', u.password);
     await page.click('form button:has-text("Giriş yap")'); await page.waitForURL(BASE + "/");
     return page;
@@ -76,6 +77,9 @@ try {
   check("sekmeler: takımın ve rakipler", (await vs.locator('[role="tab"]').count()) === 2);
   check("puanlar boş başlar", (await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').count()) === 0);
   check("eksikken gönder kapalı", await send.isDisabled());
+  await row("Deniz Kaleci").locator('button:has-text("Görmedim")').evaluate((el) => el.click());
+  check("'Görmedim' ilerlemeye sayılır, gönder yine kapalı", (await text(vs)).includes("1/3") && (await send.isDisabled()));
+  await row("Deniz Kaleci").locator('button:has-text("Görmedim")').evaluate((el) => el.click());
   check("satırda gol/asist", (await row("Barış Bek").innerText()).includes("2 gol · 1 asist"));
   const summary = A.locator('section[aria-label="Maç özeti"]');
   const sum = await text(summary);
@@ -106,13 +110,13 @@ try {
   await send.evaluate((el) => { el.disabled = false; el.click(); });
   await A.waitForURL(/error=/, { timeout: 15000 });
   await A.waitForLoadState("networkidle");
-  await A.locator("text=tüm oyuncuları puanlamalısın").waitFor({ timeout: 10000 }).catch(() => {});
+  await A.locator("text=En az 3 oyuncuyu puanlamalısın").waitFor({ timeout: 10000 }).catch(() => {});
   await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').first().waitFor({ timeout: 5000 }).catch(() => {});
-  check("eksik puan hatası", await A.locator("text=tüm oyuncuları puanlamalısın").isVisible());
+  check("eksik puan hatası", await A.locator("text=En az 3 oyuncuyu puanlamalısın").isVisible());
   check("hiç oy yazılmadı", must(await admin.from("votes").select("score").eq("match_id", m1)).length === 0);
   check("hatadan sonra taslak duruyor", (await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').count()) === 1);
 
-  console.log("4) Gönder ve güncelle");
+  console.log("4) Gönder: oy kilitlenir");
   const rateAll = async (page, n) => {
     for (const tab of await page.locator('section[aria-label="Oylama"] [role="tab"]').all()) {
       await tab.click();
@@ -127,26 +131,22 @@ try {
   const mine = must(await admin.from("votes").select("target_id, score").eq("match_id", m1).eq("voter_id", gp.a));
   check("3 oy yazıldı (Barış 9, diğerleri 7)", mine.length === 3 && mine.find((v) => v.target_id === gp.b)?.score === 9 && mine.filter((v) => v.score === 7).length === 2);
   check("MVP oyu yazıldı", must(await admin.from("mvp_votes").select("target_id").eq("match_id", m1).eq("voter_id", gp.a))[0]?.target_id === gp.b);
-  // Taslak, yenilenen form ekrana gelince silinir (geliştirme sunucusunda birkaç saniye sürebilir)
+  // Taslak, gönderim sonrası ekran gelince silinir (geliştirme sunucusunda birkaç saniye sürebilir)
   await A.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith("hs-oy-")), null, { timeout: 15000 }).catch(() => {});
-  const draftKeys = () => A.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("hs-oy-")));
-  check("gönderince taslak silindi", (await draftKeys()).length === 0);
-  check("başlık 'Oylarını güncelle', 1/4 oy verdi", (await text(vs)).includes("oylarını güncelle") && (await text(vs)).includes("1/4"));
-  await send.waitFor(); check("gönderdikten sonra düğme takılı kalmadı", await send.isEnabled());
-  await row("Barış Bek").waitFor({ state: "attached" });
-  await vs.locator('[role="tab"]').first().click();
-  await row("Barış Bek").locator('[role="radio"]').nth(7).click(); // 8
-  await A.waitForTimeout(300);
-  check("değişiklik yeniden taslak olur", (await draftKeys()).length === 1);
-  await row("Barış Bek").locator('[role="radio"]').nth(8).click(); // geri 9
-  await A.waitForTimeout(300);
-  check("kayıtlı değere dönünce taslak silinir", (await draftKeys()).length === 0);
+  check("gönderince taslak silindi", (await A.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("hs-oy-")))).length === 0);
+  check("form kapandı, 'Oyunu gönderdin', 1/4 oy verdi", (await send.count()) === 0 && (await text(vs)).includes("oyunu gönderdin") && (await text(vs)).includes("1/4"));
+  check("3 oydan önce geçici puan yok", (await A.locator("text=oyu sayılan en az 3 kişi").count()) === 1);
 
-  console.log("5) Herkes oy verince sonuç (grup)");
+  console.log("5) Geçici puan, sonra herkes oy verince sonuç (grup)");
   const all1 = [gp.a, gp.b, gp.c, gp.d];
-  await seedVotes(m1, [gp.b, gp.c], all1, (t) => (t === gp.b ? 9 : 6), gp.b);
+  await seedVotes(m1, [gp.b, gp.c], all1, (t) => (t === gp.b ? 9 : t === gp.d ? 5 : 6), gp.b);
+  // A, B ve C farklı puanlar verdiği için oyları sayılır: 3 sayılan oy
+  await A.goto(url1, { waitUntil: "networkidle" });
+  check("oy verene geçici maç puanları", (await A.locator('section[aria-label="Geçici maç puanları"] ol > li').count()) === 4);
+  await shot(A, "v2b-gecici-puan");
   const D = await open(d);
   await D.goto(url1, { waitUntil: "networkidle" });
+  check("oy vermeyen geçici puanı görmez", (await D.locator('section[aria-label="Geçici maç puanları"]').count()) === 0);
   await rateAll(D, 6);
   await D.locator('button:has-text("Oylarımı gönder")').click();
   await D.waitForURL(/voted=1/, { timeout: 30000 }); await D.waitForLoadState("networkidle");
@@ -154,6 +154,7 @@ try {
   const res = A.locator('section[aria-label="Maç sonuçları"]').first();
   const rt = await text(res);
   check("maç kapandı: maçın adamı, senin sonucun, sıralama", ["maçın adamı", "senin sonucun", "performans sıralaması"].every((x) => rt.includes(x)));
+  check("kadro 8'den az: karta işlemediği yazar", rt.includes("8 kişiden az"));
   check("sıralamada 4 oyuncu", (await res.locator("ol > li").count()) === 4);
   check("kapanınca da maç özeti var", (await summary.count()) === 1);
   check("grupta puan tablosu sekmesi yok", (await res.locator('[role="tab"]').count()) === 0);

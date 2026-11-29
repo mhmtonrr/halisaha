@@ -15,7 +15,7 @@ interface SquadPlayer {
   position: Position | null;
   secondary: Position[];
   shirt: number | null;
-  provisional: boolean;
+  calibrating: boolean;
   hasMatches: boolean;
   guest: boolean;
   city: string | null;
@@ -112,6 +112,7 @@ export function SquadGrid({ groupId, players }: { groupId: string; players: Squa
               />
               <div className="mt-1 text-center text-[11px] text-muted">
                 {p.played} maç{p.loan ? " · ödünç" : p.guest ? " · misafir" : ""}
+                {p.calibrating && <span className="block text-amber-300">kalibrasyonda</span>}
               </div>
             </Link>
           ))}

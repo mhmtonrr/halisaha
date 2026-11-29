@@ -3,16 +3,25 @@
  * Kullanıcı kararı (2026-11-24): her kademe sadece kendi bölgesini gösterir; kayıt azsa üst kademeye geçilmez.
  */
 
-/** Bu kadar puanlı maçı olan önde sıralanır (tek maçlık yıldız öne geçmesin) */
+import { CONFIG } from "@/lib/rating";
+
+/** Takım sıralamalarında bu kadar maçı olan önde sıralanır (tek maçlık takım öne geçmesin) */
 export const FEATURED_MIN_MATCHES = 3;
 
+/** Herkese açık oyuncu sıralamalarına bu kadar sayılan maçla (kalibrasyon bitince) girilir */
+export const RANKED_MIN_MATCHES: number = CONFIG.CALIBRATION_MATCHES;
+
+/** Oyuncu sıralama kademesi: 2 sıralamada, 1 maçı var ama kalibrasyonda, 0 henüz maçı yok */
+export const playerBand = (matches: number) => (matches >= RANKED_MIN_MATCHES ? 2 : matches > 0 ? 1 : 0);
+
 /**
- * Öne çıkan oyuncu sırası: önce en az FEATURED_MIN_MATCHES maçlılar, sonra puanlı maçı olanlar, en sonda henüz maçı
- * olmayan kayıtlı oyuncular; her grupta rating, eşitlikte maç sayısı. Bölgede az puanlı oyuncu varsa da bölge boş kalmasın.
+ * Öne çıkan oyuncu sırası: önce sıralamadakiler, sonra kalibrasyondakiler, en sonda henüz maçı olmayan kayıtlı
+ * oyuncular; her grupta rating, eşitlikte maç sayısı. Sıralamada kimse yoksa da bölge boş kalmasın.
  */
 export function rankFeaturedPlayers<T extends { matches: number; overall: number }>(list: T[]): T[] {
-  const band = (p: T) => (p.matches >= FEATURED_MIN_MATCHES ? 2 : p.matches > 0 ? 1 : 0);
-  return [...list].sort((a, b) => band(b) - band(a) || b.overall - a.overall || b.matches - a.matches);
+  return [...list].sort(
+    (a, b) => playerBand(b.matches) - playerBand(a.matches) || b.overall - a.overall || b.matches - a.matches,
+  );
 }
 
 /** Seçili bölgenin düğmede ve boş listelerde görünen adı */

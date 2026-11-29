@@ -48,7 +48,7 @@ export default async function SquadPage({
           position: p.position,
           secondary: p.secondary_positions,
           shirt: p.shirt_number,
-          provisional: isCalibrating(p.matches_played),
+          calibrating: isCalibrating(p.matches_played),
           hasMatches: p.matches_played > 0,
           guest: isGuestLike(p),
           loan: p.is_loan,

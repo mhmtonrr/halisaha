@@ -13,7 +13,7 @@ import { ErrorNote, SectionTitle, cx } from "@/components/ui";
 import { formatRegion } from "@/lib/regions";
 import { fetchFeatured } from "@/lib/actions";
 import type { Featured, RankedTeam } from "@/lib/featured-data";
-import { regionLabel } from "@/lib/featured-rules";
+import { RANKED_MIN_MATCHES, regionLabel } from "@/lib/featured-rules";
 import type { PlayerCandidate } from "@/lib/player-search";
 
 export interface Viewer {
@@ -34,7 +34,7 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /** Öne çıkan oyuncu: profildeki oyuncu kartının küçüğü + altında sıra ve neden öne çıktığı */
-function MiniCard({ c, i, children }: { c: PlayerCandidate; i: number; children: ReactNode }) {
+function MiniCard({ c, i, ranked = true, children }: { c: PlayerCandidate; i: number; ranked?: boolean; children: ReactNode }) {
   return (
     <Link href={`/oyuncu/${c.userId}`} className="w-36 shrink-0 snap-start">
       <PlayerCard
@@ -51,7 +51,7 @@ function MiniCard({ c, i, children }: { c: PlayerCandidate; i: number; children:
         unrated={c.matches === 0}
       />
       <div className="mt-1 flex items-center justify-center gap-1 text-center text-[11px] leading-tight text-on-surface-variant">
-        <span className={cx("font-display font-bold", i < 3 ? "text-gold-1" : "text-on-surface-variant")}>#{i + 1}</span>
+        {ranked && <span className={cx("font-display font-bold", i < 3 ? "text-gold-1" : "text-on-surface-variant")}>#{i + 1}</span>}
         <span className="truncate">{children}</span>
       </div>
     </Link>
@@ -137,7 +137,7 @@ function PlayersTabs({ f, where }: { f: Featured; where: string }) {
           content: f.players.length ? (
             <DragStrip>
               {f.players.map((c, i) => (
-                <MiniCard key={c.userId} c={c} i={i}>
+                <MiniCard key={c.userId} c={c} i={i} ranked={c.matches >= RANKED_MIN_MATCHES}>
                   {c.matches ? `${c.matches} maç` : "henüz maç yok"}
                 </MiniCard>
               ))}
@@ -175,7 +175,10 @@ function PlayersTabs({ f, where }: { f: Featured; where: string }) {
               ))}
             </DragStrip>
           ) : (
-            <Empty>{where} için son 30 günde puanı yükselen oyuncu yok (en az 2 puanlı maç gerekir).</Empty>
+            <Empty>
+              {where} için son 30 günde puanı yükselen oyuncu yok (en az {RANKED_MIN_MATCHES} maçlık kart ve son 30 günde 2 puanlı maç
+              gerekir).
+            </Empty>
           ),
         },
       ]}

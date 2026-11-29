@@ -391,7 +391,7 @@ export default async function GroupPage({
                       )}
                     </div>
                   </div>
-                  {isCalibrating(p.matches_played) && <Badge>geçici</Badge>}
+                  {isCalibrating(p.matches_played) && <Badge>kalibrasyonda</Badge>}
                 </Link>
               </li>
             );

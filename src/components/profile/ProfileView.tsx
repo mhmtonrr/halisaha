@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PlayerCard } from "@/components/PlayerCard";
 import { Icon } from "@/components/Icon";
-import { cx } from "@/components/ui";
+import { Badge, cx } from "@/components/ui";
+import { CONFIG, isCalibrating } from "@/lib/rating";
 import { FOOT_NAME, POSITION_LABEL, POSITION_NAME, type Position } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
 import { cardSkills, skillSet } from "@/lib/skills";
@@ -219,6 +220,13 @@ function GeneralPanel({
             />
           }
         />
+        {isCalibrating(person.matchesPlayed) && (
+          <div className="mt-3">
+            <Badge tone="warn">
+              Kalibrasyonda · {person.matchesPlayed}/{CONFIG.CALIBRATION_MATCHES} maç
+            </Badge>
+          </div>
+        )}
       </div>
 
       <div className="mt-5">

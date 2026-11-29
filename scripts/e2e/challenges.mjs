@@ -50,6 +50,7 @@ try {
   const open = async (u, scale = 1) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: scale });
     const page = await ctx.newPage(); page.on("pageerror", (e) => console.log("  [sayfa hatası]", e.message));
+    page.on("dialog", (d) => d.accept()); // oy gönderme onayı
     await page.goto(BASE + "/login"); await page.fill('input[type="email"]', u.email); await page.fill('input[type="password"]', u.password);
     await page.click('form button:has-text("Giriş yap")'); await page.waitForURL(BASE + "/");
     return page;
@@ -257,7 +258,7 @@ try {
   ]);
   await A1.goto(`${BASE}/g/${teamA}/m/${mA}`);
   check("bağlı maçta elle 'oylamayı kapat' düğmesi yok", (await A1.locator('button:has-text("Oylamayı şimdi kapat")').count()) === 0);
-  check("oy oranı açıklaması görünür (%60 / %40)", (await A1.locator("text=%60").count()) > 0 && (await A1.locator("text=%40").count()) > 0);
+  check("rakip oyu payı açıklaması görünür (en fazla %60)", (await A1.locator("text=en fazla %60").count()) > 0);
   await A2.goto(`${BASE}/g/${teamA}/m/${mA}`);
   check("oy formunda rakip takım oyuncuları da var", (await A2.locator("text=Rakip takım · E2E Aslanlar").count()) > 0 && (await A2.locator("[data-vote-row]").count()) === 3);
   const summary = A2.locator('section[aria-label="Maç özeti"]');
@@ -270,7 +271,7 @@ try {
   await shot(A2, "36b-capraz-oy-formu");
   for (const tab of await A2.locator('[aria-label="Oylama"] [role="tab"]').all()) {
     await tab.click();
-    for (const row of await A2.locator("[data-vote-row]:visible").all()) await row.locator('[role="radio"]').nth(6).click();
+    for (const [i, row] of (await A2.locator("[data-vote-row]:visible").all()).entries()) await row.locator('[role="radio"]').nth(6 + i).click();
   }
   await A2.click('button:has-text("Oylarımı gönder")'); await A2.waitForURL(/voted=1/);
   const { data: a2votes } = await admin.from("votes").select("target_id").eq("voter_id", a2).eq("match_id", mA);
@@ -298,10 +299,9 @@ try {
   }
   check("sonuç ekranında yatay taşma yok", await A1.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await shot(A1, "38-ortak-mac-sonuc");
+  const { data: skips } = await admin.from("match_results").select("skipped").in("match_id", [mA, mB]);
   const { data: ratedA } = await admin.from("user_ratings").select("user_id").in("user_id", users.slice(0, 4).map((u) => u.id));
-  check("4 oyuncunun da rating'i yazıldı", ratedA.length === 4);
-  const { data: mine } = await admin.from("user_ratings").select("overall, matches_played").eq("user_id", users[1].id);
-  check("oyuncunun tek genel rating satırı var (grup başına kopya yok)", mine.length === 1 && mine[0].matches_played === 1);
+  check("kadro 8'den az: maç karta işlemedi, kart yazılmadı", skips.every((r) => r.skipped === "roster") && ratedA.length === 0);
 
   // 10) İstatistik: Kartallar 4-2 kazandı
   await X.goto(`${BASE}/g/${teamA}/istatistik`);

@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { SubScreen } from "@/components/settings/SubScreen";
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
+import { CONFIG } from "@/lib/rating";
 
 const FAQ: { q: string; a: string }[] = [
   {
@@ -10,11 +11,15 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Rating (genel puan) nasıl hesaplanır?",
-    a: "Maçtan sonra oyuncular birbirini puanlar. Puanlar, oy verenin kendi puanlama alışkanlığına göre dengelenir (herkese 9 veren de herkese 5 veren de aynı oyuncuyu ortalama görür). Rating hesabına göre tek hesaplanır ve tüm grup ve takımlarındaki kartına yansır.",
+    a: `Maçtan sonra oyuncular birbirini puanlar. Puanlar, oy verenin kendi puanlama alışkanlığına göre dengelenir (cömert de verse cimri de verse ölçülen, oyuncular arasında yaptığı farktır). Maç puanı o gecenin sonucudur; kartın (rating) ${CONFIG.OVR_BASE}'ten başlar ve her maçta bu performansa doğru adım adım ilerler. İlk ${CONFIG.CALIBRATION_MATCHES} maçta kart "kalibrasyonda" sayılır, oyuncu sıralamalarına ondan sonra girersin. Rating hesabına göre tek hesaplanır ve tüm grup ve takımlarındaki kartına yansır.`,
   },
   {
     q: "Maç sonrası oylama nasıl çalışır?",
-    a: "Maç sonucu girilince oylama açılır ve 24 saat sürer. Rakip takımdaki oyuncuları da puanlayabilirsin. Yeterli oy toplanmayan maçın rating'e etkisi sıfır sayılır.",
+    a: `Maç sonucu girilince oylama açılır; 24 saat sürer, herkes oy verirse hemen kapanır. Takım arkadaşlarını ve rakipleri 1-10 puanlarsın (5 ortalama, 6-7 iyi, 8-9 çok iyi, 10 efsane). Göremediğin oyuncuya "Görmedim" de; en az ${CONFIG.MIN_VOTES_PER_VOTER} kişiyi puanlaman gerekir ve herkese aynı puanı verenin oyu sayılmaz. Gönderdiğin oy değiştirilemez, kimin ne verdiği görünmez. ${CONFIG.MIN_PROVISIONAL_VOTERS} kişi oy verince, oy vermiş olanlar geçici maç puanlarını görür; kartlar oylama kapanınca güncellenir.`,
+  },
+  {
+    q: "Maçım neden kartıma işlemedi?",
+    a: `İki taraflı maçta kadroda ${CONFIG.MIN_ROSTER} kişiden az varsa, yeterli oy almadıysan, aynı gün oynadığın başka bir maç karta işlediyse veya ${CONFIG.WEEK_DAYS} günde ${CONFIG.MAX_PER_WEEK} maç sınırı dolduysa maç karta işlemez. Nedeni sonuç ekranında yazar; yeterli oy aldıysan maç puanın yine görünür.`,
   },
   {
     q: "Kartımdaki yetenekler (HIZ, ŞUT, PAS…) nereden geliyor?",

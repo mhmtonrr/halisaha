@@ -4,6 +4,7 @@
 import type { Foot, Position } from "@/lib/data";
 import { ALL_SKILLS, isSkillKey, type SkillKey } from "@/lib/skills";
 import { reliability } from "@/lib/reliability";
+import { playerBand } from "@/lib/featured-rules";
 
 export interface PublicTeamRef {
   id: string;
@@ -103,15 +104,16 @@ export function sortPlayers(
   const out = [...list];
   if (sort === "isim") return out.sort(byName);
   if (sort === "mac") return out.sort((a, b) => b.matches - a.matches || b.overall - a.overall || byName(a, b));
-  // Rating: puanlı maçı olanlar önce; yetenek seçiliyse eşitlikte o yetenek
+  // Rating: sıralamadakiler (5+ maç) önce, sonra kalibrasyondakiler; yetenek seçiliyse eşitlikte o yetenek
+  const byBand = (a: PlayerCandidate, b: PlayerCandidate) => playerBand(b.matches) - playerBand(a.matches);
   const byRating = (a: PlayerCandidate, b: PlayerCandidate) =>
-    Number(b.matches > 0) - Number(a.matches > 0) ||
+    byBand(a, b) ||
     b.overall - a.overall ||
     (skill ? (b.skills[skill] ?? 0) - (a.skills[skill] ?? 0) : 0) ||
     b.matches - a.matches ||
     byName(a, b);
   if (sort === "rating") return out.sort(byRating);
-  if (sort === "rating-artan") return out.sort((a, b) => Number(b.matches > 0) - Number(a.matches > 0) || a.overall - b.overall || byName(a, b));
+  if (sort === "rating-artan") return out.sort((a, b) => byBand(a, b) || a.overall - b.overall || byName(a, b));
   if (sort === "yukselen") return out.sort((a, b) => (rising?.get(b.userId) ?? 0) - (rising?.get(a.userId) ?? 0) || byRating(a, b));
   if (sort === "guvenilir") {
     // Az örnekli yüzde yanıltır: yeterli kaydı olanlar önce, sonra yüzde, sonra maç sayısı

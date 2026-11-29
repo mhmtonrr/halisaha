@@ -45,6 +45,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: scale });
     await ctx.addCookies(u.cookies); const page = await ctx.newPage();
     page.on("pageerror", (e) => console.log("  [sayfa hatası]", e.message));
+    page.on("dialog", (d) => d.accept()); // oy gönderme onayı
     return { ctx, page };
   };
   const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });

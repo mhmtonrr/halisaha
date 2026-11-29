@@ -1,6 +1,6 @@
 # Yeni puanlama ve oylama tasarımı
 
-**Durum:** kararlaştırıldı (2026-11-29). 1. ve 2. parça `puanlama-v2` dalında (motor artık `src/lib/rating.ts`); canlıda (`main`) hâlâ eski motor çalışıyor.
+**Durum:** kararlaştırıldı (2026-11-29). Üç parça da `puanlama-v2` dalında, test edilmedi (motor artık `src/lib/rating.ts`); canlıda (`main`) hâlâ eski motor çalışıyor.
 Deneme motoru, eski motor ve ölçümler: `scripts/sim/` (`engine-v2.ts`, `rating-v1.ts`; `rating-sim.ts`, `takim-ornegi.ts`, `rakip-sim.ts`).
 
 ## Hedefler
@@ -58,7 +58,7 @@ Deneme motoru, eski motor ve ölçümler: `scripts/sim/` (`engine-v2.ts`, `ratin
 **Gösterim:** hesapta ham değer saklanır. Ekranda ham < 65 ise `65 − (65 − ham) × 0,6` (en düşük görünen 50). Sıralama, fark okları ve kart gösterilen değeri; maç seviyesi ve hesap ham değeri kullanır. Düşüşü hesapta yavaşlatma denendi, herkesi 90'a şişirdiği için reddedildi.
 
 - İlk 5 maçta kart "kalibrasyonda" etiketi taşır.
-- Herkese açık oyuncu sıralamalarına (öne çıkanlar, bölge/Türkiye) **5 maçtan sonra** girilir; takımın kendi puan tablosunda herkes yer alır. (Bugün eşik 3: `featured-rules.ts`.)
+- Herkese açık oyuncu sıralamalarına (öne çıkanlar, bölge/Türkiye) **5 maçtan sonra** girilir; takımın kendi puan tablosunda herkes yer alır.
 
 ## 3. Maç korumaları
 
@@ -91,10 +91,9 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
    - ~~3a: oylama ekranı ("Görmedim", kilitli oy, geçici sonuç, cihazdaki oylama push'unu sayfa kapatır; `sw.js` değişmedi)~~
    - ~~3b: karta işlememe nedeni sonuç ekranında; "puanlı maç" artık 2+ oy (`ratedScore`), karta işlemese de puan görünür
      ve ortalamalara girer; yükselenler yalnızca karta işleyen maçları sayar~~
-   - 3c: "geçici" etiketi → "kalibrasyonda" (grup listesi, kadro, oyuncu sayfası, profil); oyuncu sıralama eşiği 3 → 5
-     (öne çıkanlar, Keşfet rating sırası; 5'ten az maçlılar sıra numarasız sonda kalır, yükselenlere girmez; takım
-     sıralaması 3'te kalır); yardım sayfası, dokümanlar, Vitest ve `scripts/e2e/voting.mjs` (onay penceresi dahil;
-     çalıştırılmaz).
+   - ~~3c: "kalibrasyonda" etiketi (grup listesi, kadro, oyuncu sayfası, profil); oyuncu sıralama eşiği 5
+     (`RANKED_MIN_MATCHES`: öne çıkanlar, Keşfet rating sırası, yükselenler; takım sıralaması 3'te); yardım sayfası,
+     Vitest ve oylama e2e betikleri (çalıştırılmadı)~~
 
 **Yayın:** `0065`, `0066` ve `main`e alma 3. parçadan sonra **birlikte**. O zamana kadar canlı veritabanına hiçbir şey uygulanmaz.
 

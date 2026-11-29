@@ -7,6 +7,7 @@ import { Badge, Card, Header, LinkButton, SectionTitle, cx } from "@/components/
 import { PlayerCard, PositionChip } from "@/components/PlayerCard";
 import { formatRegion } from "@/lib/regions";
 import { SkillBars } from "@/components/SkillBars";
+import { CONFIG, isCalibrating } from "@/lib/rating";
 import { ROLE_LABEL, type GroupKind, type Role } from "@/lib/teams-data";
 
 // Özellikler 40 (hiç yok) ile 99 arasında; çubuk bu aralığa göre dolar
@@ -87,6 +88,11 @@ export default async function PlayerPage({
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         {rank > 0 && <Badge tone="accent">Grupta {rank}. sırada</Badge>}
         {!player.user_id && <Badge>Misafir</Badge>}
+        {isCalibrating(player.matches_played) && (
+          <Badge tone="warn">
+            Kalibrasyonda · {player.matches_played}/{CONFIG.CALIBRATION_MATCHES} maç
+          </Badge>
+        )}
         {player.role !== "member" && <Badge tone={player.role === "captain" ? "warn" : "default"}>{roleLabels[player.role as Role]}</Badge>}
       </div>
       {player.bio && <p className="mt-3 text-center text-sm italic text-muted">“{player.bio}”</p>}

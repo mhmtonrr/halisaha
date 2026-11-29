@@ -6,7 +6,7 @@ import { one } from "@/lib/data";
 import { findTeams, type TeamSummary } from "@/lib/teams-data";
 import { loadCandidates, loadCandidatesByIds } from "@/lib/players-data";
 import type { PlayerCandidate } from "@/lib/player-search";
-import { rankFeaturedPlayers, teamForms, type TeamFormRow } from "@/lib/featured-rules";
+import { RANKED_MIN_MATCHES, rankFeaturedPlayers, teamForms, type TeamFormRow } from "@/lib/featured-rules";
 
 /**
  * Ana sayfadaki "öne çıkanlar": herkese aynı gösterilir. Havuzlar (bölgedeki oyuncular/takımlar, Türkiye geneli MVP ve
@@ -92,7 +92,7 @@ async function weeklyMvps(): Promise<MvpEntry[]> {
   return out;
 }
 
-/** Son 30 günde rating'i en çok artanlar (en az 2 puanlı maç); Türkiye geneli */
+/** Son 30 günde rating'i en çok artanlar (en az 2 puanlı maç, sıralamaya girmiş oyuncular); Türkiye geneli */
 async function risingStars(): Promise<RiserEntry[]> {
   const admin = createAdminClient();
   type M = { played_at: string };
@@ -121,12 +121,15 @@ async function risingStars(): Promise<RiserEntry[]> {
     a.matches += 1;
     agg.set(uid, a);
   }
-  const top = [...agg.entries()].filter(([, a]) => a.matches >= 2 && a.delta > 0).sort((a, b) => b[1].delta - a[1].delta).slice(0, 100);
+  // Kalibrasyondakiler elendiği için pay bırakılarak seçilir
+  const top = [...agg.entries()].filter(([, a]) => a.matches >= 2 && a.delta > 0).sort((a, b) => b[1].delta - a[1].delta).slice(0, 300);
   const people = new Map((await loadCandidatesByIds(admin, top.map(([u]) => u))).map((c) => [c.userId, c]));
-  return top.flatMap(([uid, a]) => {
-    const player = people.get(uid);
-    return player ? [{ player, delta: a.delta, matches: a.matches }] : [];
-  });
+  return top
+    .flatMap(([uid, a]) => {
+      const player = people.get(uid);
+      return player && player.matches >= RANKED_MIN_MATCHES ? [{ player, delta: a.delta, matches: a.matches }] : [];
+    })
+    .slice(0, 100);
 }
 
 /** Bölgedeki aramaya açık oyuncular (maçı olmayanlar dahil), öne çıkan sırasıyla (ilk 50) */
@@ -172,8 +175,8 @@ async function linkedResults(): Promise<TeamFormRow[]> {
 export const FEATURED_TAG = "featured";
 const opts = { revalidate: 300, tags: [FEATURED_TAG] };
 const cachedMvps = unstable_cache(weeklyMvps, ["featured-mvps-v2"], opts);
-const cachedRisers = unstable_cache(risingStars, ["featured-risers-v2"], opts);
-const cachedPlayers = unstable_cache(playersPool, ["featured-players-v3"], opts);
+const cachedRisers = unstable_cache(risingStars, ["featured-risers-v3"], opts);
+const cachedPlayers = unstable_cache(playersPool, ["featured-players-v4"], opts);
 const cachedTeams = unstable_cache(teamsPool, ["featured-teams-v3"], opts);
 const cachedResults = unstable_cache(linkedResults, ["featured-results-v2"], opts);
 
