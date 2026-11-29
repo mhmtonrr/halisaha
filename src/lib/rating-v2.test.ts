@@ -206,21 +206,28 @@ describe("kart", () => {
   });
 
   it("aynı gün ikinci maç karta işlemez", () => {
-    const res = applyMatch(win(5), states({ countedDays: [matchDay(at(5))] }));
+    const res = applyMatch(win(5), states({ playedDays: [matchDay(at(5))] }));
     const p1 = player(res.players, "p1");
     expect(p1).toMatchObject({ skipped: "day", weight: 0, after: p1.before });
   });
 
   it("7 günde en fazla 2 maç işler; 8. gün yeniden açılır", () => {
-    const counted = states({ countedDays: [matchDay(at(1)), matchDay(at(3))] });
+    const counted = states({ closedDays: [matchDay(at(1)), matchDay(at(3))] });
     expect(player(applyMatch(win(7), counted).players, "p1").skipped).toBe("week");
     expect(player(applyMatch(win(8), counted).players, "p1").skipped).toBeNull();
   });
 
-  it("geç kapanan eski maç da haftalık sınıra uyar", () => {
-    const later = states({ countedDays: [matchDay(at(10)), matchDay(at(12))] });
-    expect(player(applyMatch(win(8), later).players, "p1").skipped).toBe("week");
-    expect(player(applyMatch(win(4), later).players, "p1").skipped).toBeNull();
+  it("haftalık sınır kapanış gününe bakar: geriye tarih atmak sınırı aşmaz", () => {
+    const counted = states({ closedDays: [matchDay(at(10)), matchDay(at(12))] });
+    const backdated = win(2, { closedAt: at(13) });
+    expect(player(applyMatch(backdated, counted).players, "p1").skipped).toBe("week");
+    expect(player(applyMatch(win(2, { closedAt: at(17) }), counted).players, "p1").skipped).toBeNull();
+  });
+
+  it("sayılan maçın oynanma ve kapanış günü ayrı saklanır", () => {
+    const state = applyMatch(win(3, { closedAt: at(4) }), new Map()).cards.get("p1")!;
+    expect(state.playedDays).toEqual([matchDay(at(3))]);
+    expect(state.closedDays).toEqual([matchDay(at(4))]);
   });
 
   it("iki taraflı maçta 8'den az kişi işlemez; tek takımlı maç muaftır", () => {

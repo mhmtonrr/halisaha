@@ -37,8 +37,10 @@ export interface MvpVote {
 
 export interface MatchInput {
   id: string;
-  /** ISO tarih; günlük/haftalık sınır Türkiye gününe göre uygulanır */
+  /** ISO tarih (oynanma); günlük sınır Türkiye gününe göre buna uygulanır */
   playedAt: string;
+  /** ISO kapanış anı; haftalık sınır buna uygulanır. Boşsa oynanma anı (geçici sonuç, simülasyon) */
+  closedAt?: string;
   players: MatchPlayer[];
   scoreA: number;
   scoreB: number;
@@ -74,8 +76,10 @@ export interface CardState {
   card: number;
   /** Karta sayılan maç sayısı */
   matches: number;
-  /** Karta sayılan maçların günleri (`matchDay`); günlük ve haftalık sınır için */
-  countedDays: number[];
+  /** Karta sayılan maçların oynanma günleri (`matchDay`); günlük sınır */
+  playedDays: number[];
+  /** Karta sayılan maçların kapanış günleri; haftalık sınır */
+  closedDays: number[];
 }
 
 /** Maçın karta işlememe nedeni */
@@ -410,17 +414,17 @@ export function matchDay(playedAt: string): number {
   return Math.floor((Date.parse(playedAt) + 3 * 3_600_000) / 86_400_000);
 }
 
-/** Günlük ve haftalık sınır. Maçlar oynanış sırasından farklı kapanabildiğinden iki yöne de bakılır. */
-function limitFor(countedDays: number[], day: number): SkipReason | null {
-  if (countedDays.includes(day)) return "day";
-  for (let start = day - CONFIG.WEEK_DAYS + 1; start <= day; start++) {
-    const inWindow = countedDays.filter((d) => d >= start && d < start + CONFIG.WEEK_DAYS).length;
-    if (inWindow >= CONFIG.MAX_PER_WEEK) return "week";
-  }
-  return null;
+/**
+ * Günlük sınır oynanma gününe, haftalık sınır kapanış gününe bakar: maç tarihi elle yazıldığından geriye tarih
+ * atarak haftalık sınır aşılamaz. Maçlar kapanış sırasıyla işlendiği için pencere geriye doğrudur.
+ */
+function limitFor(state: CardState, playedDay: number, closedDay: number): SkipReason | null {
+  if (state.playedDays.includes(playedDay)) return "day";
+  const recent = state.closedDays.filter((d) => d > closedDay - CONFIG.WEEK_DAYS).length;
+  return recent >= CONFIG.MAX_PER_WEEK ? "week" : null;
 }
 
-export const newCard = (): CardState => ({ card: CONFIG.OVR_BASE, matches: 0, countedDays: [] });
+export const newCard = (): CardState => ({ card: CONFIG.OVR_BASE, matches: 0, playedDays: [], closedDays: [] });
 
 /**
  * Kapanan maçı kartların üstüne işler. `states`: oyuncuların maç ÖNCESİ durumu (kaydı olmayan yeni kart sayılır).
@@ -438,7 +442,8 @@ export function applyMatch(
   // Rakibi uygulamada olmayan maçta tek takım vardır; asgari kadro ondan istenmez
   const twoSided = new Set(match.players.map((p) => p.team)).size === 2;
   const shortRoster = twoSided && match.players.length < CONFIG.MIN_ROSTER;
-  const day = matchDay(match.playedAt);
+  const playedDay = matchDay(match.playedAt);
+  const closedDay = matchDay(match.closedAt ?? match.playedAt);
 
   const cards = new Map<string, CardState>();
   const players: AppliedPlayer[] = result.players.map((r) => {
@@ -447,7 +452,7 @@ export function applyMatch(
       ? "roster"
       : r.weight === 0
         ? "votes"
-        : limitFor(state.countedDays, day);
+        : limitFor(state, playedDay, closedDay);
     if (skipped) {
       cards.set(r.playerId, state);
       return { ...r, weight: 0, skipped, before: state.card, after: state.card };
@@ -461,7 +466,12 @@ export function applyMatch(
     const matches = state.matches + 1;
     let card = state.card + step * (target - state.card);
     if (matches < CONFIG.EARLY_CAP_UNTIL) card = Math.min(card, CONFIG.EARLY_CAP);
-    cards.set(r.playerId, { card, matches, countedDays: [...state.countedDays, day] });
+    cards.set(r.playerId, {
+      card,
+      matches,
+      playedDays: [...state.playedDays, playedDay],
+      closedDays: [...state.closedDays, closedDay],
+    });
     return { ...r, skipped, before: state.card, after: card };
   });
 

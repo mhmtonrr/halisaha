@@ -25,8 +25,9 @@ Deneme motoru ve ölçümler: `scripts/sim/` (`engine-v2.ts`; `rating-sim.ts`, `
 | 3 kişi oy verdi | **Geçici maç puanları**, yalnızca oy vermiş olanlara görünür |
 | Herkes oy verdi veya 24 saat doldu | Sonuç kesinleşir, **kartlar güncellenir**, "sonuçlar açıklandı" |
 
-- Elle kapatma (yalnızca bağlı olmayan maç) en az 3 oy verenle.
+- Elle kapatma (yalnızca bağlı olmayan maç) oyu **sayılan** en az 3 oy verenle (en az 3 kişi puanlamış, herkese aynı puanı vermemiş).
 - Kapanan maç **donar**: sonradan öğrenilen hiçbir şey geçmiş sonucu değiştirmez.
+- Takım/grup silinince kartlar yeniden hesaplanmaz. Oylaması süren veya skor bekleyen maçı varken silinemez.
 - Oynamayanın kartı zamanla düşmez.
 
 ## 1. Maç puanı
@@ -62,8 +63,8 @@ Deneme motoru ve ölçümler: `scripts/sim/` (`engine-v2.ts`; `rating-sim.ts`, `
 ## 3. Maç korumaları
 
 - İki taraflı maçta kadroda **en az 8 kişi** yoksa maç karta işlemez (rakibi uygulamada olmayan maç muaf).
-- Oyuncunun **aynı gün** yalnızca ilk (ilk kapanan) maçı karta işler.
-- **7 günde en fazla 2 maç** karta işler. **Geçici:** sahte maça karşı; maç doğrulaması gelince kaldırılacak (`CONFIG.MAX_PER_WEEK`).
+- Oyuncunun **aynı gün oynanan** maçlarından yalnızca ilki (ilk kapanan) karta işler (oynanma gününe göre).
+- **7 günde en fazla 2 maç** karta işler, **kapanış gününe** göre (maç tarihi elle yazıldığı için geriye tarih atarak aşılamasın). **Geçici:** sahte maça karşı; maç doğrulaması gelince kaldırılacak (`CONFIG.MAX_PER_WEEK`).
 - Maç karta işlemediyse ekranda nedeni yazar.
 - **Kaldırıldı (kullanıcı kararı):** aynı çevre azalması. Sahte maça karşı asıl çözüm maç doğrulaması.
 
@@ -76,8 +77,8 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 ## Uygulama notları
 
 - Kart, maçtaki diğer kartlara bağlı: kapanan maç saklanan durumun üstüne **bir kez** işlenir (kapanış sırasıyla, tekrar çalışınca çift sayılmaz). Bugünkü "ilgili oyuncuların geçmişini baştan hesapla" (`finalize.ts`) kullanılamaz.
-- Formül değişirse veya maç iptal edilirse tüm kapanmış maçlar kapanış sırasıyla baştan oynatılır.
-- Saklanacak: ham kart (ondalıklı), sayılan maç sayısı; eğilim için kapanmış maçların oyları yeterli. Bağlı iki maç tek havuz.
+- Formül değişirse veya maç iptal edilirse tüm kapanmış maçlar kapanış sırasıyla baştan oynatılır (silinmiş maçlar hesaba girmez).
+- Saklanacak: ham kart (ondalıklı), sayılan maç sayısı, sayılan maçların oynanma ve kapanış günleri; eğilim için kapanmış maçların oyları yeterli. Bağlı iki maç tek havuz.
 - Misafir hesaba aktarılınca maçı çok olan kart kalır.
 - Mevcut veri sıfırlanır (herkes 65; uygulama açılmadı).
 - Yetenek (hız, şut…) ayrı sistem olarak kalır.
@@ -85,8 +86,34 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 ## Parçalar
 
 1. ~~Motor (`rating-v2.ts`), testler, birleşik son doğrulama~~ (25 test geçti)
-2. Migration: oy kilidi, kart durumu, geçici sonuç, sıfırlama; `finalize.ts` yeni motora geçer, eski `rating.ts` silinip `rating-v2.ts` onun adını alır (simülasyonların kullandığı eski motor `scripts/sim/` altına taşınır)
+2. Veritabanı ve kapanış (aşağıdaki plan): 2a, 2b
 3. Ekranlar (VoteForm, maç sayfası, sonuçlar, kart gösterimi, sıralamalar), bildirimler (`sw.js`)
+
+**Yayın:** `0065`, `0066` ve `main`e alma 3. parçadan sonra **birlikte**. O zamana kadar canlı veritabanına hiçbir şey uygulanmaz.
+
+## 2. parça planı (onaylandı 2026-11-29)
+
+### 2a: veritabanı ve motorun gün listeleri
+
+`0065_rating_v2.sql` (ekleme ve kilitler):
+- `user_ratings` / `player_ratings`: `played_days`, `closed_days`; `raw` = ham ondalıklı kart (`double precision`), `overall` = gösterilen, `matches_played` = karta sayılan maç. `confidence`e varsayılan (silinene kadar yazılmasa da olsun).
+- `match_results.skipped` (karta işlememe nedeni); `rating_before` / `rating_after` = gösterilen. `matches.closed_at` (kapanış sırası).
+- `submit_ballot`: oy ve MVP tek işlemde; en az 3 kişi (hedef daha azsa hepsi); ikinci gönderim reddedilir.
+- `close_match` (yalnızca sunucu): sonuç, kart ve kapanış tek transaction; arada oy, kart veya başka kapanış olduysa `stale` döner, sunucu baştan hesaplar.
+- **Kilit** (yalnızca API rolleri; RPC ve service role etkilenmez): `status` `closed` yapılamaz, `closed_at` yazılamaz; oylamadaki/kapanmış maçta durum, skor, tarih, oylama süresi, tür, grup, rakip bağlantısı ve kadro (ekle/çıkar/takım) değişmez, maç silinemez; böyle maçı olan misafir silinemez (`remove_member` de reddeder, arayüz misafiri onunla siliyor).
+- `claim_guest`: maçı çok olan kart kalır. `delete_group`: oylaması süren veya skor bekleyen (skor onayında ya da saati geçmiş planlı) maç varken reddeder.
+
+`0066_rating_v2_reset.sql` (eski kodu bozar):
+- `votes` ve `mvp_votes` doğrudan yazma izinleri kalkar; `confidence` silinir.
+- Sıfırlama: skoru girilmiş, oylamadaki ve kapanmış maçlar (bağlı eşleriyle), onların teklifleri, bildirimleri ve sohbet kartları; tüm kartlar. Yetenekler, hesaplar, takım ve gruplar kalır.
+
+Kod: `rating-v2.ts` günlük sınırı `playedDays`, haftalık sınırı `closedDays` ile sayar (`MatchInput.closedAt`). Bozulan db kontrolleri güncellenir.
+
+### 2b: sunucu kodu
+- `finalize.ts`: kapanan maç saklanan kartların üstüne işlenir (`close_match`), eğilim daha önce kapanmış maçlardan; geçici sonuç (tablo yok, sayfada sunucuda hesaplanır, yalnızca oy vermişe); baştan oynatma.
+- `actions.ts`: `submitVotes` → `submit_ballot`; `closeVoting` 3 sayılan oy veren ister; `claimGuest` ve `deleteGroup`taki yeniden hesap kalkar.
+- Eski motor `scripts/sim/` altına; `rating-v2.ts` ve testi `rating.ts` adını alır.
+- `confidence` kullanan yerler "5 maçtan az" kuralına; oylama ekranındaki rakip payı metni; `recompute-all.ts`; dokümanlar.
 
 ## Açık konular
 

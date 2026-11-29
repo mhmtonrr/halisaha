@@ -51,7 +51,7 @@ await as(7);
 ok("başkası isteği görmez", (await q(`select 1 from group_join_requests where id=$1`, [RQ])).length === 0);
 await db.exec(`reset role`);
 await db.query(`update profiles set preferred_position='GK' where id=$1`, [U(6)]);
-await db.query(`insert into user_ratings (user_id, overall, raw, confidence, matches_played) values ($1, 72, 72, 0.5, 3)
+await db.query(`insert into user_ratings (user_id, overall, raw, matches_played) values ($1, 72, 72, 3)
   on conflict (user_id) do update set overall = 72`, [U(6)]);
 ok("kurucu katılma isteği göndereni inceleyebilir", (await sees(1, 6)) === true);
 ok("organizatör katılma isteği göndereni inceleyemez", (await sees(2, 6)) === false);

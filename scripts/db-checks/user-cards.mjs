@@ -16,7 +16,7 @@ await as(4);
 await q(`insert into groups (name, created_by, kind, city) values ('Açık Takım','${U(4)}','team','İstanbul') returning id`);
 
 await db.exec("reset role");
-await db.query(`insert into user_ratings (user_id, overall, raw, confidence, matches_played) values ($1, 92, 1, 1, 9), ($2, 70, 1, 1, 3), ($3, 66, 1, 1, 3), ($4, 80, 1, 1, 5)`, [U(1), U(2), U(3), U(4)]);
+await db.query(`insert into user_ratings (user_id, overall, raw, matches_played) values ($1, 92, 92, 9), ($2, 70, 70, 3), ($3, 66, 66, 3), ($4, 80, 80, 5)`, [U(1), U(2), U(3), U(4)]);
 await db.query(`insert into user_skills (user_id, skills) values ($1, '{"HIZ":80}'), ($2, '{"HIZ":60}')`, [U(1), U(2)]);
 
 await as(2);
@@ -26,7 +26,7 @@ ok("aynı grubun üyesinin yeteneklerini görürüm", (await q(`select count(*):
 ok("herkese açık takım üyesinin kartını görürüm", (await q(`select overall from user_ratings where user_id=$1`, [U(4)]))[0]?.overall === 80);
 ok("hiçbir grubu ortak olmayan yabancının (özel grupta olmayan) kartı görünmez", (await q(`select count(*)::int c from user_ratings where user_id=$1`, [U(3)]))[0].c === 0);
 ok("kart verisini istemciden yazamam", await fails(`update user_ratings set overall = 99 where user_id=$1`, [U(2)]) || (await q(`select overall from user_ratings where user_id=$1`, [U(2)]))[0].overall === 70);
-ok("istemciden kart ekleyemem", await fails(`insert into user_ratings (user_id, overall, raw, confidence, matches_played) values ($1, 99, 1, 1, 1)`, [U(2)]));
+ok("istemciden kart ekleyemem", await fails(`insert into user_ratings (user_id, overall, raw, matches_played) values ($1, 99, 99, 1)`, [U(2)]));
 await as(3);
 ok("özel grubun kartı yabancıya görünmez", (await q(`select count(*)::int c from user_ratings where user_id=$1`, [U(1)]))[0].c === 0);
 ok("my_rating kendi kartımı verir, yoksa 65", (await q(`select my_rating() r`))[0].r === 66);
