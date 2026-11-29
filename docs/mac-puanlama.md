@@ -33,31 +33,36 @@
 **Maç**: `kind` internal (kendi aramızda, A/B takımı) / external (rakibe karşı; tüm kadro A, score_a=biz).
 Durum: planned → voting (skor girilince, 24 saat) → closed. Takımlar arası maçta planned → played (skor onayı) → voting. Maça özel mevki `match_players.position`.
 
-**Puanlama** (src/lib/rating.ts): oy veren bazlı normalizasyon (z), 5+ oyda uç değer kırpma, ikili/klik tespiti,
-ağırlık = katılım (oy verebilecek hesap sahiplerinin yarısı → tam) × örneklem (4+ oy → tam), tek oyla 0;
-galibiyet ±0.15; maçın önemi çarpanı (`MatchInput.importance`: takım rakip maçı 1, grup/iç maç 0.5; ağırlığı çarpar, eşikleri değiştirmez); yakın maçlar ağır basar; yeni oyuncu ortalamaya (65) çekilir; 40-99 FIFA ölçeği.
-Oylama süre dolunca **grup/maç sayfası açıldığında** veya en geç **günlük cron**da (`/api/cron/vote-reminders`, tüm gruplar, en fazla 50 maç) kapanır (`finalizeExpired`), herkes oy verince anında kapanır. "Oylama kapanmak üzere" sadece son 6 saatte, oy vermeyenlere gider (cron yolları aynı pencere); oy gönderen kişinin o maça ait "oylama açıldı"/hatırlatma bildirimleri silinir (`submitVotes`). Kapanınca kadroya "🏆 Sonuçlar açıklandı" bildirimi gider.
-Formül değişirse `recomputeGroup(groupId)` ile grubun tüm sonuçları yeniden yazılabilir (oylara dokunmaz).
+**Puanlama** (`src/lib/rating.ts`; formül ve sınırlar: `docs/puanlama-tasarimi.md`): oy veren bazlı dengeleme, eğilim
+düzeltmesi, takım farkı sınırı ve rakip payı (bağlı maçta), uç oy atma, ±0.15 sonuç etkisi → maç puanı 1-10; kart
+"maç seviyesi + maç puanı" hedefine adım adım yaklaşır (başlangıç 65, takım maçı tam, grup/iç maç yarım).
+Oylama süre dolunca **grup/maç sayfası açıldığında** veya en geç **günlük cron**da (`/api/cron/vote-reminders`, tüm gruplar, en fazla 50 maç) kapanır (`finalizeExpired`), herkes oy verince anında kapanır; elle kapatma (bağlı olmayan maç) oyu sayılan en az 3 oy veren ister. "Oylama kapanmak üzere" sadece son 6 saatte, oy vermeyenlere gider (cron yolları aynı pencere); oy gönderen kişinin o maça ait "oylama açıldı"/hatırlatma bildirimleri silinir (`submitVotes`). Kapanınca kadroya "🏆 Sonuçlar açıklandı" bildirimi gider.
 
-**Oylama ekranı** (`VoteForm.tsx`): puanlar boş başlar, 1–10 düğmeleri + MVP (isteğe bağlı), takım arkadaşı/rakip sekmeleri. Kendi dışındaki **tüm oyuncuları puanlamak zorunlu** (düğme kapalı kalır; `submitVotes` eksik puanı reddeder). Gönderilmemiş puan/MVP cihazda taslak kalır (`localStorage` `hs-oy-<maç>-<oyuncu>`), sunucudakiyle eşleşince silinir.
+**Kapanış** (`finalize.ts` → `close_match`, 0065): maç saklanan kartların üstüne **bir kez** işlenir; sonuç, kart ve kapanış
+tek transaction. Arada oy, kart veya başka kapanış olursa `stale` döner ve sunucu baştan hesaplar. Eğilim yalnızca daha
+önce kapanmış maçlardan öğrenilir. Kapanan maç donar (veritabanı kilitleri). Oy `submit_ballot` ile tek seferde yazılır ve
+değişmez. Geçici maç puanları saklanmaz: `provisionalScores` (yalnızca oy vermiş hesaba, oyu sayılan 3+ kişiyle).
+Formül değişirse veya maç iptal edilirse tüm kapanmış maçlar baştan oynatılır (`recomputeAll`, aşağıdaki betik).
+
+**Oylama ekranı** (`VoteForm.tsx`): puanlar boş başlar, 1–10 düğmeleri + MVP (isteğe bağlı), takım arkadaşı/rakip sekmeleri. Ekran şimdilik kendi dışındaki herkesin puanlanmasını ister (düğme kapalı kalır); veritabanı en az 3 kişiyi kabul eder ("Görmedim" ekranı sırada). Gönderilmemiş puan/MVP cihazda taslak kalır (`localStorage` `hs-oy-<maç>-<oyuncu>`), sunucudakiyle eşleşince silinir.
 
 **Maç özeti** (`MatchSummary.tsx`, oylamada ve sonrasında): skor + taraf bazında gol/asist/kurtarış yapanlar (gol krallığı bölümü yok).
 
 **Sonuç ekranı** (`ResultsView.tsx`, kapanmış maç; rakip sonuçları aynı görünüm): maçın adamı, senin sonucun, performans sıralaması. Takımlarda ikinci sekme **puan tablosu** (aynısı Takım istatistikleri sayfasında, eski "Liderler" listelerinin yerinde; `leagueTable`, tüm zamanlar, sezon yok, asıl kadro, rating sırası; M/G/G-M/A/K/MVP; ▲▼ takımın son kapanmış maçından önceki sıraya göre).
 
-**Genel rating (migration 0010; saklama 0032/0033)**: hesap sahibi oyuncunun rating'i tüm grup/takım/maçlardan **tek** hesaplanır ve
-`user_ratings`'e (anahtar `user_id`, hesap başına TEK satır) yazılır; üyelik satırı başına kopya yok. Misafirler (`user_id` boş)
-`player_ratings`'te kendi `group_players.id` satırıyla kalır (misafirin rating'i kendi grubunda kalır). Okuma: `src/lib/user-cards.ts`. Bir kişinin rating'i sadece oynadığı maçlara
-bağlı olduğundan `recomputeRatings(admin, {playerIds})` o kişilerin tüm maçlarını yükler. Yeni gruba katılana DB tetikleyicisi
-mevcut rating'i kopyalar (`copy_rating_on_join`); misafir hesaba aktarılınca `recomputePlayers`. Kart özellikleri
-(gol/asist/FRM…) hâlâ grup geçmişinden gelir; sadece rating genel.
-Formül değişince veya geçişte hepsini yeniden yazmak için (yedek alıp farkı listeler):
+**Genel rating (migration 0010; saklama 0032/0033/0065)**: hesap sahibinin kartı tüm grup/takım/maçlarda **tek**tir:
+`user_ratings` (anahtar `user_id`, hesap başına TEK satır; ham kart `raw`, görünen `overall`, sayılan maç, gün listeleri);
+üyelik satırı başına kopya yok. Misafirler (`user_id` boş) `player_ratings`'te kendi `group_players.id` satırıyla kalır.
+Okuma: `src/lib/user-cards.ts`. Misafir hesaba aktarılınca maçı çok olan kart kalır (`claim_guest`). Takım/grup silinince
+kartlar değişmez. İlk 5 maçta kart kalibrasyonda sayılır (`isCalibrating`). Kart özellikleri (gol/asist/FRM…) hâlâ grup
+geçmişinden gelir; sadece rating genel.
+Tüm geçmişi baştan oynatmak için (yedek alıp farkı listeler):
 `NODE_USE_ENV_PROXY=1 npx vite-node --config scripts/recompute.vite.config.mjs scripts/recompute-all.ts`
 
 **Çapraz oylama**: takımlar arası (bağlı) iki maç **tek oylama havuzudur**: sahadaki herkes kendi dışındaki herkese oy verir
 (`can_vote` bağlı maçın kadrosunu da kabul eder; oy oy verenin kendi maçına yazılır, `voting_progress` iki maçı sayar).
-Motor (`MatchInput.rivalShare`, `CONFIG.RIVAL_SHARE = 0.6`): bir oyuncunun maç puanının %60'ı rakip takımın, %40'ı kendi
-takımının oylarından gelir (taraf boşsa diğeri tam sayılır); tek MVP seçilir. İki maç birlikte kapanır (`finalizeMatch`
+Motor (`MatchInput.linked`): rakip oylarının payı `min(%60, %15 × oy veren rakip)`, kalanı kendi takımının (taraf boşsa diğeri
+tam sayılır); oy verenin iki takım arasında yaptığı fark sınırlanır; tek MVP seçilir. İki maç birlikte kapanır (`finalizeMatch`
 çifti birlikte talep eder, sonuçlar `match_results`'a her oyuncunun kendi maç satırına yazılır). Bağlı maçta elle "oylamayı
 kapat" yoktur (süre dolunca veya herkes oy verince). Aynı kişi bağlı maçın iki kadrosunda olamaz (`guard_linked_roster`).
 

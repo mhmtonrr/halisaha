@@ -10,7 +10,7 @@ Arkadaş gruplarının halısaha maçlarında birbirini puanladığı, FIFA tarz
 
 | Dosya | Görev |
 |---|---|
-| `src/lib/rating.ts` | Puanlama motoru: oy normalizasyonu, uç değer kırpma, ikili tespiti, ağırlıklı rating, 40-99 ölçeği |
+| `src/lib/rating.ts` | Puanlama motoru: oy dengeleme, eğilim ve takım farkı sınırı, maç puanı, adım adım ilerleyen 40-99 kart |
 | `src/lib/teams.ts` | Dengeli takım kurma: her kadro büyüklüğü, kaleci dağıtımı, eksik takım telafisi |
 | `supabase/migrations/0001_init.sql` | Şema, satır seviyesinde güvenlik, RPC'ler |
 

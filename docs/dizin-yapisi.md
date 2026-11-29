@@ -4,8 +4,7 @@ CLAUDE.md'den taşındı. Yeni dosya/sayfa eklenince buraya tek satır ekle.
 
 ```
 src/lib/search.ts          Türkçe i/ı/İ/I ayırmayan ad arama deseni (imatch / RegExp)
-src/lib/rating.ts        Puanlama motoru (saf, testli) — en kritik dosya
-src/lib/rating-v2.ts     Yeni puanlama motoru (docs/puanlama-tasarimi.md), testli; finalize.ts geçince rating.ts'in yerini alacak
+src/lib/rating.ts        Puanlama motoru (saf, testli; docs/puanlama-tasarimi.md) — en kritik dosya
 src/lib/teams.ts         Dengeli takım kurma (saf, testli)
 src/lib/attributes.ts    Kart özellikleri FRM/İST/GOL|KRT/AST/GAL/MVP (saf, testli)
 src/lib/teams-data.ts    Takım rating'i (en iyi 7), rol etiketleri, takım/üyelik sorguları
@@ -66,7 +65,7 @@ src/lib/card-photo.ts    Kart fotoğrafı saf yardımcıları: depo yolu, kırpm
 src/lib/data.ts          Ortak sorgular, mevki/ayak sabitleri, tarih yardımcıları (TR saati)
 src/lib/regions.ts       81 il + src/data/districts.json (973 ilçe, iki kaynakla doğrulandı)
 src/lib/actions.ts       Server Action'lar (maç ayarlama: match-actions/match-manage-actions, öneri: proposal-actions) (yetkiyi RLS yapar; burada sadece çağrı + yönlendirme)
-src/lib/finalize.ts      Oylama kapanışı, hesap bazlı genel rating hesabı ve yazımı (service role)
+src/lib/finalize.ts      Oylama kapanışı (maç saklanan kartlara bir kez işlenir), geçici sonuç, baştan oynatma (service role)
 src/components/LiveRefresh.tsx  Canlı güncelleme: Realtime dinler, router.refresh() yapar (filtre yardımcısı src/lib/live.ts)
 src/components/SubmitButton.tsx  Form gönderilirken anında "…" durumu (useFormStatus)
 src/components/PlayerCard.tsx  Oyuncu kartları (FullCard tam kart, saha/kompakt kart); bronz/gümüş/altın eşikleri
@@ -105,7 +104,7 @@ scripts/setup-cron.mjs   Supabase pg_cron+pg_net ile /api/cron/tick'i 15 dakikad
 scripts/e2e/             Canlı veritabanına karşı Playwright akış testleri
 scripts/perf/ttfb.mjs   Sayfa yanıt süresi ölçümü (geçici kullanıcıyla canlı site, TTFB)
 scripts/recompute-all.ts Tüm ratingleri baştan hesaplar (vite-node ile, aşağıda)
-scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım: docs/puanlama-tasarimi.md): engine-v2.ts (deneme motoru), rating-sim.ts (`senaryo|katman|koruma|paket|hiz|kart|son|hafta|esdeger`), takim-ornegi.ts (7 kişilik takım örneği, `alt`), rakip-sim.ts (rakip oyları, `son`); `npx vite-node scripts/sim/<dosya> [mod]`
+scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım: docs/puanlama-tasarimi.md): rating-v1.ts (eski motor, karşılaştırma için), engine-v2.ts (deneme motoru), rating-sim.ts (`senaryo|katman|koruma|paket|hiz|kart|son|hafta|esdeger`), takim-ornegi.ts (7 kişilik takım örneği, `alt`), rakip-sim.ts (rakip oyları, `son`); `npx vite-node scripts/sim/<dosya> [mod]`
 ```
 
 Sayfalar: `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)

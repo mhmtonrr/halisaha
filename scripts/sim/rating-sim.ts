@@ -1,11 +1,11 @@
 /**
  * Puanlama simülasyonu: gerçek seviyesi bilinen sahte oyuncular, kötü niyetli oy verme tipleri,
- * eski motor (src/lib/rating.ts) ile öneri (engine-v2.ts) karşılaştırması. Veritabanına dokunmaz.
+ * eski motor (rating-v1.ts) ile öneri (engine-v2.ts) karşılaştırması. Veritabanına dokunmaz.
  *
  *   npx vite-node scripts/sim/rating-sim.ts
  */
-import { computeRatings, type MatchInput, type Vote } from "../../src/lib/rating";
-import { replay } from "../../src/lib/rating-v2";
+import { computeRatings, type MatchInput, type Vote } from "./rating-v1";
+import { replay } from "../../src/lib/rating";
 import { FINAL, V2, combined, computeV2, shown, type Opts } from "./engine-v2";
 
 const SEEDS = 60;
@@ -743,7 +743,7 @@ if (only === "hafta") {
   }
 }
 
-// Gerçek motor (src/lib/rating-v2.ts) ölçülen deneme motoruyla aynı kartı üretiyor mu?
+// Gerçek motor (src/lib/rating.ts) ölçülen deneme motoruyla aynı kartı üretiyor mu?
 if (only === "esdeger") {
   const cases: Scenario[] = [
     ...SCENARIOS,

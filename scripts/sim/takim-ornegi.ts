@@ -2,7 +2,7 @@
  * Örnek soru: gerçek seviyeleri farklı 7 kişilik bir takım, herkes 65'ten başlayıp rakiplerle oynarsa
  * kartlar kaç maçta ve nasıl ayrışır?  npx vite-node scripts/sim/takim-ornegi.ts
  */
-import type { MatchInput, Vote } from "../../src/lib/rating";
+import type { MatchInput, Vote } from "./rating-v1";
 import { FINAL, computeV2, type Opts } from "./engine-v2";
 
 const SEEDS = 200;

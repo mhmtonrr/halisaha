@@ -5,11 +5,18 @@ import { later, notify } from "@/lib/notify";
 import { text } from "@/lib/notify-rules";
 import { matchAccountIds } from "@/lib/recipients";
 import {
+  applyMatch,
+  computeMatch,
   CONFIG,
-  DEFAULT_OVERALL,
-  computeRatings,
+  displayOverall,
+  normalizeVotes,
+  recordPairs,
+  replay,
+  type AppliedMatch,
+  type CardState,
   type MatchInput,
   type MatchPlayer,
+  type PairHistory,
   type Team,
 } from "@/lib/rating";
 
@@ -18,6 +25,8 @@ const PAGE = 1000;
 const IN_CHUNK = 100;
 /** Maç başına yüzlerce oy satırı olabildiğinden maç parçaları küçük tutulur */
 const MATCH_CHUNK = 20;
+/** Kapanış sırasında veri değişirse hesap en fazla bu kadar kez baştan yapılır */
+const CLOSE_ATTEMPTS = 5;
 
 /** Supabase tek seferde en fazla 1000 satır döndürür; hepsini sayfa sayfa çeker. */
 async function fetchAll<T>(
@@ -44,8 +53,20 @@ const one = <T,>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ?
 // Yükleme: oyuncu kimliği = hesap (user_id); misafirde group_players.id
 // ---------------------------------------------------------------------------
 
-/** Rating hesabının kapsamı: belirli oyuncular (ve onların tüm maçları) veya her şey */
-export type Scope = { playerIds: string[] } | { all: true };
+type MatchRow = {
+  id: string;
+  group_id: string;
+  played_at: string;
+  closed_at: string | null;
+  score_a: number | null;
+  score_b: number | null;
+  challenge_id: string | null;
+  kind: "internal" | "external";
+  groups: { kind: string } | { kind: string }[] | null;
+};
+
+const MATCH_COLS =
+  "id, group_id, played_at, closed_at, score_a, score_b, challenge_id, kind, groups!matches_group_id_fkey(kind)";
 
 interface Row {
   /** Oyuncunun kimlik anahtarı (hesap id'si veya misafir satır id'si) */
@@ -54,105 +75,20 @@ interface Row {
   matchId: string;
   /** group_players.id */
   playerId: string;
+  guest: boolean;
 }
 
-interface Loaded {
-  inputs: MatchInput[];
-  /** input.id → o maçın oyuncu satırları (sonuçların hangi maç/oyuncu satırına yazılacağı) */
-  rows: Map<string, Row[]>;
-  /** Anahtar → kişinin tüm group_players satırları (maç oynamadığı gruplar dahil) */
-  playersOfKey: Map<string, string[]>;
-  /** Kapsamdaki anahtarlar: bunların rating'i ve maç sonuçları yazılır */
-  affected: Set<string>;
+/** Tek oylama havuzu: bir maç veya takımlar arası (bağlı) iki maç */
+interface Pool {
+  input: MatchInput;
+  matches: MatchRow[];
+  rows: Row[];
+  /** Okunan oy satırı sayısı; kapanışta değişmediği doğrulanır */
+  voteRows: number;
 }
 
-type GP = { id: string; user_id: string | null };
-
-/** Kapsamdaki kişilerin kapanmış tüm maçlarını (bağlı maçlar tek havuz olarak birleşik) motor girdisine çevirir. */
-async function loadInputs(admin: SupabaseClient, scope: Scope): Promise<Loaded> {
-  // 1) Kişiler ve tüm group_players satırları
-  let allGp: GP[];
-  const affected = new Set<string>();
-  if ("all" in scope) {
-    allGp = await fetchAll<GP>((from, to) =>
-      admin.from("group_players").select("id, user_id").order("id").range(from, to),
-    );
-    for (const g of allGp) affected.add(g.user_id ?? g.id);
-  } else {
-    const seeds: GP[] = [];
-    for (const part of chunks(scope.playerIds, IN_CHUNK)) {
-      const { data, error } = await admin.from("group_players").select("id, user_id").in("id", part);
-      if (error) throw error;
-      seeds.push(...(data ?? []));
-    }
-    const userIds = [...new Set(seeds.map((g) => g.user_id).filter((u): u is string => !!u))];
-    allGp = seeds.filter((g) => !g.user_id);
-    for (const part of chunks(userIds, IN_CHUNK)) {
-      const rows = await fetchAll<GP>((from, to) =>
-        admin.from("group_players").select("id, user_id").in("user_id", part).order("id").range(from, to),
-      );
-      allGp.push(...rows);
-    }
-    for (const g of seeds) affected.add(g.user_id ?? g.id);
-  }
-  const keyOf = new Map(allGp.map((g) => [g.id, g.user_id ?? g.id]));
-  const playersOfKey = new Map<string, string[]>();
-  for (const g of allGp) {
-    const key = g.user_id ?? g.id;
-    playersOfKey.set(key, [...(playersOfKey.get(key) ?? []), g.id]);
-  }
-
-  // 2) Kapanmış maçlar (+ bağlı maçların eşleri)
-  type M = {
-    id: string;
-    group_id: string;
-    played_at: string;
-    score_a: number | null;
-    score_b: number | null;
-    challenge_id: string | null;
-    kind: "internal" | "external";
-    groups: { kind: string } | { kind: string }[] | null;
-  };
-  const MATCH_COLS = "id, group_id, played_at, score_a, score_b, challenge_id, kind, groups!matches_group_id_fkey(kind)";
-  let seedMatchIds: string[];
-  if ("all" in scope) {
-    seedMatchIds = (
-      await fetchAll<{ id: string }>((from, to) =>
-        admin.from("matches").select("id").eq("status", "closed").order("id").range(from, to),
-      )
-    ).map((m) => m.id);
-  } else {
-    const ids = new Set<string>();
-    for (const part of chunks(allGp.map((g) => g.id), IN_CHUNK)) {
-      const rows = await fetchAll<{ match_id: string }>((from, to) =>
-        admin
-          .from("match_players")
-          .select("match_id, matches!inner(status)")
-          .in("player_id", part)
-          .eq("matches.status", "closed")
-          .order("match_id")
-          .order("player_id")
-          .range(from, to),
-      );
-      for (const r of rows) ids.add(r.match_id);
-    }
-    seedMatchIds = [...ids];
-  }
-  const matches = new Map<string, M>();
-  for (const part of chunks(seedMatchIds, IN_CHUNK)) {
-    const { data, error } = await admin.from("matches").select(MATCH_COLS).in("id", part).eq("status", "closed");
-    if (error) throw error;
-    for (const m of (data ?? []) as M[]) matches.set(m.id, m);
-  }
-  const challengeIds = [...new Set([...matches.values()].map((m) => m.challenge_id).filter((c): c is string => !!c))];
-  for (const part of chunks(challengeIds, IN_CHUNK)) {
-    const { data, error } = await admin.from("matches").select(MATCH_COLS).in("challenge_id", part).eq("status", "closed");
-    if (error) throw error;
-    for (const m of (data ?? []) as M[]) matches.set(m.id, m);
-  }
-
-  // 3) Kadrolar, oylar, MVP oyları
-  const matchIds = [...matches.keys()];
+/** Maçları (bağlı eşleri listede olmalı) motor girdisine çevirir. Havuzlar maçların verildiği sırayı korur. */
+async function loadPools(admin: SupabaseClient, matches: MatchRow[]): Promise<Pool[]> {
   type MP = {
     match_id: string;
     player_id: string;
@@ -164,9 +100,9 @@ async function loadInputs(admin: SupabaseClient, scope: Scope): Promise<Loaded> 
   const rosterRows: MP[] = [];
   const voteRows: V[] = [];
   const mvpRows: MV[] = [];
-  for (const part of chunks(matchIds, MATCH_CHUNK)) {
-    rosterRows.push(
-      ...(await fetchAll<MP>((from, to) =>
+  for (const part of chunks(matches.map((m) => m.id), MATCH_CHUNK)) {
+    const [roster, votes, mvps] = await Promise.all([
+      fetchAll<MP>((from, to) =>
         admin
           .from("match_players")
           .select("match_id, player_id, team, group_players(user_id)")
@@ -174,10 +110,8 @@ async function loadInputs(admin: SupabaseClient, scope: Scope): Promise<Loaded> 
           .order("match_id")
           .order("player_id")
           .range(from, to),
-      )),
-    );
-    voteRows.push(
-      ...(await fetchAll<V>((from, to) =>
+      ),
+      fetchAll<V>((from, to) =>
         admin
           .from("votes")
           .select("match_id, voter_id, target_id, score")
@@ -186,10 +120,8 @@ async function loadInputs(admin: SupabaseClient, scope: Scope): Promise<Loaded> 
           .order("voter_id")
           .order("target_id")
           .range(from, to),
-      )),
-    );
-    mvpRows.push(
-      ...(await fetchAll<MV>((from, to) =>
+      ),
+      fetchAll<MV>((from, to) =>
         admin
           .from("mvp_votes")
           .select("match_id, voter_id, target_id")
@@ -197,202 +129,278 @@ async function loadInputs(admin: SupabaseClient, scope: Scope): Promise<Loaded> 
           .order("match_id")
           .order("voter_id")
           .range(from, to),
-      )),
-    );
+      ),
+    ]);
+    rosterRows.push(...roster);
+    voteRows.push(...votes);
+    mvpRows.push(...mvps);
   }
-  // Maçlarda geçen ama kapsam dışı satırların (rakip takım oyuncuları) kimlik anahtarı da gerekir
-  for (const r of rosterRows) {
-    if (!keyOf.has(r.player_id)) keyOf.set(r.player_id, one(r.group_players)?.user_id ?? r.player_id);
-  }
+  const keyOf = new Map(rosterRows.map((r) => [r.player_id, one(r.group_players)?.user_id ?? r.player_id]));
   const key = (playerId: string) => keyOf.get(playerId) ?? playerId;
 
-  // 4) Girdileri kur: bağlı iki maç tek oylama havuzu, diğerleri tek başına
-  const groups = new Map<string, M[]>();
-  for (const m of matches.values()) {
+  // Bağlı iki maç tek oylama havuzu, diğerleri tek başına
+  const groups = new Map<string, MatchRow[]>();
+  for (const m of matches) {
     const gk = m.challenge_id ? `pair:${m.challenge_id}` : m.id;
     groups.set(gk, [...(groups.get(gk) ?? []), m]);
   }
-  const inputs: MatchInput[] = [];
-  const rows = new Map<string, Row[]>();
-  for (const [inputId, ms] of groups) {
+  return [...groups].map(([inputId, ms]) => {
     const sorted = [...ms].sort((a, b) => a.id.localeCompare(b.id));
     const linked = sorted.length === 2;
     const first = sorted[0];
     const matchSet = new Set(sorted.map((m) => m.id));
     const players: MatchPlayer[] = [];
+    const rows: Row[] = [];
     const seen = new Set<string>();
-    const here: Row[] = [];
     for (const r of rosterRows) {
       if (!matchSet.has(r.match_id)) continue;
       const k = key(r.player_id);
       if (seen.has(k)) continue; // aynı kişi iki kez sayılmaz (veritabanı da engeller)
       seen.add(k);
+      const account = !!one(r.group_players)?.user_id;
       // Bağlı maçta ilk maçın oyuncuları A, ikincinin B; tek maçta kayıtlı takım
       const team: Team = linked ? (r.match_id === first.id ? "A" : "B") : r.team;
-      players.push({ playerId: k, team, canVote: !!one(r.group_players)?.user_id });
-      here.push({ key: k, matchId: r.match_id, playerId: r.player_id });
+      players.push({ playerId: k, team, canVote: account });
+      rows.push({ key: k, matchId: r.match_id, playerId: r.player_id, guest: !account });
     }
-    inputs.push({
+    const votes = voteRows.filter((v) => matchSet.has(v.match_id));
+    const input: MatchInput = {
       id: inputId,
       playedAt: first.played_at,
+      closedAt: first.closed_at ?? undefined,
       // Bağlı maçta ilk maçın skoru: score_a = o takımın golü
       scoreA: first.score_a ?? 0,
       scoreB: first.score_b ?? 0,
       players,
-      votes: voteRows
-        .filter((v) => matchSet.has(v.match_id))
-        .map((v) => ({ voterId: key(v.voter_id), targetId: key(v.target_id), score: v.score })),
+      votes: votes.map((v) => ({ voterId: key(v.voter_id), targetId: key(v.target_id), score: v.score })),
       mvpVotes: mvpRows
         .filter((v) => matchSet.has(v.match_id))
         .map((v) => ({ voterId: key(v.voter_id), targetId: key(v.target_id) })),
-      rivalShare: linked ? CONFIG.RIVAL_SHARE : undefined,
+      linked,
       // Takımın rakibe karşı maçı tam; grup maçı ve antrenman/iç maç yarım etki eder
-      importance: sorted.every((m) => m.kind === "external" && one(m.groups)?.kind === "team") ? 1 : CONFIG.CASUAL_IMPORTANCE,
-    });
-    rows.set(inputId, here);
-  }
-  return { inputs, rows, playersOfKey, affected };
+      importance: sorted.every((m) => m.kind === "external" && one(m.groups)?.kind === "team")
+        ? 1
+        : CONFIG.CASUAL_IMPORTANCE,
+    };
+    return { input, matches: sorted, rows, voteRows: votes.length };
+  });
 }
 
-// ---------------------------------------------------------------------------
-// Hesaplama ve yazma
-// ---------------------------------------------------------------------------
+/** Maçın (bağlı maçta iki maçın) oylamadaki havuzu; oylamada değilse null */
+async function loadOpenPool(admin: SupabaseClient, matchId: string): Promise<Pool | null> {
+  const { data: row, error } = await admin.from("matches").select("id, challenge_id").eq("id", matchId).maybeSingle();
+  if (error) throw error;
+  if (!row) return null;
+  const q = admin.from("matches").select(MATCH_COLS).eq("status", "voting");
+  const { data, error: poolError } = await (row.challenge_id
+    ? q.eq("challenge_id", row.challenge_id)
+    : q.eq("id", matchId));
+  if (poolError) throw poolError;
+  if (!data?.length) return null;
+  const [pool] = await loadPools(admin, data as MatchRow[]);
+  return pool;
+}
 
-/**
- * Kapsamdaki kişilerin ratinglerini ve maç sonuçlarını baştan hesaplayıp yazar.
- * Rating hesap bazlıdır: kişinin tüm grup ve takımlardaki maçları birlikte sayılır ve
- * sonuç kişinin her group_players satırına (maç oynamadığı gruplar dahil) aynen yazılır.
- * Bir kişinin rating'i sadece kendi oynadığı maçlara bağlı olduğundan kapsam o kişilerin
- * maçlarıyla sınırlanabilir; sonuç tüm veriyle hesaplamayla aynıdır.
- */
-export async function recomputeRatings(admin: SupabaseClient, scope: Scope) {
-  const { inputs: unsorted, rows, playersOfKey, affected } = await loadInputs(admin, scope);
-  const inputs = [...unsorted].sort((a, b) => a.playedAt.localeCompare(b.playedAt) || a.id.localeCompare(b.id));
+/** Eğilim geçmişi: bu maçta oy verebilecek hesapların oynadığı, daha önce kapanmış maçların oyları */
+async function loadHistory(admin: SupabaseClient, pool: Pool): Promise<PairHistory> {
+  const userIds = pool.rows.filter((r) => !r.guest).map((r) => r.key);
+  const rowIds: string[] = [];
+  for (const part of chunks(userIds, IN_CHUNK)) {
+    const rows = await fetchAll<{ id: string }>((from, to) =>
+      admin.from("group_players").select("id").in("user_id", part).order("id").range(from, to),
+    );
+    rowIds.push(...rows.map((r) => r.id));
+  }
+  const matchIds = new Set<string>();
+  for (const part of chunks(rowIds, IN_CHUNK)) {
+    const rows = await fetchAll<{ match_id: string }>((from, to) =>
+      admin
+        .from("match_players")
+        .select("match_id, matches!inner(status)")
+        .in("player_id", part)
+        .eq("matches.status", "closed")
+        .order("match_id")
+        .order("player_id")
+        .range(from, to),
+    );
+    for (const r of rows) matchIds.add(r.match_id);
+  }
+  const matches = new Map<string, MatchRow>();
+  for (const part of chunks([...matchIds], IN_CHUNK)) {
+    const { data, error } = await admin.from("matches").select(MATCH_COLS).in("id", part).eq("status", "closed");
+    if (error) throw error;
+    for (const m of (data ?? []) as MatchRow[]) matches.set(m.id, m);
+  }
+  const challengeIds = [...new Set([...matches.values()].map((m) => m.challenge_id).filter((c): c is string => !!c))];
+  for (const part of chunks(challengeIds, IN_CHUNK)) {
+    const { data, error } = await admin.from("matches").select(MATCH_COLS).in("challenge_id", part).eq("status", "closed");
+    if (error) throw error;
+    for (const m of (data ?? []) as MatchRow[]) matches.set(m.id, m);
+  }
+  const history: PairHistory = new Map();
+  for (const p of await loadPools(admin, [...matches.values()])) recordPairs(history, p.input);
+  return history;
+}
 
-  // Maç maç ilerle: bu maçtan önceki ve sonraki rating'ler (kronolojik)
-  let before: ReturnType<typeof computeRatings>["ratings"] = new Map();
-  let final = before;
-  for (let i = 0; i < inputs.length; i++) {
-    const input = inputs[i];
-    const { ratings: after, matchResults } = computeRatings(inputs.slice(0, i + 1));
-    const result = matchResults.find((r) => r.matchId === input.id);
-    const mine = (rows.get(input.id) ?? []).filter((r) => affected.has(r.key));
-    if (result && mine.length) {
-      const byKey = new Map(result.players.map((p) => [p.playerId, p]));
-      const upserts = mine.flatMap((r) => {
-        const p = byKey.get(r.key);
-        if (!p) return [];
-        return [
-          {
-            match_id: r.matchId,
-            player_id: r.playerId,
-            performance: p.performance,
-            match_score: p.matchScore,
-            votes_received: p.votesReceived,
-            weight: p.weight,
-            rating_before: before.get(r.key)?.overall ?? DEFAULT_OVERALL,
-            rating_after: after.get(r.key)?.overall ?? DEFAULT_OVERALL,
-            is_mvp: r.key === result.mvpId,
-          },
-        ];
-      });
-      for (const part of chunks(upserts, 500)) {
-        const { error } = await admin.from("match_results").upsert(part);
-        if (error) throw error;
-      }
+type RatingRow = {
+  raw: number;
+  matches_played: number;
+  played_days: number[];
+  closed_days: number[];
+};
+const RATING_COLS = "raw, matches_played, played_days, closed_days";
+
+const toState = (r: RatingRow): CardState => ({
+  card: r.raw,
+  matches: r.matches_played,
+  playedDays: r.played_days,
+  closedDays: r.closed_days,
+});
+
+/** Oyuncuların saklanan kartları (anahtar → durum); kartı olmayan haritada yer almaz */
+async function loadCards(admin: SupabaseClient, rows: Row[]): Promise<Map<string, CardState>> {
+  const out = new Map<string, CardState>();
+  for (const [table, column, guest] of [
+    ["user_ratings", "user_id", false],
+    ["player_ratings", "player_id", true],
+  ] as const) {
+    for (const part of chunks(rows.filter((r) => r.guest === guest).map((r) => r.key), IN_CHUNK)) {
+      const { data, error } = await admin.from(table).select(`${column}, ${RATING_COLS}`).in(column, part);
+      if (error) throw error;
+      for (const r of (data ?? []) as unknown as (RatingRow & Record<string, string>)[]) out.set(r[column], toState(r));
     }
-    before = after;
-    final = after;
   }
-
-  const now = new Date().toISOString();
-  // Hesap sahibi: user_ratings'e TEK satır (anahtar user_id). Misafir: anahtar group_players.id → player_ratings.
-  const userRows: Record<string, unknown>[] = [];
-  const guestRows: Record<string, unknown>[] = [];
-  for (const k of affected) {
-    const r = final.get(k);
-    if (!r) continue;
-    const base = { overall: r.overall, raw: r.raw, confidence: r.confidence, matches_played: r.matchesPlayed, updated_at: now };
-    const ids = playersOfKey.get(k) ?? [k];
-    if (ids.length === 1 && ids[0] === k) guestRows.push({ player_id: k, ...base });
-    else userRows.push({ user_id: k, ...base });
-  }
-  for (const part of chunks(userRows, 500)) {
-    const { error } = await admin.from("user_ratings").upsert(part);
-    if (error) throw error;
-  }
-  for (const part of chunks(guestRows, 500)) {
-    const { error } = await admin.from("player_ratings").upsert(part);
-    if (error) throw error;
-  }
+  return out;
 }
 
-/** Bir grubun oyuncularının (dolayısıyla onların tüm maçlarının) ratinglerini yeniden hesaplar. */
-export async function recomputeGroup(groupId: string) {
-  const admin = createAdminClient();
-  const rows = await fetchAll<{ id: string }>((from, to) =>
-    admin.from("group_players").select("id").eq("group_id", groupId).order("id").range(from, to),
-  );
-  await recomputeRatings(admin, { playerIds: rows.map((r) => r.id) });
+/** Son kapanış anı (veritabanındaki hassasiyetiyle); hiç kapanmış maç yoksa null */
+async function lastClosedAt(admin: SupabaseClient): Promise<string | null> {
+  const { data, error } = await admin
+    .from("matches")
+    .select("closed_at")
+    .not("closed_at", "is", null)
+    .order("closed_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.closed_at as string | undefined) ?? null;
 }
 
-/** Herkesin ratingini baştan hesaplar (formül değişince veya geçiş sırasında). */
-export async function recomputeAll() {
-  await recomputeRatings(createAdminClient(), { all: true });
+// ---------------------------------------------------------------------------
+// Yazılacak satırlar
+// ---------------------------------------------------------------------------
+
+/** match_results satırları; `rating_before` / `rating_after` ekranda görünen kart değeridir */
+function resultRows(pool: Pool, applied: AppliedMatch) {
+  const byKey = new Map(applied.players.map((p) => [p.playerId, p]));
+  return pool.rows.flatMap((r) => {
+    const p = byKey.get(r.key);
+    if (!p) return [];
+    return [
+      {
+        match_id: r.matchId,
+        player_id: r.playerId,
+        performance: p.performance,
+        match_score: p.matchScore,
+        votes_received: p.votesReceived,
+        weight: p.weight,
+        rating_before: displayOverall(p.before),
+        rating_after: displayOverall(p.after),
+        is_mvp: r.key === applied.mvpId,
+        skipped: p.skipped,
+      },
+    ];
+  });
 }
 
-/** Belirli oyuncuların (ve hesapları aynı olanların) ratinglerini yeniden hesaplar (ör. misafir hesaba aktarılınca). */
-export async function recomputePlayers(playerIds: string[]) {
-  if (!playerIds.length) return;
-  await recomputeRatings(createAdminClient(), { playerIds });
-}
+const cardColumns = (state: CardState) => ({
+  overall: displayOverall(state.card),
+  raw: state.card,
+  matches_played: state.matches,
+  played_days: state.playedDays,
+  closed_days: state.closedDays,
+});
 
 // ---------------------------------------------------------------------------
 // Kapanış
 // ---------------------------------------------------------------------------
 
 /**
- * Oylamayı kapatır, maç sonuçlarını ve oyuncuların ratinglerini yeniden hesaplar.
- * Takımlar arası (bağlı) maçta iki maç birlikte kapanır; oylar tek havuzda hesaplanır.
- * Aynı anda iki istek gelirse sadece biri hesaplar. true: bu çağrı kapattı.
+ * Oylamayı kapatır: maç, saklanan kartların üstüne BİR KEZ işlenir; sonuçlar, kartlar ve kapanış tek işlemde yazılır
+ * (`close_match`). Takımlar arası (bağlı) maçta iki maç birlikte kapanır, oylar tek havuzda hesaplanır.
+ * Hesap sırasında oy, kart veya başka bir kapanış değişirse baştan hesaplanır. true: bu çağrı kapattı.
  */
 export async function finalizeMatch(matchId: string): Promise<boolean> {
   const admin = createAdminClient();
 
-  const { data: row, error: rowError } = await admin
-    .from("matches")
-    .select("id, challenge_id")
-    .eq("id", matchId)
-    .maybeSingle();
-  if (rowError) throw rowError;
-  if (!row) return false;
+  for (let attempt = 0; attempt < CLOSE_ATTEMPTS; attempt++) {
+    const pool = await loadOpenPool(admin, matchId);
+    if (!pool) return false;
+    // Son kapanış, kartlardan ve geçmişten ÖNCE okunur: arada kapanan maç 'stale' döndürür
+    const lastClosed = await lastClosedAt(admin);
+    const [cards, history] = await Promise.all([loadCards(admin, pool.rows), loadHistory(admin, pool)]);
 
-  const claim = admin.from("matches").update({ status: "closed" }).eq("status", "voting");
-  const { data: claimed, error: claimError } = await (row.challenge_id
-    ? claim.eq("challenge_id", row.challenge_id)
-    : claim.eq("id", matchId)
-  ).select("id, group_id");
-  if (claimError) throw claimError;
-  if (!claimed?.length) return false;
+    const closedAt = new Date().toISOString();
+    const applied = applyMatch({ ...pool.input, closedAt }, cards, history);
+    // Yalnızca değişen kartlar yazılır; expected_matches okunan durumun hâlâ geçerli olduğunu doğrular
+    const changed = new Set(applied.players.filter((p) => !p.skipped).map((p) => p.playerId));
+    const cardRows = pool.rows
+      .filter((r) => changed.has(r.key))
+      .map((r) => ({
+        ...(r.guest ? { player_id: r.key } : { user_id: r.key }),
+        ...cardColumns(applied.cards.get(r.key)!),
+        expected_matches: cards.get(r.key)?.matches ?? null,
+      }));
 
-  const ids = claimed.map((m) => m.id);
-  try {
-    const players = await fetchAll<{ player_id: string }>((from, to) =>
-      admin
-        .from("match_players")
-        .select("player_id")
-        .in("match_id", ids)
-        .order("match_id")
-        .order("player_id")
-        .range(from, to),
-    );
-    await recomputeRatings(admin, { playerIds: players.map((p) => p.player_id) });
-    await announceResults(admin, claimed);
-    return true;
-  } catch (e) {
-    await admin.from("matches").update({ status: "voting" }).in("id", ids);
-    throw e;
+    const { data: state, error } = await admin.rpc("close_match", {
+      p_matches: pool.matches.map((m) => m.id),
+      p_closed_at: closedAt,
+      p_last_closed: lastClosed,
+      p_ballot_rows: pool.voteRows,
+      p_results: resultRows(pool, applied),
+      p_cards: cardRows,
+    });
+    if (error) throw error;
+    if (state === "closed") return false;
+    if (state === "ok") {
+      await announceResults(admin, pool.matches);
+      return true;
+    }
   }
+  // Maç oylamada kalır; sonraki sayfa açılışı veya cron yeniden dener
+  console.warn(`Oylama kapatılamadı, veri sürekli değişiyor: ${matchId}`);
+  return false;
+}
+
+/** Oylaması süren maçta oyu sayılan kişi sayısı (3'ten az kişiyi veya herkese aynı puanı veren sayılmaz) */
+export async function countedVoters(matchId: string): Promise<number> {
+  const pool = await loadOpenPool(createAdminClient(), matchId);
+  return pool ? new Set(normalizeVotes(pool.input).map((v) => v.voterId)).size : 0;
+}
+
+export interface ProvisionalScore {
+  matchId: string;
+  /** group_players.id */
+  playerId: string;
+  matchScore: number;
+  votesReceived: number;
+}
+
+/**
+ * Oylama sürerken geçici maç puanları (saklanmaz, kartlara dokunmaz). Yalnızca oyunu göndermiş hesaba ve oyu
+ * sayılan yeterli kişi olunca döner; aksi halde null. `userId` oturumdan gelmeli (yetki burada kontrol edilir).
+ */
+export async function provisionalScores(matchId: string, userId: string): Promise<ProvisionalScore[] | null> {
+  const admin = createAdminClient();
+  const pool = await loadOpenPool(admin, matchId);
+  if (!pool || !pool.input.votes.some((v) => v.voterId === userId)) return null;
+  if (new Set(normalizeVotes(pool.input).map((v) => v.voterId)).size < CONFIG.MIN_PROVISIONAL_VOTERS) return null;
+  const result = computeMatch(pool.input, await loadHistory(admin, pool));
+  const byKey = new Map(result.players.map((p) => [p.playerId, p]));
+  return pool.rows.flatMap((r) => {
+    const p = byKey.get(r.key);
+    return p ? [{ matchId: r.matchId, playerId: r.playerId, matchScore: p.matchScore, votesReceived: p.votesReceived }] : [];
+  });
 }
 
 /**
@@ -407,6 +415,60 @@ export async function finalizeExpired(groupId?: string): Promise<number> {
   let closed = 0;
   for (const m of data ?? []) if (await finalizeMatch(m.id)) closed++;
   return closed;
+}
+
+// ---------------------------------------------------------------------------
+// Baştan oynatma: yalnızca formül değişince veya maç iptal edilince (scripts/recompute-all.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * Tüm kapanmış maçları kapanış sırasıyla baştan oynatır, maç sonuçlarını ve kartları yeniden yazar.
+ * Silinmiş maçlar hesaba girmez; kapanmış maçı kalmayan kart silinir. Tek işlem değildir: çalışırken maç kapanırsa
+ * hata verir, yeniden çalıştırılır.
+ */
+export async function recomputeAll() {
+  const admin = createAdminClient();
+  const lastBefore = await lastClosedAt(admin);
+  const matches = await fetchAll<MatchRow>((from, to) =>
+    admin
+      .from("matches")
+      .select(MATCH_COLS)
+      .eq("status", "closed")
+      .order("closed_at", { nullsFirst: true })
+      .order("id")
+      .range(from, to),
+  );
+  const pools = await loadPools(admin, matches);
+  const { cards, matchResults } = replay(pools.map((p) => p.input));
+  if ((await lastClosedAt(admin)) !== lastBefore) throw new Error("Hesap sırasında maç kapandı; yeniden çalıştır");
+
+  for (const part of chunks(pools.flatMap((p, i) => resultRows(p, matchResults[i])), 500)) {
+    const { error } = await admin.from("match_results").upsert(part);
+    if (error) throw error;
+  }
+
+  const guests = new Set(pools.flatMap((p) => p.rows.filter((r) => r.guest).map((r) => r.key)));
+  const updatedAt = new Date().toISOString();
+  for (const [table, column, guest] of [
+    ["user_ratings", "user_id", false],
+    ["player_ratings", "player_id", true],
+  ] as const) {
+    // Hiç sayılan maçı olmayanın kart satırı olmaz
+    const keep = [...cards].filter(([k, s]) => guests.has(k) === guest && s.matches > 0);
+    const rows = keep.map(([k, s]) => ({ [column]: k, ...cardColumns(s), updated_at: updatedAt }));
+    for (const part of chunks(rows, 500)) {
+      const { error } = await admin.from(table).upsert(part);
+      if (error) throw error;
+    }
+    const kept = new Set(keep.map(([k]) => k));
+    const existing = await fetchAll<Record<string, string>>((from, to) =>
+      admin.from(table).select(column).order(column).range(from, to),
+    );
+    for (const part of chunks(existing.map((r) => r[column]).filter((k) => !kept.has(k)), IN_CHUNK)) {
+      const { error } = await admin.from(table).delete().in(column, part);
+      if (error) throw error;
+    }
+  }
 }
 
 /** Sohbete "sonuçlar açıklandı" kartı: maçın adamıyla birlikte (bağlı maçta rakip takımınsa takım adıyla) */

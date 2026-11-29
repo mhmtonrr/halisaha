@@ -41,7 +41,6 @@ export interface GroupPlayer {
   position: Position | null;
   overall: number;
   matches_played: number;
-  confidence: number;
   // Profil (misafirlerde boş)
   secondary_positions: Position[];
   preferred_foot: Foot | null;
@@ -53,7 +52,7 @@ export interface GroupPlayer {
   stored_skills: Record<string, number | null>;
 }
 
-type RatingRow = { overall: number; matches_played: number; confidence: number };
+type RatingRow = { overall: number; matches_played: number };
 type ProfileRow = {
   secondary_positions: Position[] | null;
   preferred_foot: Foot | null;
@@ -86,7 +85,7 @@ export async function getGroupPlayers(
   let query = supabase
     .from("group_players")
     .select(
-      "id, display_name, card_name, photo_url, user_id, is_loan, left_at, role, position, player_ratings(overall, matches_played, confidence), player_skills(skills), profiles(secondary_positions, preferred_foot, shirt_number, bio, city, district)",
+      "id, display_name, card_name, photo_url, user_id, is_loan, left_at, role, position, player_ratings(overall, matches_played), player_skills(skills), profiles(secondary_positions, preferred_foot, shirt_number, bio, city, district)",
     )
     .eq("group_id", groupId);
   if (!opts.includeLeft) query = query.is("left_at", null);
@@ -111,7 +110,6 @@ export async function getGroupPlayers(
       position: p.position,
       overall: r?.overall ?? DEFAULT_OVERALL,
       matches_played: r?.matches_played ?? 0,
-      confidence: r?.confidence ?? 0,
       secondary_positions: prof?.secondary_positions ?? [],
       preferred_foot: prof?.preferred_foot ?? null,
       shirt_number: prof?.shirt_number ?? null,

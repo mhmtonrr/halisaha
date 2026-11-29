@@ -2,6 +2,7 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { getGroupSummaries, isGuestLike, isSquadMember } from "@/lib/data";
+import { isCalibrating } from "@/lib/rating";
 import { Header } from "@/components/ui";
 import { SquadGrid } from "./SquadGrid";
 import { RosterTabs } from "@/components/RosterTabs";
@@ -47,7 +48,7 @@ export default async function SquadPage({
           position: p.position,
           secondary: p.secondary_positions,
           shirt: p.shirt_number,
-          provisional: p.matches_played > 0 && p.confidence < 0.6,
+          provisional: isCalibrating(p.matches_played),
           hasMatches: p.matches_played > 0,
           guest: isGuestLike(p),
           loan: p.is_loan,

@@ -58,7 +58,6 @@ export interface Person {
   groups: PersonGroup[];
   overall: number;
   matchesPlayed: number;
-  confidence: number;
   skills: Record<string, number | null>;
 }
 
@@ -117,7 +116,6 @@ export async function loadPerson(admin: SupabaseClient, userId: string): Promise
     }),
     overall: rating?.overall ?? DEFAULT_OVERALL,
     matchesPlayed: rating?.matches_played ?? 0,
-    confidence: rating?.confidence ?? 0,
     skills: card?.skills ?? {},
   };
 }

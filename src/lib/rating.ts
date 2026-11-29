@@ -1,18 +1,15 @@
 /**
- * Halısaha puanlama motoru.
+ * Halısaha puanlama motoru (docs/puanlama-tasarimi.md).
  *
- * Akış:
- * 1. Normalizasyon: Her oy, oyu verenin o maçtaki ortalamasına ve dağılımına
- *    göre "göreli puana" (z) çevrilir. Herkese 9 veren de, herkese 5 veren de
- *    aynı etkiye sahip olur; herkese aynı puanı veren trolün etkisi sıfırdır.
- * 2. İkili tespiti: Geçmiş maçlarda birbirine diğerlerinden sürekli belirgin
- *    yüksek puan veren ikililerin karşılıklı oylarının ağırlığı düşürülür.
- * 3. Maç performansı: Alınan göreli puanların uç değerleri (en yüksek ve en
- *    düşük) atılarak ağırlıklı ortalaması alınır, üstüne küçük bir galibiyet
- *    bonusu eklenir.
- * 4. Genel rating: Yakın maçların daha ağır bastığı, az oy alan maçların etkisi
- *    düşük tutulan ve yeni oyuncuları grup ortalamasına yakın başlatan
- *    ağırlıklı ortalama. Sonuç FIFA tarzı 40-99 ölçeğine çevrilir.
+ * Maç puanı o gecenin sonucu, kart uzun vadeli itibardır:
+ * 1. Her oy, oy verenin kendi ölçeğine göre göreli puana (z) çevrilir ve ±1 ile sınırlanır.
+ * 2. Oy verenin belirli bir oyuncuya geçmişte süren eğilimi (kayırma/gıcıklık) oydan düşülür.
+ * 3. Takımlar arası maçta oy verenin "A takımı − B takımı" farkı sınırlanır.
+ * 4. Rakip payı ve uç oy atma sonrası ortalama + galibiyet etkisi = performans → maç puanı (1-10).
+ * 5. Kart, "maç seviyesi + maç puanı" hedefine adım adım yaklaşır.
+ *
+ * Kapanan maç donar: saklanan kart durumunun üstüne bir kez işlenir (`applyMatch`).
+ * Tüm geçmiş yalnızca formül değişince veya maç iptal edilince baştan oynatılır (`replay`).
  */
 
 export type Team = "A" | "B";
@@ -38,23 +35,18 @@ export interface MvpVote {
 
 export interface MatchInput {
   id: string;
-  /** Maçların kronolojik sıralaması için ISO tarih */
+  /** ISO tarih (oynanma); günlük sınır Türkiye gününe göre buna uygulanır */
   playedAt: string;
+  /** ISO kapanış anı; haftalık sınır buna uygulanır. Boşsa oynanma anı (geçici sonuç, simülasyon) */
+  closedAt?: string;
   players: MatchPlayer[];
   scoreA: number;
   scoreB: number;
   votes: Vote[];
   mvpVotes?: MvpVote[];
-  /**
-   * Takımlar arası maçta iki takımın birleşik oylama havuzu: bir oyuncunun maç puanının bu oranı
-   * rakip takımın oylarından, kalanı kendi takımının oylarından gelir (ör. 0.6 → %60 rakip / %40 kendi).
-   * Tanımsızsa tüm oylar eşit sayılır (kendi aramızda maçlar). Bir taraftan hiç oy yoksa diğeri tam sayılır.
-   */
-  rivalShare?: number;
-  /**
-   * Maçın rating'e etki çarpanı (0-1, varsayılan 1): resmî takım maçı tam, arkadaş/antrenman maçı
-   * `CONFIG.CASUAL_IMPORTANCE`. Maçın ağırlığını çarpar; az oylu maçın sayılmaması kuralı değişmez.
-   */
+  /** İki takım da uygulamada (bağlı maç, tek oylama havuzu): rakip payı ve takım farkı sınırı uygulanır */
+  linked?: boolean;
+  /** Maçın karta etki çarpanı (0-1, varsayılan 1): takım maçı tam, grup ve iç maç `CASUAL_IMPORTANCE` */
   importance?: number;
 }
 
@@ -62,10 +54,11 @@ export interface PlayerMatchResult {
   playerId: string;
   /** Göreli performans (0 = maç ortalaması) */
   performance: number;
-  /** Kullanıcıya gösterilen maç puanı, 1-10 */
+  /** Kullanıcıya gösterilen maç puanı, 1-10, tek ondalık */
   matchScore: number;
+  /** Sayılan oy sayısı (geçersiz sayılan oy verenler dahil değil) */
   votesReceived: number;
-  /** Bu maçın rating'e etki ağırlığı, 0-1 */
+  /** Alınan oylara göre maçın etki ağırlığı, 0-1 */
   weight: number;
   outcome: "win" | "draw" | "loss";
 }
@@ -76,53 +69,108 @@ export interface MatchResult {
   mvpId: string | null;
 }
 
-export interface PlayerRating {
-  playerId: string;
-  /** FIFA tarzı genel puan, 40-99 */
-  overall: number;
-  /** Ham göreli rating */
-  raw: number;
-  matchesPlayed: number;
-  /** Rating'e ne kadar güvenebileceğimiz, 0-1 */
-  confidence: number;
+export interface CardState {
+  /** Ham kart (ondalıklı, 40-99). Ekranda `displayOverall` ile gösterilir */
+  card: number;
+  /** Karta sayılan maç sayısı */
+  matches: number;
+  /** Karta sayılan maçların oynanma günleri (`matchDay`); günlük sınır */
+  playedDays: number[];
+  /** Karta sayılan maçların kapanış günleri; haftalık sınır */
+  closedDays: number[];
 }
+
+/** Maçın karta işlememe nedeni */
+export type SkipReason = "roster" | "votes" | "day" | "week";
+
+export interface AppliedPlayer extends PlayerMatchResult {
+  /** null: maç karta işledi. Doluysa `weight` 0'dır ve kart değişmez */
+  skipped: SkipReason | null;
+  /** Ham kart, maçtan önce ve sonra */
+  before: number;
+  after: number;
+}
+
+export interface AppliedMatch {
+  matchId: string;
+  players: AppliedPlayer[];
+  mvpId: string | null;
+  /** Maçtaki oyuncuların yeni kart durumu */
+  cards: Map<string, CardState>;
+}
+
+/** "oyVeren>hedef" → daha önce kapanmış maçlarda diğer oy verenlerden farkı (maç başına bir değer) */
+export type PairHistory = Map<string, number[]>;
 
 export const CONFIG = {
   /** Oy verenin dağılımı için alt sınır; çok dar aralıkta oy verenlerin farkları abartılmasın */
   MIN_VOTER_STD: 1.0,
   /** Bir oy verenin oylarının sayılması için en az kaç kişiyi puanlamış olması gerekir */
   MIN_VOTES_PER_VOTER: 3,
+  /** Tek oyun göreli puan tavanı */
+  Z_LIMIT: 1.0,
+  /** Eğilim: aynı oy veren → hedef ikilisinde en az kaç geçmiş maç */
+  BIAS_MIN_MATCHES: 3,
+  /** Eğilim: bu ortalamanın altındaki fark normal kabul edilir */
+  BIAS_THRESHOLD: 0.6,
+  /** Eğilim: düzeltme n/(n+bu) ile çarpılır (az örnekte yumuşak) */
+  BIAS_SHRINK: 1,
+  /** Takım farkı: ılımlı takımın ortanca farkı için tavan */
+  SIDE_CAP: 1.0,
+  /** Takım farkı: kimse ılımlı farktan bundan fazla uzaklaşamaz */
+  SIDE_LIMIT: 0.25,
+  /** Takım farkı: bir takımdan bundan az kişi oy verdiyse herkesin farkı ±SIDE_LIMIT */
+  SIDE_MIN_VOTERS: 2,
+  /** Rakip payı: o oyuncuya oy veren her rakip için */
+  RIVAL_SHARE_PER_VOTER: 0.15,
+  /** Rakip payının üst sınırı */
+  RIVAL_SHARE_MAX: 0.6,
   /** Bu sayı ve üstünde oy alan oyuncunun en yüksek ve en düşük oyu atılır */
   TRIM_THRESHOLD: 5,
-  /** Oyuncuya oy verebilecek kişilerin (misafirler hariç) en az bu oranı oy verdiyse katılım tam sayılır */
+  /** Galibiyet/mağlubiyet etkisi (göreli puan cinsinden) */
+  RESULT_BONUS: 0.15,
+  /** Maç puanı = SCORE_BASE + SCORE_SPREAD × performans, 1-10 */
+  SCORE_BASE: 5,
+  SCORE_SPREAD: 4,
+  /** Oy verebilecek kişilerin en az bu oranı oy verdiyse katılım tam sayılır */
   FULL_WEIGHT_PARTICIPATION: 0.5,
   /** Bu kadar ve üstü oy alan oyuncunun maçı tam güvenle sayılır; altında orantılı azalır */
   FULL_TRUST_VOTES: 4,
-  /** Bundan az oy alan oyuncunun maçı rating'e hiç sayılmaz */
+  /** Bundan az oy alan oyuncunun maçı karta hiç sayılmaz */
   MIN_VOTES_RECEIVED: 2,
-  /** Galibiyet/mağlubiyet etkisi (göreli puan cinsinden) */
-  RESULT_BONUS: 0.15,
-  /** Her eski maçın ağırlığı bir öncekinin bu katı */
-  RECENCY_DECAY: 0.85,
-  /** Yeni oyuncuyu ortalamaya çeken "sanal maç" sayısı */
-  PRIOR_WEIGHT: 2,
-  /** İkili tespiti: aynı yönde en az kaç maç */
-  COLLUSION_MIN_MATCHES: 3,
-  /** İkili tespiti: diğerlerine göre ortalama ne kadar fazla puan */
-  COLLUSION_EXCESS: 1.0,
-  /** Şüpheli ikililerin karşılıklı oy ağırlığı */
-  COLLUSION_WEIGHT: 0.3,
-  /** Grup (topluluk) ve antrenman/iç maçlarının rating'e etkisi; takımın rakip maçı 1'dir */
+  /** Grup (topluluk) ve antrenman/iç maçlarının etkisi; takım maçı 1'dir */
   CASUAL_IMPORTANCE: 0.5,
-  /** Takımlar arası maçta rakip takımın oylarının payı; kalanı kendi takımının (şişirmeyi azaltır) */
-  RIVAL_SHARE: 0.6,
-  /** FIFA ölçeği: ortalama oyuncu */
+  /** Herkesin başlangıç kartı; kart sınırları */
   OVR_BASE: 65,
-  /** FIFA ölçeği: 1 birim göreli puan kaç OVR eder */
-  OVR_SCALE: 12,
+  OVR_MIN: 40,
+  OVR_MAX: 99,
+  /** Hedef kart = maç seviyesi + OVR_PER_SCORE × (maç puanı − SCORE_BASE) */
+  OVR_PER_SCORE: 6,
+  /** Tam ağırlıklı maçta hedefe yaklaşma oranı; ilk maçlarda daha hızlı */
+  STEP: 0.2,
+  FIRST_STEPS: [1 / 3, 1 / 3, 1 / 4] as readonly number[],
+  /** Sayılan EARLY_CAP_UNTIL. maçtan önce kart en fazla EARLY_CAP */
+  EARLY_CAP: 79,
+  EARLY_CAP_UNTIL: 8,
+  /** İki taraflı maçta kadroda en az bu kadar kişi yoksa maç karta işlemez */
+  MIN_ROSTER: 8,
+  /**
+   * WEEK_DAYS günde en fazla bu kadar maç karta işler (günde zaten yalnızca biri).
+   * GEÇİCİ: sahte maça karşı; maç doğrulaması gelince (kitleye açılış) kaldırılacak.
+   */
+  MAX_PER_WEEK: 2,
+  WEEK_DAYS: 7,
+  /** Gösterimde OVR_BASE altındaki mesafe bununla çarpılır */
+  LOW_DISPLAY_FACTOR: 0.6,
+  /** Elle kapatma için oyu sayılan en az oy veren */
+  MIN_CLOSE_VOTERS: 3,
+  /** Geçici maç puanları için oyu sayılan en az oy veren */
+  MIN_PROVISIONAL_VOTERS: 3,
+  /** Bundan az maçı sayılmış kart henüz oturmamıştır (kalibrasyonda) */
+  CALIBRATION_MATCHES: 5,
 } as const;
 
-interface NormalizedVote {
+export interface NormalizedVote {
   voterId: string;
   targetId: string;
   z: number;
@@ -135,21 +183,40 @@ const std = (xs: number[]) => {
   return Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
 };
 
-const clamp = (x: number, lo: number, hi: number) =>
-  Math.min(hi, Math.max(lo, x));
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
 
-/** Geçersiz oyları (kendine oy, maçta olmayan oyuncu, aralık dışı puan, tekrar) ayıklar. */
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const item of items) {
+    const list = out.get(key(item));
+    if (list) list.push(item);
+    else out.set(key(item), [item]);
+  }
+  return out;
+}
+
+const pairKey = (voterId: string, targetId: string) => `${voterId}>${targetId}`;
+
+/** Geçersiz oyları (kendine oy, maçta olmayan oyuncu, misafirin oyu, aralık dışı puan, tekrar) ayıklar. */
 export function validVotes(match: MatchInput): Vote[] {
-  const inMatch = new Set(match.players.map((p) => p.playerId));
+  const players = new Map(match.players.map((p) => [p.playerId, p]));
   const seen = new Set<string>();
   return match.votes.filter((v) => {
-    const key = `${v.voterId}>${v.targetId}`;
+    const key = pairKey(v.voterId, v.targetId);
     if (seen.has(key)) return false;
     seen.add(key);
+    const voter = players.get(v.voterId);
     return (
       v.voterId !== v.targetId &&
-      inMatch.has(v.voterId) &&
-      inMatch.has(v.targetId) &&
+      !!voter &&
+      voter.canVote !== false &&
+      players.has(v.targetId) &&
       Number.isInteger(v.score) &&
       v.score >= 1 &&
       v.score <= 10
@@ -157,89 +224,85 @@ export function validVotes(match: MatchInput): Vote[] {
   });
 }
 
-/** 1. adım: her oyu, oyu verenin kendi ölçeğine göre göreli puana çevirir. */
+/**
+ * 1. adım: her oyu, oy verenin kendi ölçeğine göre göreli puana çevirir.
+ * 3'ten az kişi puanlayanın ve herkese aynı puanı verenin oyları hiç sayılmaz.
+ */
 export function normalizeVotes(match: MatchInput): NormalizedVote[] {
-  const byVoter = new Map<string, Vote[]>();
-  for (const v of validVotes(match)) {
-    const list = byVoter.get(v.voterId) ?? [];
-    list.push(v);
-    byVoter.set(v.voterId, list);
-  }
-
   const result: NormalizedVote[] = [];
-  for (const [voterId, votes] of byVoter) {
+  for (const [voterId, votes] of groupBy(validVotes(match), (v) => v.voterId)) {
     if (votes.length < CONFIG.MIN_VOTES_PER_VOTER) continue;
     const scores = votes.map((v) => v.score);
+    const s = std(scores);
+    if (s === 0) continue;
     const m = mean(scores);
-    const s = Math.max(std(scores), CONFIG.MIN_VOTER_STD);
     for (const v of votes) {
-      result.push({ voterId, targetId: v.targetId, z: (v.score - m) / s });
+      const z = (v.score - m) / Math.max(s, CONFIG.MIN_VOTER_STD);
+      result.push({ voterId, targetId: v.targetId, z: clamp(z, -CONFIG.Z_LIMIT, CONFIG.Z_LIMIT) });
     }
   }
   return result;
 }
 
-const pairKey = (a: string, b: string) => `${a}>${b}`;
+/**
+ * Kapanan maçı eğilim geçmişine ekler: her oyun, aynı hedefe diğerlerinin verdiğinin ORTANCASINDAN farkı
+ * (başka bir kötü niyetli oy ölçüyü kaydırmasın). Yalnızca en az 3 oy alan hedefler sayılır.
+ */
+export function recordPairs(history: PairHistory, match: MatchInput): void {
+  for (const received of groupBy(normalizeVotes(match), (v) => v.targetId).values()) {
+    if (received.length < 3) continue;
+    const sorted = received.map((v) => v.z).sort((a, b) => a - b);
+    for (const v of received) {
+      const others = [...sorted];
+      others.splice(others.indexOf(v.z), 1);
+      const key = pairKey(v.voterId, v.targetId);
+      const list = history.get(key);
+      if (list) list.push(v.z - median(others));
+      else history.set(key, [v.z - median(others)]);
+    }
+  }
+}
+
+/** 2. adım: süregelen eğilimi (kayırma veya gıcıklık) oydan düşer. */
+export function correctBias(votes: NormalizedVote[], history: PairHistory): NormalizedVote[] {
+  return votes.map((v) => {
+    const diffs = history.get(pairKey(v.voterId, v.targetId));
+    if (!diffs || diffs.length < CONFIG.BIAS_MIN_MATCHES) return v;
+    const bias = mean(diffs);
+    if (Math.abs(bias) < CONFIG.BIAS_THRESHOLD) return v;
+    return { ...v, z: v.z - (bias * diffs.length) / (diffs.length + CONFIG.BIAS_SHRINK) };
+  });
+}
 
 /**
- * 2. adım: Birbirine sürekli, diğerlerinin verdiğinden belirgin yüksek puan
- * veren ikilileri bulur. Dönen kümede her iki yön de bulunur ("a>b" ve "b>a").
+ * 3. adım: oy verenin farkı (A takımına ortalama − B takımına ortalama), daha ılımlı takımın ortanca farkından
+ * en fazla SIDE_LIMIT uzaklaşabilir. Bir takımdan yeterli oy veren yoksa herkesin farkı ±SIDE_LIMIT.
+ * Kırpılan miktar iki takımın oylarına yarı yarıya dağıtılır (takım içi sıra değişmez).
  */
-export function detectCollusion(matches: MatchInput[]): Set<string> {
-  // excess[a>b] = a'nın b'ye verdiği göreli puan - b'nin o maçta diğerlerinden aldığı ortalama
-  const excess = new Map<string, number[]>();
+export function limitTeamGap(votes: NormalizedVote[], teamOf: Map<string, Team>): NormalizedVote[] {
+  const gaps = new Map<string, number>();
+  for (const [voterId, list] of groupBy(votes, (v) => v.voterId)) {
+    const a = list.filter((v) => teamOf.get(v.targetId) === "A").map((v) => v.z);
+    const b = list.filter((v) => teamOf.get(v.targetId) === "B").map((v) => v.z);
+    if (a.length && b.length) gaps.set(voterId, mean(a) - mean(b));
+  }
+  const [a, b] = (["A", "B"] as const).map((team) =>
+    [...gaps].filter(([voterId]) => teamOf.get(voterId) === team).map(([, gap]) => gap),
+  );
 
-  for (const match of matches) {
-    const votes = normalizeVotes(match);
-    const byTarget = new Map<string, NormalizedVote[]>();
-    for (const v of votes) {
-      const list = byTarget.get(v.targetId) ?? [];
-      list.push(v);
-      byTarget.set(v.targetId, list);
-    }
-    for (const [, received] of byTarget) {
-      if (received.length < 3) continue;
-      for (const v of received) {
-        const others = received.filter((o) => o.voterId !== v.voterId);
-        const diff = v.z - mean(others.map((o) => o.z));
-        const key = pairKey(v.voterId, v.targetId);
-        const list = excess.get(key) ?? [];
-        list.push(diff);
-        excess.set(key, list);
-      }
-    }
+  let center = 0;
+  if (a.length >= CONFIG.SIDE_MIN_VOTERS && b.length >= CONFIG.SIDE_MIN_VOTERS) {
+    const [ma, mb] = [median(a), median(b)];
+    center = clamp(Math.abs(ma) <= Math.abs(mb) ? ma : mb, -CONFIG.SIDE_CAP, CONFIG.SIDE_CAP);
   }
 
-  const suspicious = new Set<string>();
-  for (const [key, diffs] of excess) {
-    const [a, b] = key.split(">");
-    const reverse = excess.get(pairKey(b, a));
-    if (!reverse) continue;
-    const ok = (d: number[]) =>
-      d.length >= CONFIG.COLLUSION_MIN_MATCHES &&
-      mean(d) >= CONFIG.COLLUSION_EXCESS;
-    if (ok(diffs) && ok(reverse)) {
-      suspicious.add(key);
-      suspicious.add(pairKey(b, a));
-    }
-  }
-  return suspicious;
-}
-
-function outcomeFor(team: Team, scoreA: number, scoreB: number) {
-  if (scoreA === scoreB) return "draw" as const;
-  const won = team === "A" ? scoreA > scoreB : scoreB > scoreA;
-  return won ? ("win" as const) : ("loss" as const);
-}
-
-/** Uç değerleri atarak ağırlıklı ortalama alır. */
-function trimmedWeightedMean(items: { z: number; w: number }[]): number {
-  const sorted = [...items].sort((a, b) => a.z - b.z);
-  const kept =
-    sorted.length >= CONFIG.TRIM_THRESHOLD ? sorted.slice(1, -1) : sorted;
-  const totalW = kept.reduce((a, b) => a + b.w, 0);
-  if (totalW === 0) return 0;
-  return kept.reduce((a, b) => a + b.z * b.w, 0) / totalW;
+  return votes.map((v) => {
+    const gap = gaps.get(v.voterId);
+    if (gap === undefined) return v;
+    const shift = clamp(gap, center - CONFIG.SIDE_LIMIT, center + CONFIG.SIDE_LIMIT) - gap;
+    const z = v.z + (teamOf.get(v.targetId) === "A" ? shift / 2 : -shift / 2);
+    return { ...v, z: clamp(z, -CONFIG.Z_LIMIT, CONFIG.Z_LIMIT) };
+  });
 }
 
 /**
@@ -261,11 +324,28 @@ export function shareWeights(
   }));
 }
 
+/** Uç değerleri atarak ağırlıklı ortalama alır. */
+function trimmedWeightedMean(items: { z: number; w: number }[]): number {
+  const sorted = [...items].sort((a, b) => a.z - b.z);
+  const kept = sorted.length >= CONFIG.TRIM_THRESHOLD ? sorted.slice(1, -1) : sorted;
+  const totalW = kept.reduce((a, b) => a + b.w, 0);
+  if (totalW === 0) return 0;
+  return kept.reduce((a, b) => a + b.z * b.w, 0) / totalW;
+}
+
+function outcomeFor(team: Team, scoreA: number, scoreB: number) {
+  if (scoreA === scoreB) return "draw" as const;
+  const won = team === "A" ? scoreA > scoreB : scoreB > scoreA;
+  return won ? ("win" as const) : ("loss" as const);
+}
+
+/** Performanstan maç puanı (1-10, yuvarlanmamış). */
+export function scoreOf(performance: number): number {
+  return clamp(CONFIG.SCORE_BASE + CONFIG.SCORE_SPREAD * performance, 1, 10);
+}
+
 /** MVP: en çok oyu alan; eşitlikte maç performansı yüksek olan. */
-function pickMvp(
-  match: MatchInput,
-  players: PlayerMatchResult[],
-): string | null {
+function pickMvp(match: MatchInput, players: PlayerMatchResult[]): string | null {
   const inMatch = new Set(match.players.map((p) => p.playerId));
   const seenVoters = new Set<string>();
   const counts = new Map<string, number>();
@@ -279,62 +359,51 @@ function pickMvp(
   if (counts.size === 0) return null;
   const perf = new Map(players.map((p) => [p.playerId, p.performance]));
   return [...counts.entries()].sort(
-    (a, b) =>
-      b[1] - a[1] || (perf.get(b[0]) ?? 0) - (perf.get(a[0]) ?? 0),
+    (a, b) => b[1] - a[1] || (perf.get(b[0]) ?? 0) - (perf.get(a[0]) ?? 0),
   )[0][0];
 }
 
-/** 3. adım: tek bir maçın oyuncu bazında sonuçları. */
-export function computeMatch(
-  match: MatchInput,
-  suspiciousPairs: Set<string> = new Set(),
-): MatchResult {
-  const votes = normalizeVotes(match);
-  const voters = match.players.filter((p) => p.canVote !== false).map((p) => p.playerId);
+/**
+ * Tek maçın oyuncu bazında sonuçları (geçici sonuç da budur; kartlara dokunmaz).
+ * `history`: yalnızca DAHA ÖNCE kapanmış maçlardan öğrenilen eğilimler.
+ */
+export function computeMatch(match: MatchInput, history: PairHistory = new Map()): MatchResult {
   const teamOf = new Map(match.players.map((p) => [p.playerId, p.team]));
+  let votes = correctBias(normalizeVotes(match), history);
+  if (match.linked) votes = limitTeamGap(votes, teamOf);
+  const byTarget = groupBy(votes, (v) => v.targetId);
+  const voters = match.players.filter((p) => p.canVote !== false).map((p) => p.playerId);
 
   const players: PlayerMatchResult[] = match.players.map((p) => {
+    const items = (byTarget.get(p.playerId) ?? []).map((v) => ({
+      z: v.z,
+      w: 1,
+      rival: teamOf.get(v.voterId) !== p.team,
+    }));
+    const rivals = items.filter((i) => i.rival).length;
     const received = shareWeights(
-      votes
-        .filter((v) => v.targetId === p.playerId)
-        .map((v) => ({
-          z: v.z,
-          w: suspiciousPairs.has(pairKey(v.voterId, v.targetId))
-            ? CONFIG.COLLUSION_WEIGHT
-            : 1,
-          rival: teamOf.get(v.voterId) !== p.team,
-        })),
-      match.rivalShare,
+      items,
+      match.linked ? Math.min(CONFIG.RIVAL_SHARE_MAX, CONFIG.RIVAL_SHARE_PER_VOTER * rivals) : undefined,
     );
 
     const outcome = outcomeFor(p.team, match.scoreA, match.scoreB);
-    const bonus =
-      outcome === "win"
-        ? CONFIG.RESULT_BONUS
-        : outcome === "loss"
-          ? -CONFIG.RESULT_BONUS
-          : 0;
-
-    const performance =
-      received.length > 0 ? trimmedWeightedMean(received) + bonus : bonus;
+    const bonus = outcome === "win" ? CONFIG.RESULT_BONUS : outcome === "loss" ? -CONFIG.RESULT_BONUS : 0;
+    const performance = trimmedWeightedMean(received) + bonus;
 
     // Bu oyuncuya oy verebilecek kişi sayısı: oy hakkı olanlar, kendisi hariç.
-    // Sabit bir eşik kullanmıyoruz; yoksa misafirli küçük maçlarda hesabı olanlar
-    // hiçbir zaman yeterli oya ulaşamaz.
-    const possibleVoters = voters.filter((id) => id !== p.playerId).length;
-    const participation =
-      possibleVoters > 0 ? received.length / possibleVoters : 0;
+    // Sabit bir eşik yok; yoksa misafirli küçük maçlarda hesabı olanlar hiç yeterli oya ulaşamaz.
+    const possible = voters.filter((id) => id !== p.playerId).length;
     const weight =
       received.length < CONFIG.MIN_VOTES_RECEIVED
         ? 0
-        : Math.min(1, participation / CONFIG.FULL_WEIGHT_PARTICIPATION) *
+        : Math.min(1, received.length / possible / CONFIG.FULL_WEIGHT_PARTICIPATION) *
           Math.min(1, received.length / CONFIG.FULL_TRUST_VOTES) *
           (match.importance ?? 1);
 
     return {
       playerId: p.playerId,
       performance,
-      matchScore: Math.round(clamp(6.5 + 1.5 * performance, 1, 10) * 10) / 10,
+      matchScore: Math.round(scoreOf(performance) * 10) / 10,
       votesReceived: received.length,
       weight,
       outcome,
@@ -344,55 +413,100 @@ export function computeMatch(
   return { matchId: match.id, players, mvpId: pickMvp(match, players) };
 }
 
-export function toOverall(raw: number): number {
-  return Math.round(clamp(CONFIG.OVR_BASE + CONFIG.OVR_SCALE * raw, 40, 99));
+/** Türkiye saatine (+03:00, yaz saati yok) göre gün numarası */
+export function matchDay(playedAt: string): number {
+  return Math.floor((Date.parse(playedAt) + 3 * 3_600_000) / 86_400_000);
 }
 
-/** 4. adım: bir grubun tüm maçlarından oyuncu ratingleri. */
-export function computeRatings(matches: MatchInput[]): {
-  ratings: Map<string, PlayerRating>;
-  matchResults: MatchResult[];
-} {
-  const ordered = [...matches].sort((a, b) =>
-    a.playedAt.localeCompare(b.playedAt),
-  );
-  const suspicious = detectCollusion(ordered);
-  const matchResults = ordered.map((m) => computeMatch(m, suspicious));
+/**
+ * Günlük sınır oynanma gününe, haftalık sınır kapanış gününe bakar: maç tarihi elle yazıldığından geriye tarih
+ * atarak haftalık sınır aşılamaz. Maçlar kapanış sırasıyla işlendiği için pencere geriye doğrudur.
+ */
+function limitFor(state: CardState, playedDay: number, closedDay: number): SkipReason | null {
+  if (state.playedDays.includes(playedDay)) return "day";
+  const recent = state.closedDays.filter((d) => d > closedDay - CONFIG.WEEK_DAYS).length;
+  return recent >= CONFIG.MAX_PER_WEEK ? "week" : null;
+}
 
-  const history = new Map<string, PlayerMatchResult[]>();
-  for (const mr of matchResults) {
-    for (const p of mr.players) {
-      const list = history.get(p.playerId) ?? [];
-      list.push(p);
-      history.set(p.playerId, list);
+export const newCard = (): CardState => ({ card: CONFIG.OVR_BASE, matches: 0, playedDays: [], closedDays: [] });
+
+/**
+ * Kapanan maçı kartların üstüne işler. `states`: oyuncuların maç ÖNCESİ durumu (kaydı olmayan yeni kart sayılır).
+ * Girdileri değiştirmez; çağıran `cards`'ı saklar ve maçı `recordPairs` ile eğilim geçmişine ekler.
+ */
+export function applyMatch(
+  match: MatchInput,
+  states: ReadonlyMap<string, CardState>,
+  history: PairHistory = new Map(),
+): AppliedMatch {
+  const result = computeMatch(match, history);
+  const stateOf = (id: string) => states.get(id) ?? newCard();
+  // Maç seviyesi: oynayan herkesin (iki takım, misafirler dahil) maç öncesi kart ortalaması
+  const level = mean(match.players.map((p) => stateOf(p.playerId).card));
+  // Rakibi uygulamada olmayan maçta tek takım vardır; asgari kadro ondan istenmez
+  const twoSided = new Set(match.players.map((p) => p.team)).size === 2;
+  const shortRoster = twoSided && match.players.length < CONFIG.MIN_ROSTER;
+  const playedDay = matchDay(match.playedAt);
+  const closedDay = matchDay(match.closedAt ?? match.playedAt);
+
+  const cards = new Map<string, CardState>();
+  const players: AppliedPlayer[] = result.players.map((r) => {
+    const state = stateOf(r.playerId);
+    const skipped: SkipReason | null = shortRoster
+      ? "roster"
+      : r.weight === 0
+        ? "votes"
+        : limitFor(state, playedDay, closedDay);
+    if (skipped) {
+      cards.set(r.playerId, state);
+      return { ...r, weight: 0, skipped, before: state.card, after: state.card };
     }
-  }
-
-  const ratings = new Map<string, PlayerRating>();
-  for (const [playerId, results] of history) {
-    let sumW = 0;
-    let sumWP = 0;
-    // En yeni maçtan geriye doğru
-    results
-      .slice()
-      .reverse()
-      .forEach((r, i) => {
-        const w = r.weight * CONFIG.RECENCY_DECAY ** i;
-        sumW += w;
-        sumWP += w * r.performance;
-      });
-    const raw = sumWP / (CONFIG.PRIOR_WEIGHT + sumW);
-    ratings.set(playerId, {
-      playerId,
-      raw,
-      overall: toOverall(raw),
-      matchesPlayed: results.length,
-      confidence: sumW / (CONFIG.PRIOR_WEIGHT + sumW),
+    const target = clamp(
+      level + CONFIG.OVR_PER_SCORE * (scoreOf(r.performance) - CONFIG.SCORE_BASE),
+      CONFIG.OVR_MIN,
+      CONFIG.OVR_MAX,
+    );
+    const step = (CONFIG.FIRST_STEPS[state.matches] ?? CONFIG.STEP) * r.weight;
+    const matches = state.matches + 1;
+    let card = state.card + step * (target - state.card);
+    if (matches < CONFIG.EARLY_CAP_UNTIL) card = Math.min(card, CONFIG.EARLY_CAP);
+    cards.set(r.playerId, {
+      card,
+      matches,
+      playedDays: [...state.playedDays, playedDay],
+      closedDays: [...state.closedDays, closedDay],
     });
-  }
+    return { ...r, skipped, before: state.card, after: card };
+  });
 
-  return { ratings, matchResults };
+  return { matchId: match.id, players, mvpId: result.mvpId, cards };
 }
 
-/** Hiç maçı olmayan oyuncu için başlangıç rating'i (grup ortalaması). */
+/** Tüm kapanmış maçları KAPANIŞ SIRASIYLA (verilen sıra) baştan oynatır. */
+export function replay(matches: MatchInput[]): { cards: Map<string, CardState>; matchResults: AppliedMatch[] } {
+  const cards = new Map<string, CardState>();
+  const history: PairHistory = new Map();
+  const matchResults = matches.map((match) => {
+    const applied = applyMatch(match, cards, history);
+    for (const [id, state] of applied.cards) cards.set(id, state);
+    recordPairs(history, match);
+    return applied;
+  });
+  return { cards, matchResults };
+}
+
+/**
+ * Ham karttan ekranda görünen tam sayı. 65 altındaki mesafe küçültülür (en düşük görünen 50).
+ * Sıralama, fark okları ve kart bunu; maç seviyesi ve hesap ham değeri kullanır.
+ */
+export function displayOverall(card: number): number {
+  const shown =
+    card < CONFIG.OVR_BASE ? CONFIG.OVR_BASE - (CONFIG.OVR_BASE - card) * CONFIG.LOW_DISPLAY_FACTOR : card;
+  return Math.round(shown);
+}
+
+/** Kartı olan ama henüz oturmamış oyuncu */
+export const isCalibrating = (matches: number) => matches > 0 && matches < CONFIG.CALIBRATION_MATCHES;
+
+/** Hiç maçı olmayan oyuncunun kartı */
 export const DEFAULT_OVERALL = CONFIG.OVR_BASE;

@@ -1054,9 +1054,9 @@ async function VotingView({
 
       {opp && (
         <p className="mt-4 rounded-xl bg-pitch-800 p-3 text-center text-xs text-muted">
-          Sahadaki herkes kendi dışındaki herkesi puanlar. Bir oyuncunun maç puanının %{Math.round(CONFIG.RIVAL_SHARE * 100)}&apos;ı
-          rakip takımın, %{Math.round((1 - CONFIG.RIVAL_SHARE) * 100)}&apos;ı kendi takımının oylarından gelir; böylece kimse
-          kendi takımını şişiremez. Oylama süre dolunca veya herkes oy verince iki takımda birden kapanır.
+          İki takımın oyuncuları birbirini de puanlar. Maç puanında rakip oylarının payı oy veren rakip sayısıyla artar
+          (en fazla %{Math.round(CONFIG.RIVAL_SHARE_MAX * 100)}), kalanı kendi takımının oylarından gelir. Oylama süre dolunca
+          veya herkes oy verince iki takımda birden kapanır.
         </p>
       )}
 

@@ -1,4 +1,5 @@
-// Tüm oyuncuların genel ratingini ve maç sonuçlarını baştan hesaplar (formül değişince / geçişte).
+// Tüm kapanmış maçları kapanış sırasıyla baştan oynatıp kartları ve maç sonuçlarını yeniden yazar
+// (yalnızca formül değişince veya maç iptal edilince).
 // Kullanım:
 //   NODE_USE_ENV_PROXY=1 npx vite-node --config scripts/recompute.vite.config.mjs scripts/recompute-all.ts
 // Önce mevcut ratinglerin yedeğini /tmp'ye (veya ilk argümana) yazar, sonra farkları listeler.

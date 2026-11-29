@@ -2,7 +2,7 @@
  * Takımlar arası maçta rakip oyları: rakip oy vermezse / az kişi verirse / bir takım taraflıysa ne olur,
  * rakibin oyunun payı ne olmalı?  npx vite-node scripts/sim/rakip-sim.ts
  */
-import type { MatchInput, Vote } from "../../src/lib/rating";
+import type { MatchInput, Vote } from "./rating-v1";
 import { FINAL, combined, computeV2, type Opts } from "./engine-v2";
 
 const SEEDS = 100;

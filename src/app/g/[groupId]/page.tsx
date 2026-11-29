@@ -3,6 +3,7 @@ import { matchWhen, opponentLabel } from "@/lib/match-rules";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { finalizeExpired } from "@/lib/finalize";
+import { isCalibrating } from "@/lib/rating";
 import { byRanking, formatDate, getGroupSummaries, isGuestLike, isSquadMember, POSITION_LABEL } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
 import { ROLE_LABEL, canCreateMatch, teamRating, type GroupKind, type Role } from "@/lib/teams-data";
@@ -390,7 +391,7 @@ export default async function GroupPage({
                       )}
                     </div>
                   </div>
-                  {p.matches_played > 0 && p.confidence < 0.6 && <Badge>geçici</Badge>}
+                  {isCalibrating(p.matches_played) && <Badge>geçici</Badge>}
                 </Link>
               </li>
             );

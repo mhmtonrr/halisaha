@@ -2,7 +2,7 @@
  * Önerilen yeni puanlama motoru (DENEME): yalnızca simülasyonda kullanılır, canlı uygulama bunu çağırmaz.
  * Her katman `Opts` ile açılıp kapatılabilir; böylece hangisinin ne kazandırdığı ölçülür.
  */
-import { CONFIG, shareWeights, toOverall, type MatchInput } from "../../src/lib/rating";
+import { CONFIG, shareWeights, toOverall, type MatchInput } from "./rating-v1";
 
 export interface Opts {
   /** Herkese aynı puanı verenin oyu hiç sayılmaz */
@@ -101,7 +101,7 @@ export const FINAL: Opts = {
   sideLimit: 0.25,
 };
 
-/** Tasarımın birleşik hali (docs/puanlama-tasarimi.md); seçilen yayılım 4, motorun kendisi src/lib/rating-v2.ts */
+/** Tasarımın birleşik hali (docs/puanlama-tasarimi.md); seçilen yayılım 4, motorun kendisi src/lib/rating.ts */
 export const combined = (spread: number, extra: Partial<Opts> = {}): Opts => ({
   ...FINAL,
   chrono: true,

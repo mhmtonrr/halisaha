@@ -7,7 +7,8 @@ import { validateCardName } from "@/lib/card-name";
 import { cardPhotoPath, cardPhotoUrl } from "@/lib/card-photo";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
-import { finalizeMatch, recomputePlayers } from "@/lib/finalize";
+import { countedVoters, finalizeMatch } from "@/lib/finalize";
+import { CONFIG } from "@/lib/rating";
 import { later, notify, sendTestPush } from "@/lib/notify";
 import { skillSet } from "@/lib/skills";
 import { extractInviteCode, kindMatches, parseKind } from "@/lib/invite";
@@ -524,8 +525,6 @@ export async function claimGuest(fd: FormData) {
     p_member_id: str(fd, "memberId"),
   });
   if (error) fail(back, error.message);
-  // Misafirin geçmişi artık hesap sahibine ait: genel rating'i tüm maçlarla yeniden hesapla
-  await recomputePlayers([str(fd, "guestId")]);
   revalidatePath(`/g/${groupId}/players`);
 }
 
@@ -691,9 +690,9 @@ export async function setGroupMuted(fd: FormData) {
   redirect(`/g/${groupId}`);
 }
 
-/** Tek başına kalan kaptan grubu/takımı siler (adını yazarak onaylar); kişinin genel rating'i yeniden hesaplanır */
+/** Tek başına kalan kaptan grubu/takımı siler (adını yazarak onaylar); kazanılmış kartlar değişmez */
 export async function deleteGroup(fd: FormData) {
-  const { supabase, user } = await requireUser();
+  const { supabase } = await requireUser();
   const groupId = str(fd, "groupId");
   const back = `/g/${groupId}/players?bolum=ayril`;
   const { data: group } = await supabase.from("groups").select("name").eq("id", groupId).maybeSingle();
@@ -704,12 +703,6 @@ export async function deleteGroup(fd: FormData) {
   const { error } = await supabase.rpc("delete_group", { p_group: groupId });
   if (error) fail(back, rpcMessage(error, "Grup silinemedi"));
   removeDeletedGroupLogo(groupId);
-  // Silinen grubun maçları kişinin istatistiğinden de gitti: kalan satırlardan genel rating'i yeniden hesapla
-  later(async () => {
-    const admin = createAdminClient();
-    const { data: rows } = await admin.from("group_players").select("id").eq("user_id", user.id);
-    if (rows?.length) await recomputePlayers(rows.map((r) => r.id));
-  });
   revalidatePath("/", "layout");
   redirect("/?deleted=1");
 }
@@ -739,21 +732,6 @@ async function ratingsFor(
   return new Map(
     players.map((p) => [p.id, { overall: p.overall, name: p.display_name, position: p.position }]),
   );
-}
-
-/** Oylanabilecek oyuncular: maçın kadrosu; bağlı maçta rakip kadro da */
-async function loadVoteTargets(
-  supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
-  matchId: string,
-) {
-  const { data: m } = await supabase.from("matches").select("challenge_id").eq("id", matchId).single();
-  let ids = [matchId];
-  if (m?.challenge_id) {
-    const { data: linked } = await supabase.from("matches").select("id").eq("challenge_id", m.challenge_id);
-    ids = (linked ?? []).map((x) => x.id);
-  }
-  const { data } = await supabase.from("match_players").select("player_id").in("match_id", ids);
-  return data ?? [];
 }
 
 async function loadRoster(
@@ -957,33 +935,21 @@ export async function submitVotes(fd: FormData) {
   const { data: me } = await supabase.rpc("my_player_id", { p_group_id: groupId });
   if (!me) fail(back, "Bu grupta oyuncu değilsiniz");
 
-  // Takımlar arası maçta rakip takımın oyuncuları da oylanır (oy kendi maçıma yazılır)
-  const roster = await loadVoteTargets(supabase, matchId);
-  const votes = roster
-    .filter((r) => r.player_id !== me)
-    .map((r) => ({
-      match_id: matchId,
-      voter_id: me,
-      target_id: r.player_id,
-      score: int(fd, `score_${r.player_id}`),
-    }));
-  // Herkesi puanlamak zorunlu; boş puan varsayılan sayılmaz
-  if (votes.some((v) => !(v.score >= 1 && v.score <= 10))) fail(back, "Göndermek için tüm oyuncuları puanlamalısın");
-  const { error } = await supabase
-    .from("votes")
-    .upsert(votes, { onConflict: "match_id,voter_id,target_id" });
-  if (error) fail(back, "Oylar kaydedilemedi. Oylama kapanmış olabilir.");
-
-  const mvp = str(fd, "mvp");
-  if (mvp && mvp !== me) {
-    const { error: mvpError } = await supabase
-      .from("mvp_votes")
-      .upsert(
-        { match_id: matchId, voter_id: me, target_id: mvp },
-        { onConflict: "match_id,voter_id" },
-      );
-    if (mvpError) fail(back, "MVP oyu kaydedilemedi");
+  // Puanlanmayan oyuncunun alanı gelmez ("görmedim"). Hedefler, en az kişi sayısı ve tek gönderim veritabanında denetlenir
+  const scores: Record<string, number> = {};
+  for (const key of fd.keys()) {
+    if (!key.startsWith("score_")) continue;
+    const score = int(fd, key);
+    if (!(score >= 1 && score <= 10)) fail(back, "Puanlar 1 ile 10 arasında olmalı");
+    scores[key.slice("score_".length)] = score;
   }
+  const mvp = str(fd, "mvp");
+  const { error } = await supabase.rpc("submit_ballot", {
+    p_match: matchId,
+    p_scores: scores,
+    p_mvp: mvp && mvp !== me ? mvp : null,
+  });
+  if (error) fail(back, rpcMessage(error, "Oylar kaydedilemedi. Oylama kapanmış olabilir."));
 
   // Oy veren için "oy ver" / "kapanmak üzere" bildirimleri artık geçersiz: kutusundan kaldır
   await createAdminClient().from("notifications").delete().eq("user_id", user.id).in("tag", [`vote:${matchId}`, `vote-reminder:${matchId}`]);
@@ -1007,6 +973,12 @@ export async function closeVoting(fd: FormData) {
   const { data: cur } = await supabase.from("matches").select("challenge_id").eq("id", matchId).single();
   if (cur?.challenge_id) {
     fail(back, "Takımlar arası maçın oylaması süre dolunca veya herkes oy verince kapanır; rakip takım da oy veriyor");
+  }
+  if ((await countedVoters(matchId)) < CONFIG.MIN_CLOSE_VOTERS) {
+    fail(
+      back,
+      `Kapatmak için en az ${CONFIG.MIN_CLOSE_VOTERS} kişinin oyu gerekli (herkese aynı puanı verenin oyu sayılmaz)`,
+    );
   }
   await finalizeMatch(matchId);
   revalidatePath(`/g/${groupId}`, "layout");

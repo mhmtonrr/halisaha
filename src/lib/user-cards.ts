@@ -5,7 +5,6 @@ import { fetchIn } from "@/lib/fetch-in";
 export interface UserCard {
   overall: number;
   matches_played: number;
-  confidence: number;
   skills: Record<string, number | null>;
 }
 
@@ -18,8 +17,8 @@ export async function loadUserCards(client: SupabaseClient, userIds: (string | n
   const out = new Map<string, UserCard>();
   if (!ids.length) return out;
   const [ratings, skills] = await Promise.all([
-    fetchIn<{ user_id: string; overall: number; matches_played: number; confidence: number }>(ids, (part, from, to) =>
-      client.from("user_ratings").select("user_id, overall, matches_played, confidence").in("user_id", part).range(from, to),
+    fetchIn<{ user_id: string; overall: number; matches_played: number }>(ids, (part, from, to) =>
+      client.from("user_ratings").select("user_id, overall, matches_played").in("user_id", part).range(from, to),
     ),
     fetchIn<{ user_id: string; skills: Record<string, number | null> | null }>(ids, (part, from, to) =>
       client.from("user_skills").select("user_id, skills").in("user_id", part).range(from, to),
@@ -27,11 +26,11 @@ export async function loadUserCards(client: SupabaseClient, userIds: (string | n
   ]);
   const skillOf = new Map(skills.map((s) => [s.user_id, s.skills ?? {}]));
   for (const r of ratings) {
-    out.set(r.user_id, { overall: r.overall, matches_played: r.matches_played, confidence: r.confidence, skills: skillOf.get(r.user_id) ?? {} });
+    out.set(r.user_id, { overall: r.overall, matches_played: r.matches_played, skills: skillOf.get(r.user_id) ?? {} });
   }
   // Rating'i olmayıp yeteneği olan kişi (nadir) yine de yeteneğini taşısın
   for (const [uid, s] of skillOf) {
-    if (!out.has(uid)) out.set(uid, { overall: NaN, matches_played: 0, confidence: 0, skills: s });
+    if (!out.has(uid)) out.set(uid, { overall: NaN, matches_played: 0, skills: s });
   }
   return out;
 }

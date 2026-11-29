@@ -1,7 +1,7 @@
 # Yeni puanlama ve oylama tasarımı
 
-**Durum:** kararlaştırıldı (2026-11-29). 1. parçanın motoru `puanlama-v2` dalında (`src/lib/rating-v2.ts`), henüz hiçbir yer çağırmıyor. Canlıdaki davranış hâlâ `docs/mac-puanlama.md` ve `src/lib/rating.ts`'tekidir.
-Deneme motoru ve ölçümler: `scripts/sim/` (`engine-v2.ts`; `rating-sim.ts`, `takim-ornegi.ts`, `rakip-sim.ts`).
+**Durum:** kararlaştırıldı (2026-11-29). 1. ve 2. parça `puanlama-v2` dalında (motor artık `src/lib/rating.ts`); canlıda (`main`) hâlâ eski motor çalışıyor.
+Deneme motoru, eski motor ve ölçümler: `scripts/sim/` (`engine-v2.ts`, `rating-v1.ts`; `rating-sim.ts`, `takim-ornegi.ts`, `rakip-sim.ts`).
 
 ## Hedefler
 
@@ -86,7 +86,7 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
 ## Parçalar
 
 1. ~~Motor (`rating-v2.ts`), testler, birleşik son doğrulama~~ (25 test geçti)
-2. Veritabanı ve kapanış (aşağıdaki plan): 2a, 2b
+2. ~~Veritabanı ve kapanış (aşağıdaki plan): 2a, 2b~~
 3. Ekranlar (VoteForm, maç sayfası, sonuçlar, kart gösterimi, sıralamalar), bildirimler (`sw.js`)
 
 **Yayın:** `0065`, `0066` ve `main`e alma 3. parçadan sonra **birlikte**. O zamana kadar canlı veritabanına hiçbir şey uygulanmaz.
