@@ -2,7 +2,7 @@
 
 (CLAUDE.md'den taşındı; ilgili konuda çalışırken oku. Konu değişirse sadece bu dosyayı güncelle.)
 
-**Puanlama/oylama yenileniyor**: tasarım `docs/puanlama-tasarimi.md`; `puanlama-v2` dalında kodlanıyor (aşağısı o dalın davranışı, canlıda henüz eskisi).
+**Puanlama/oylama** 2026-11-29'da yenilendi: tasarım ve ölçümler `docs/puanlama-tasarimi.md`.
 
 **Maç ekranı sadeleşti (0053, 2026-11-26; aşağıdaki eski notlarda çelişen yerde bu geçerli)**: Sıra: yanıt şeridi → çekilme istekleri / başvurular → diziliş → **kadro panosu** (`RosterBoard.tsx`: Kadromuz / Yedekler / Gelmeyenler; takımdaki herkes bir bölümde (gelemem diyen, çıkarılan, davetli, yanıt vermeyen); yöneten tutamaçtan sürükler veya adına dokunup taşır → `moveRoster` → `move_roster(maç, kullanıcı, misafir satırı, 'in'|'reserve'|'out')`; misafir sadece kaptan/yetkili; takım dışı kişi ancak kadroda/yedekte yer aldıysa geri taşınır) → "Oyuncu mu eksik?" (kapalı: Adam ara + Oyuncu ekle) → skor → kesinleştir/ertele/iptal → en altta "Maça gelemeyeceğim" (**mazeret zorunlu**, en az 3 karakter). Kalktı: Rakip bölümü, saha ücreti düzenleme (ücret sihirbazda ve başlıkta durur), mevki düzenleme, "Üye ekle / kadrodan çıkar". **Rakip Maç ayarla'da zorunlu**; maç ekranında ayrı **Rakip** bölümü (`RivalSection.tsx`; toplanırken her durumda, kesin maçta yalnızca rakip yoksa): onay bekleyen teklif (takım, tarih, kaptan/yetkiliye "Teklifi geri çek" → `withdrawChallenge`), reddedilen teklif + yeni rakip seçimi, uygulama dışı rakip + "Rakibi değiştir", bağlı maçta "Onaylandı" başlıklı karşılaşma kartı; karşı teklif Teklifler sayfasından yanıtlanır. Diziliş şimdilik toplanma ekranında yok.
 

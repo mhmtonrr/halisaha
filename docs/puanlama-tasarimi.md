@@ -1,6 +1,6 @@
 # Yeni puanlama ve oylama tasarımı
 
-**Durum:** kararlaştırıldı (2026-11-29). Üç parça da `puanlama-v2` dalında (motor artık `src/lib/rating.ts`); Vitest ve `db:check` geçti, oylama e2e çalıştırılmadı; canlıda (`main`) hâlâ eski motor çalışıyor.
+**Durum:** kararlaştırıldı (2026-11-29). **Yayında** (motor `src/lib/rating.ts`; `0065` ve `0066` canlıya uygulandı). Vitest ve `db:check` geçti, oylama e2e çalıştırılmadı.
 Deneme motoru, eski motor ve ölçümler: `scripts/sim/` (`engine-v2.ts`, `rating-v1.ts`; `rating-sim.ts`, `takim-ornegi.ts`, `rakip-sim.ts`).
 
 ## Hedefler
@@ -95,7 +95,7 @@ Dikkat: soyunma odası yerine yalnızca saha (gizlilik); çekim saati sunucuda k
      (`RANKED_MIN_MATCHES`: öne çıkanlar, Keşfet rating sırası, yükselenler; takım sıralaması 3'te); yardım sayfası,
      Vitest ve oylama e2e betikleri (çalıştırılmadı)~~
 
-**Yayın:** `0065`, `0066` ve `main`e alma 3. parçadan sonra **birlikte**. O zamana kadar canlı veritabanına hiçbir şey uygulanmaz.
+**Yayın:** `0065`, `0066` ve `main`e alma 3. parçadan sonra birlikte yapıldı (2026-11-29).
 
 ## 2. parça planı (onaylandı 2026-11-29)
 
