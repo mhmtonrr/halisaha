@@ -8,7 +8,7 @@ import { Card, Header, cx } from "@/components/ui";
 import type { NotificationType } from "@/lib/notify-rules";
 import { groupNotifications, type NotificationGroup, type NotificationRow } from "@/lib/notification-groups";
 import { ConfirmButton } from "@/components/settings/Interactive";
-import { dismissNotifications } from "@/lib/actions";
+import { dismissNotifications, dismissNotificationSource } from "@/lib/actions";
 import { MarkRead } from "./MarkRead";
 import { DismissLink } from "./DismissLink";
 import { SwipeRow } from "./SwipeRow";
@@ -106,6 +106,12 @@ function GroupCard({ group, place }: { group: NotificationGroup; place: Place })
           <div className="flex min-w-0 flex-1 items-center gap-3">{title}</div>
         )}
         {group.unread > 0 && <span className="shrink-0 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-black">{group.unread} yeni</span>}
+        <form action={dismissNotificationSource.bind(null, group.key)} className="-mr-3 shrink-0">
+          <ConfirmButton message={`“${place.name}” bildirimlerinin hepsi silinsin mi?`} className="flex h-11 w-11 items-center justify-center text-muted transition hover:text-red-300">
+            <Icon name="delete" className="text-[20px]" />
+            <span className="sr-only">{place.name} bildirimlerini sil</span>
+          </ConfirmButton>
+        </form>
       </div>
       <div className="divide-y divide-line">
         {head.map((row) => (

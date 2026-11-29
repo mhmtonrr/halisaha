@@ -25,6 +25,9 @@ export function sourceOf(n: Pick<NotificationItem, "type" | "url" | "group_id">)
   return { kind: "other" };
 }
 
+/** Kartın anahtarı: aynı anahtarlı bildirimler tek kartta */
+export const sourceKey = (source: Source) => ("id" in source ? `${source.kind}:${source.id}` : source.kind);
+
 /** Kart içindeki satır: en yeni bildirim + (sohbet mesajlarında) birleşenlerin kimlikleri */
 export interface NotificationRow {
   item: NotificationItem;
@@ -48,7 +51,7 @@ export function groupNotifications(items: NotificationItem[]): NotificationGroup
   const chats = new Map<string, NotificationRow>();
   for (const item of items) {
     const source = sourceOf(item);
-    const key = "id" in source ? `${source.kind}:${source.id}` : source.kind;
+    const key = sourceKey(source);
     let group = groups.get(key);
     if (!group) groups.set(key, (group = { key, source, rows: [], unread: 0 }));
     const unread = !item.read_at;

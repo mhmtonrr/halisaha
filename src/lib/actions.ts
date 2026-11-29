@@ -13,6 +13,7 @@ import { skillSet } from "@/lib/skills";
 import { extractInviteCode, kindMatches, parseKind } from "@/lib/invite";
 import { recomputeSkillsForVoter } from "@/lib/skills-data";
 import { text, type Content, type NotificationType } from "@/lib/notify-rules";
+import { sourceKey, sourceOf } from "@/lib/notification-groups";
 import { loadMenuData } from "@/lib/menu-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { groupMemberIds, groupName, linkedMatches, matchAccountIds } from "@/lib/recipients";
@@ -1411,6 +1412,15 @@ export async function respondDmRequest(threadId: string, accept: boolean) {
 export async function markNotificationsRead(ids?: string[]) {
   const { supabase } = await requireUser();
   await supabase.rpc("mark_notifications_read", { p_ids: ids?.length ? ids : null });
+  revalidatePath("/bildirimler");
+}
+
+/** Bir kartın (takım/grup, kişi, arkadaşlık, diğer) tüm bildirimlerini kaldır; listede görünmeyen eskiler dahil */
+export async function dismissNotificationSource(key: string) {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("notifications").select("id, type, url, group_id").is("dismissed_at", null).order("created_at", { ascending: false }).limit(1000);
+  const ids = (data ?? []).filter((n) => sourceKey(sourceOf(n)) === key).map((n) => n.id as string);
+  if (ids.length) await supabase.rpc("dismiss_notifications", { p_ids: ids });
   revalidatePath("/bildirimler");
 }
 
