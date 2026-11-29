@@ -50,6 +50,14 @@ export async function removeDemo(): Promise<void> {
     must(await admin.from("notifications").delete().in("group_id", groups));
     must(await admin.from("groups").delete().in("id", groups));
   }
+  // Grupsuz bildirimler (arkadaşlık, davet, sohbet) hesap silinince kendiliğinden gitmez
+  for (const part of chunks(ids)) {
+    const list = `(${part.join(",")})`;
+    const threads = must(await admin.from("dm_threads").select("id").or(`user_a.in.${list},user_b.in.${list}`));
+    for (const t of chunks(threads.map((x) => `/sohbet/${x.id}`), 50)) must(await admin.from("notifications").delete().in("url", t));
+    const names = must(await admin.from("profiles").select("display_name").in("id", part));
+    must(await admin.from("notifications").delete().in("tag", names.map((n) => `friend-request:${n.display_name}`)));
+  }
   for (const part of chunks(ids)) {
     const list = `(${part.join(",")})`;
     must(await admin.from("match_challenges").delete().or(`created_by.in.${list},responded_by.in.${list}`));

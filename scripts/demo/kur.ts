@@ -7,11 +7,12 @@ import { recomputeAll } from "@/lib/finalize";
 import { recomputeSkills } from "@/lib/skills-data";
 import { defaultFormation } from "@/lib/formations";
 import { encodeCrest, type CrestSpec } from "@/lib/crest";
+import { seedLive } from "./canli";
 
 type Pos = "GK" | "DEF" | "MID" | "FWD";
-type Person = { id: string; name: string; pos: Pos; level: number };
-type Member = Person & { gp: string };
-type Group = { id: string; name: string; creator: string; members: Member[]; guests: Member[] };
+export type Person = { id: string; name: string; pos: Pos; level: number };
+export type Member = Person & { gp: string };
+export type Group = { id: string; name: string; creator: string; members: Member[]; guests: Member[] };
 
 const myName = process.argv.slice(2).filter((a) => !a.endsWith(".ts")).join(" ").trim();
 if (!myName) throw new Error('Kullanım: npm run demo:kur -- "Görünen Ad"');
@@ -96,7 +97,8 @@ for (const t of TEAMS) {
 }
 // Takımsız oyuncular (Keşfet, adam arama); "yabancı" hesabı dışarıdan bakış için giriş yapılabilir
 await mkUser("Kırklareli", "Lüleburgaz", "MID", viewerEmail);
-for (const pos of ["GK", "DEF", "MID", "FWD", "FWD"] as Pos[]) await mkUser("Kırklareli", pick(["Lüleburgaz", "Babaeski", "Merkez"]), pos);
+const free: Person[] = [];
+for (const pos of ["GK", "DEF", "MID", "FWD", "FWD"] as Pos[]) free.push(await mkUser("Kırklareli", pick(["Lüleburgaz", "Babaeski", "Merkez"]), pos));
 const me: Person = { id: found[0].id, name: found[0].display_name, pos: "MID", level: 76 };
 
 // ---------------------------------------------------------------------------
@@ -216,7 +218,8 @@ function ballots(sides: Played[]) {
   const all = sides.flatMap((s) => s.side.players.map((p) => ({ p, s })));
   const form = new Map(all.map(({ p }) => [p.gp, (rnd() - 0.5) * 2.4]));
   const merit = ({ p, s }: (typeof all)[number]) => 6.4 + (p.level - 72) / 7 + form.get(p.gp)! + s.won * 0.4;
-  const votes: object[] = [], mvps: object[] = [];
+  type Ballot = { match_id: string; voter_id: string; target_id: string };
+  const votes: (Ballot & { score: number })[] = [], mvps: Ballot[] = [];
   for (const voter of all) {
     if (!accounts.has(voter.p.id) || rnd() > 0.85) continue;
     let best: { gp: string; score: number } | null = null;
@@ -357,6 +360,11 @@ must(await admin.from("group_messages").delete().in("group_id", [...teams, ...co
 console.log("Kartlar ve yetenekler hesaplanıyor…");
 await recomputeAll();
 await recomputeSkills(admin, [...teams, ...community].flatMap((g) => [...g.members, ...g.guests].map((m) => m.gp)));
+
+console.log("Yaklaşan maçlar, teklifler, istekler ve sohbetler yazılıyor…");
+const tools = { insert, pick, mkMatch, lineup, rosterRows, ballots, size: TEAM_SIZE };
+export type Tools = typeof tools;
+await seedLive({ me, teams, community, free, tools });
 
 fs.writeFileSync(".env.demo", `# Sahte "yabancı" oyuncu girişi (hiçbir takımda değil)\nDEMO_EPOSTA=${viewerEmail}\nDEMO_SIFRE=${password}\n`);
 
