@@ -2,13 +2,14 @@
 import { Icon } from "@/components/Icon";
 
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyChatMessage } from "@/lib/actions";
 import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/NavHistory";
 import { TeamBadge } from "@/components/TeamBadge";
 import { cx } from "@/components/ui";
+import { useStickToBottom } from "@/components/useStickToBottom";
 
 export interface ChatMessage {
   id: number;
@@ -100,8 +101,7 @@ export function ChatRoom({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [live, setLive] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const stickToBottom = useRef(true);
+  const stickToBottom = useStickToBottom();
   const tempId = useRef(-1);
 
   const upsert = useCallback((msg: ChatMessage) => {
@@ -191,18 +191,6 @@ export function ChatRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, groupId, meId, upsert, scheduleRead, catchUp]);
 
-  // Alta yapışık kal (kullanıcı yukarı kaydırmadıysa)
-  useEffect(() => {
-    const onScroll = () => {
-      stickToBottom.current = window.innerHeight + window.scrollY >= document.body.scrollHeight - 120;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  useLayoutEffect(() => {
-    if (stickToBottom.current) bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
-
   async function loadOlder() {
     const oldest = messages.find((m) => m.id > 0);
     if (!oldest) return;
@@ -271,7 +259,7 @@ export function ChatRoom({
   const roleTag = ROLE_TAG[kind];
 
   return (
-    <main className="pb-24">
+    <main className="-mb-28 pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-10 -mx-4 mb-2 flex items-center gap-3 border-b border-line bg-pitch-950/95 px-4 py-3 backdrop-blur">
         <BackLink fallback={`/g/${groupId}`} className="-ml-2 rounded-lg p-2 text-muted hover:bg-pitch-800">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
@@ -377,7 +365,6 @@ export function ChatRoom({
           );
         })}
       </ol>
-      <div ref={bottomRef} />
 
       <form
         onSubmit={send}

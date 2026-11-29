@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icon";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { cancelGroupInvite, notifyDm, respondDmRequest, respondGroupInvite } from "@/lib/actions";
 import { answerMatchInvite } from "@/lib/match-actions";
@@ -11,6 +11,7 @@ import { withdrawMatchInvite } from "@/lib/match-manage-actions";
 import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/NavHistory";
 import { cx } from "@/components/ui";
+import { useStickToBottom } from "@/components/useStickToBottom";
 import { MatchCardView, type LiveMatch, type MatchCard } from "./MatchCardView";
 
 export interface DmMessage {
@@ -109,8 +110,7 @@ export function DmRoom({
   const [selected, setSelected] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const stickToBottom = useRef(true);
+  const stickToBottom = useStickToBottom();
   const tempId = useRef(-1);
   const inviteOf = useMemo(() => new Map(invites.map((i) => [i.id, i])), [invites]);
 
@@ -192,17 +192,6 @@ export function DmRoom({
       if (channel) supabase.removeChannel(channel);
     };
   }, [supabase, threadId, meId, upsert, scheduleRead, catchUp, router]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      stickToBottom.current = window.innerHeight + window.scrollY >= document.body.scrollHeight - 120;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  useLayoutEffect(() => {
-    if (stickToBottom.current) bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
 
   async function loadOlder() {
     const oldest = messages.find((m) => m.id > 0);
@@ -294,7 +283,7 @@ export function DmRoom({
   const incomingRequest = status === "pending" && !requestedByMe;
 
   return (
-    <main className="pb-24">
+    <main className="-mb-28 pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-10 -mx-4 mb-2 flex items-center gap-3 border-b border-line bg-pitch-950/95 px-4 py-3 backdrop-blur">
         <BackLink fallback="/sohbet" className="-ml-2 rounded-lg p-2 text-muted hover:bg-pitch-800">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
@@ -433,7 +422,6 @@ export function DmRoom({
           );
         })}
       </ol>
-      <div ref={bottomRef} />
 
       <form onSubmit={send} className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-pitch-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         {error && <p className="mx-auto max-w-lg px-4 pt-2 text-xs text-red-300">{error}</p>}
