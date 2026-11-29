@@ -71,7 +71,8 @@ export function PairsPanel({
 function Text({ title, sub }: { title: string; sub: string }) {
   return (
     <div className="min-w-0 flex-1">
-      <div className="truncate text-sm font-medium">{title}</div>
+      {/* Kesilmez, alt satıra geçer: uzun bir ad ikilideki diğer adı gizlemesin */}
+      <div className="break-words text-sm font-medium">{title}</div>
       <div className="text-xs text-on-surface-variant">{sub}</div>
     </div>
   );

@@ -165,7 +165,7 @@ const readCards = (page) => page.$$eval("main h2", (hs) => hs.map((h) => {
     value: h.nextElementSibling?.textContent ?? null,
     rows: [...card.querySelectorAll("li")].map((li) => {
       const a = li.querySelector("a");
-      const title = li.querySelector(".truncate");
+      const title = li.querySelector(".truncate, .break-words");
       return [rel(a), title.textContent.trim(), (title.nextElementSibling).textContent];
     }),
     more: [...card.querySelectorAll(":scope > p")].map((p) => p.textContent).find((t) => t.includes("kez daha")) ?? null,
@@ -283,6 +283,8 @@ try {
     const bad = [];
     if (document.documentElement.scrollWidth > window.innerWidth) bad.push("sayfa taşıyor");
     for (const t of document.querySelectorAll('[role="tab"]')) if (t.scrollWidth > t.clientWidth || t.getBoundingClientRect().height > 40) bad.push("sekme sığmıyor: " + t.textContent);
+    const h1 = document.querySelector("h1");
+    if (h1 && h1.scrollWidth > h1.clientWidth) bad.push("başlık kesiliyor");
     for (const s of document.querySelectorAll("main section span, main h2, main li div")) {
       if (s.children.length || !s.textContent) continue;
       const r = s.getBoundingClientRect();

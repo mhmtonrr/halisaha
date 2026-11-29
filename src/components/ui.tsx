@@ -74,7 +74,7 @@ export function Header({ title, back, right, leading }: { title: ReactNode; back
           <Icon name="arrow_back" className="text-[22px]" />
         </BackLink>
       )}
-      <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold tracking-tight max-[359px]:text-base">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold tracking-tight max-[359px]:text-sm">{title}</h1>
       {right}
       <MenuControls />
     </header>
