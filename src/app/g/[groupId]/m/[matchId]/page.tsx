@@ -36,6 +36,8 @@ import { WithdrawalSection, type WithdrawalRow } from "./WithdrawalSection";
 import { DropRival } from "./DropRival";
 
 type Team = "A" | "B";
+/** match_pending_rivals (0071): teklifi okuyamayan kişiye bekleyen rakibin adı, arması ve teklif edilen tarih */
+type PendingRival = { group_id: string; name: string; color: string | null; logo: string | null; proposed_at: string | null; proposed_tbd: boolean | null };
 
 /** Yönetim eylemlerinden sonra kısa onay (?ok=) */
 const OK_TEXT: Record<string, string> = {
@@ -297,7 +299,7 @@ export default async function MatchPage({
     match.challenge_id ? loadOpponent(supabase, match.challenge_id, matchId, match.opponent_group_id) : Promise.resolve(null),
     // Teklif bekleyen rakibi maçı gören herkes görür (teklifin kendisi iki takıma özel)
     open && external && !match.opponent_name && !linked
-      ? supabase.rpc("match_pending_rivals", { p_ids: [matchId] }).then((r) => ((r.data ?? []) as { name: string }[])[0]?.name ?? null)
+      ? supabase.rpc("match_pending_rivals", { p_ids: [matchId] }).then((r) => ((r.data ?? []) as PendingRival[])[0] ?? null)
       : Promise.resolve(null),
     // Maçtan çekilme istekleri (RLS: oyuncu kendininkini, yetkili hepsini görür); sadece planlanmış maçta anlamlı
     planned && (me || canManage)
@@ -369,13 +371,14 @@ export default async function MatchPage({
     ours: o.awaiting_group_id === groupId,
   }));
   // Teklifi okuyamayan kişide bekleyen rakibin yalnızca adı vardır
+  const pendingRivalName = pendingRival?.name ?? null;
   if (!rivalOffers.length && pendingRival) {
-    rivalOffers.push({ id: "", status: "pending", team: { id: null, name: pendingRival, color: null, logo: null }, at: null, tbd: false, ours: false });
+    rivalOffers.push({ id: "", status: "pending", team: { id: pendingRival.group_id, name: pendingRival.name, color: pendingRival.color, logo: pendingRival.logo }, at: pendingRival.proposed_at, tbd: !!pendingRival.proposed_tbd, ours: false });
   }
   // Toplanırken rakibin her durumu; kesin maçta yalnızca rakip henüz yoksa
   const showRival = open && external && !linked && (match.status === "gathering" || !match.opponent_name);
 
-  const matchTitle = external ? (oppName || pendingRival ? `vs ${oppName ?? pendingRival}` : "Rakip belli değil") : "Kendi aramızda";
+  const matchTitle = external ? (oppName || pendingRivalName ? `vs ${oppName ?? pendingRivalName}` : "Rakip belli değil") : "Kendi aramızda";
 
   const withdrawals: WithdrawalRow[] = wRows.map((w) => ({
       id: w.id,

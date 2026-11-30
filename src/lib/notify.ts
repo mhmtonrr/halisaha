@@ -86,6 +86,15 @@ export async function notify(
     const targets = planRecipients({ type, userIds: ids, excludeUserId: opts.excludeUserId, prefsByUser, recentByUser });
     if (!targets.length) return { stored: 0, sent: 0 };
 
+    // Yeri belirtilmeyen ama bir grup/takım sayfasına giden bildirim (ör. zamanlanmış hatırlatmalar): grup adresten bulunur,
+    // ad da yazılır ki grup silinse bile bildirim kutusunda "Takım / grup" yerine adı kalsın
+    let place = content.place;
+    const urlGroup = place ? undefined : content.url.match(/^\/g\/([0-9a-f-]{36})/i)?.[1];
+    if (urlGroup) {
+      const { data: g } = await admin.from("groups").select("name").eq("id", urlGroup).maybeSingle();
+      if (g) place = { id: urlGroup, name: g.name as string };
+    }
+
     const rows = targets.map((user_id) => ({
       user_id,
       type,
@@ -93,8 +102,8 @@ export async function notify(
       body: content.body,
       url: content.url,
       tag: content.tag ?? null,
-      group_id: content.place?.id ?? null,
-      group_name: content.place?.name ?? null,
+      group_id: place?.id ?? null,
+      group_name: place?.name ?? null,
     }));
     const { error } = await admin.from("notifications").insert(rows);
     if (error) throw error;
