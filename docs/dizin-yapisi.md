@@ -83,7 +83,7 @@ src/components/CardPhotoUploader.tsx  Kart fotoğrafı yükleme: küçült, arka
 src/components/BottomNav.tsx  Alt gezinme çubuğu (sohbet ekranında gizlenir; `navHidden`); NotificationBadge.tsx okunmamış bildirim rozeti (Realtime)
 src/components/FeedbackButton.tsx  Her sayfada küçük geri bildirim düğmesi (alt menü gizliyse ve maç ekranında yok; sayfa adresini forma taşır)
 src/components/InstallGuide.tsx  Ana sayfada "Ana ekrana ekle" rehberi (iPhone adımları / Android yükleme penceresi; 30 gün kapatılır)
-src/app/opengraph-image.tsx  Paylaşım önizleme görseli (Open Graph); giriş sayfası `next`e göre davet/maç başlığı verir
+src/app/opengraph-image.tsx  Paylaşım önizleme görseli (Open Graph); giriş sayfası `next`e göre davet/maç başlığı verir (oturumsuz `link_preview` RPC, 0068)
 src/components/ui.tsx  Ortak parçalar (Card, Button/LinkButton, Input, Label, SectionTitle, Header, Badge, ErrorNote) Obsidian Pitch/profil stilinde; `cx` = tailwind-merge (sonradan verilen sınıf kazanır)
 src/components/Icon.tsx  Material Symbols ikonu (tasarımdaki adlarla)
 src/components/home/RegionFilter.tsx  Öne çıkanların il/ilçe filtresi (başlıkta düğme + açılır pencere)

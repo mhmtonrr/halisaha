@@ -275,7 +275,10 @@ export async function unblock(fd: FormData) {
 /** Geri bildirim: günde en fazla 5 mesaj */
 export async function sendFeedback(fd: FormData) {
   const { supabase, user } = await requireUser();
-  const back = "/geri-bildirim";
+  // Her sayfadaki düğmeden gelindiyse sayfa adresi sona eklenir; hata olursa forma aynı sayfa bilgisiyle dönülür
+  const rawPage = str(fd, "page");
+  const page = rawPage.startsWith("/") && !rawPage.startsWith("//") ? rawPage.slice(0, 120) : "";
+  const back = page ? `/geri-bildirim?sayfa=${encodeURIComponent(page)}` : "/geri-bildirim";
   const message = str(fd, "message");
   const category = ["genel", "hata", "oneri"].includes(str(fd, "category")) ? str(fd, "category") : "genel";
   if (message.length < 5) fail(back, "Mesaj en az 5 karakter olmalı");
@@ -283,12 +286,11 @@ export async function sendFeedback(fd: FormData) {
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { count } = await supabase.from("feedback").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
   if ((count ?? 0) >= 5) fail(back, "Bugün çok fazla geri bildirim gönderdin; yarın tekrar dene");
-  // Her sayfadaki düğmeden gelindiyse sayfa adresi sona eklenir (sığarsa; veritabanı sınırı 1000)
-  const page = str(fd, "page");
-  const tagged = page.startsWith("/") && !page.startsWith("//") ? `${message}\n\n(sayfa: ${page.slice(0, 120)})` : message;
+  // Sayfa bilgisi sığarsa eklenir (veritabanı sınırı 1000)
+  const tagged = page ? `${message}\n\n(sayfa: ${page})` : message;
   const { error } = await supabase.from("feedback").insert({ category, message: tagged.length <= 1000 ? tagged : message });
   if (error) fail(back, "Gönderilemedi, tekrar dene");
-  redirect(`${back}?saved=1`);
+  redirect("/geri-bildirim?saved=1");
 }
 
 /** İlk girişteki karşılama sihirbazı; başarılıysa yönlendirir, hata sihirbazda gösterilir */
