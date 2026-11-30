@@ -43,8 +43,20 @@ try {
 
   await page.goto(`${BASE}/g/${G}/players`);
   check("Oyuncular sayfasında üye adı oyuncu sayfasına bağlantı", (await page.locator(`a[href="/g/${G}/p/${bG}"]`).count()) >= 1);
-  await page.goto(`${BASE}/g/${G}/m/${planned}`);
-  check("planlanmış maç kadrosunda oyuncu bağlantıları (iç içe bağlantı yok)", (await page.locator("a a").count()) === 0 && (await page.locator(`a[href="/g/${G}/p/${aG}"]`).count()) >= 1 && (await page.locator(`a[href="/g/${G}/p/${bG}"]`).count()) >= 1);
+  // Kurucu dizilişte kartları sürükler (bağlantı karta dokununca çıkar); salt okunur görünüm için yönetici olmayan üye bakar
+  const pageB = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await pageB.goto(BASE + "/login"); await pageB.fill('input[type="email"]', b.email); await pageB.fill('input[type="password"]', b.password);
+  await pageB.click('form button:has-text("Giriş yap")'); await pageB.waitForURL(BASE + "/");
+  await pageB.goto(`${BASE}/g/${G}/m/${planned}`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/g/${G}/m/${planned}`, { waitUntil: "networkidle" });
+  // Diziliş sekmeli (Sarı / Mavi): her takımın sekmesine geçip o takımın oyuncu bağlantısına bakılır
+  const linkTo = async (p) => (await pageB.locator(`a[href="/g/${G}/p/${p}"]`).count()) >= 1;
+  const seen = new Set();
+  for (const tab of ["Sarı", "Mavi"]) {
+    await pageB.locator(`#dizilis [role="tab"]:has-text("${tab}")`).click(); await pageB.waitForTimeout(500);
+    for (const p of [aG, bG]) if (await linkTo(p)) seen.add(p);
+  }
+  check("planlanmış maç kadrosunda oyuncu bağlantıları (iç içe bağlantı yok)", (await page.locator("a a").count()) === 0 && (await pageB.locator("a a").count()) === 0 && seen.size === 2);
   await page.goto(`${BASE}/g/${G}/m/${closed}`);
   check("sonuçlanmış maçta satırlar zaten oyuncu bağlantısı (iç içe bağlantı yok)", (await page.locator(`a[href="/g/${G}/p/${bG}"]`).count()) >= 1 && (await page.locator("a a").count()) === 0);
   await page.locator(`a[href="/g/${G}/p/${bG}"]`).first().click();

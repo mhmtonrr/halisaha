@@ -68,7 +68,9 @@ try {
 
   // --- Arkadaş sohbette canlı kartı görür, maça bakıp "Geliyorum" der (üye değil → ödünç)
   const PF = await login(F);
-  const { data: th } = await admin.from("dm_messages").select("thread_id").eq("match_id", M).eq("kind", "match").limit(1).single();
+  // Maç kartı iki sohbete gitti (arkadaş + yabancı); arkadaşınkini seç
+  const { data: fth } = await admin.from("dm_threads").select("id").or(`user_a.eq.${F.id},user_b.eq.${F.id}`);
+  const { data: th } = await admin.from("dm_messages").select("thread_id").eq("match_id", M).eq("kind", "match").in("thread_id", (fth ?? []).map((t) => t.id)).limit(1).single();
   await PF.goto(`${BASE}/sohbet/${th.thread_id}`, { waitUntil: "networkidle" });
   check("kart başlığı 'Maça davet', canlı sayaç 1/5 ve 'Davetlisin'", (await PF.locator("text=Maça davet").count()) === 1 && (await PF.locator("text=1/5").count()) === 1 && (await PF.locator("text=Davetlisin").count()) === 1);
   await PF.screenshot({ path: `${SHOTS}/card-thread.png`, fullPage: true });

@@ -42,7 +42,7 @@ try {
   await dlg.locator("text=Menü Kullanıcı").waitFor({ timeout: 10000 });
   let t = (await dlg.innerText()).toLocaleLowerCase("tr");
   check("çekmece: profil özeti", t.includes("menü kullanıcı") && t.includes("rating"));
-  check("çekmece: bölümler", ["ana sayfa", "keşfet", "bildirimler", "yetenek değerlendirmesi", "i̇statistiklerim", "ayarlar", "takım kur", "grup kur", "gizlilik politikası", "çıkış yap"].every((x) => t.includes(x) || (x === "i̇statistiklerim" && t.includes("istatistiklerim"))));
+  check("çekmece: bölümler", ["ana sayfa", "keşfet", "bildirimler", "yetenek değerlendirmesi", "i̇statistiklerim", "ayarlar", "takım kur", "grup kur", "kvkk ve gizlilik", "çıkış yap"].every((x) => t.includes(x) || (x === "i̇statistiklerim" && t.includes("istatistiklerim"))));
   check("çekmece: takım ve grup listesi", t.includes("e2e menü takımı") && t.includes("e2e menü grubu"));
   await page.screenshot({ path: `${SHOTS}/101-menu-acik.png` });
 

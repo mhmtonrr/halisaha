@@ -4,6 +4,7 @@
 import { createRequire } from "module";
 import fs from "fs";
 import { removeTestUsers } from "./cleanup.mjs";
+import { fillSetup } from "./wizard.mjs";
 const PROJ = process.cwd();
 const require = createRequire(PROJ + "/package.json");
 const { createClient } = require("@supabase/supabase-js");
@@ -62,10 +63,12 @@ try {
   check("başlangıçta B'nin teklif kutusu boş", (await B1.locator("text=Canlı Kartallar").count()) === 0);
 
   // 1) A kaptanı teklif gönderir → B'nin sayfaları yenilenmeden güncellenir
-  await A1.goto(`${BASE}/g/${teamB}/teklif`);
-  await A1.fill('input[name="venue"]', "Canlı Saha");
-  await A1.click('button:has-text("Teklifi gönder")'); await A1.waitForURL(/teklifler\?sent=1/);
-  check("gönderen anında kendi teklifler sayfasına düştü", (await A1.locator("text=Teklif gönderildi").count()) > 0);
+  // "Maç teklif et" artık Maç ayarla sihirbazına gider (rakip seçili)
+  await A1.goto(`${BASE}/g/${teamB}/teklif`); await A1.waitForURL(/\/mac-ayarla\?/);
+  await fillSetup(A1, { time: "21:00", size: 5, venue: "Canlı Saha" });
+  await A1.waitForLoadState("networkidle");
+  check("gönderenin maçı açıldı, rakip onayı bekliyor", (await A1.locator("text=Rakip onay bekliyor").count()) > 0);
+  await A1.goto(`${BASE}/g/${teamA}/teklifler`, { waitUntil: "networkidle" });
   check("B'nin açık teklifler sayfasına teklif yenilenmeden düştü", await appears(B1, "Canlı Kartallar"));
   check("sayfa tam yenilenmedi (işaret duruyor)", await marked(B1));
   check("B'nin açık ana sayfasında teklif kartı belirdi", await appears(homeB, "maç teklifi yanıtını bekliyor"));
@@ -81,27 +84,23 @@ try {
   const mA = ms.find((m) => m.group_id === teamA).id, mB = ms.find((m) => m.group_id === teamB).id;
 
   // 3) A maç ekranını (rakip sekmesinde) açık tutar; B kadro ekleyince A'nın ekranında rakip kartı belirir
-  await A1.goto(`${BASE}/g/${teamA}/m/${mA}`, { waitUntil: "networkidle" });
-  await A1.locator('#dizilis [role="tab"]:has-text("Canlı Aslanlar")').click(); await mark(A1);
-  const rivalCard = A1.locator('#dizilis [aria-label="Buse Oyuncu kartı"]');
+  // Kabulden sonra maç "Toplanıyor"; rakip kadrosu "vs" kutusunda kısa adla görünür (Buse O.)
+  await A1.goto(`${BASE}/g/${teamA}/m/${mA}`, { waitUntil: "networkidle" }); await mark(A1);
+  const rivalCard = A1.locator("text=Buse O.");
   check("A'nın maç ekranında rakip kadro henüz boş", (await rivalCard.count()) === 0);
-  await B1.goto(`${BASE}/g/${teamB}/m/${mB}`, { waitUntil: "networkidle" });
-  const add = B1.locator('button:text-is("Kadroya ekle")');
-  for (let left = await add.count(); left > 0; left--) {
-    await add.first().click();
-    // Satır iyimser güncellemeyle hemen kaybolur; sunucu kaydı bitene kadar bekle
-    await B1.waitForFunction((n) => [...document.querySelectorAll("button")].filter((b) => b.textContent === "Kadroya ekle").length < n, left, { timeout: 20000 });
-    await B1.locator('section[aria-busy="true"]').waitFor({ state: "detached", timeout: 20000 });
-    await B1.waitForLoadState("networkidle");
-  }
+  // B'nin oyuncusu "Geliyorum" der
+  const Buse = await open(users[3]);
+  await Buse.goto(`${BASE}/g/${teamB}/m/${mB}`, { waitUntil: "networkidle" });
+  await Buse.locator('button:has-text("Geliyorum")').first().click(); await Buse.waitForLoadState("networkidle");
   check("A'nın açık maç ekranında rakip oyuncu yenilenmeden göründü", await rivalCard.waitFor({ timeout: WAIT }).then(() => true, () => false));
   check("maç ekranı tam yenilenmedi", await marked(A1));
   await A1.screenshot({ path: `${SHOTS}/61-canli-mac.png`, fullPage: true });
 
-  // 4) B maçı iptal eder → A'nın açık maç ekranı kendiliğinden kapanır (maç silindi)
-  await B1.goto(`${BASE}/g/${teamB}/teklifler`);
-  await B1.click('button:has-text("Maçı iptal et")'); await B1.waitForLoadState("networkidle");
-  check("iptalden sonra A'nın açık maç ekranı 'bulunamadı'ya düştü", await appears(A1, "could not be found"));
+  // 4) B toplanan maçını iptal eder → A'nın maçı rakipsiz toplanmaya devam eder; açık ekranından rakip kadrosu kendiliğinden kalkar
+  await B1.goto(`${BASE}/g/${teamB}/m/${mB}`, { waitUntil: "networkidle" });
+  await B1.click('summary:has-text("Maçı iptal et")'); await B1.click('button:text-is("İptal et")'); await B1.waitForLoadState("networkidle");
+  check("iptalden sonra A'nın açık maç ekranından rakip kadrosu yenilenmeden kalktı", await rivalCard.waitFor({ state: "detached", timeout: WAIT }).then(() => true, () => false));
+  check("A'nın maçı silinmedi", (await admin.from("matches").select("status").eq("id", mA).single()).data?.status === "gathering");
 } catch (e) {
   failed++;
   console.log("  ✗ ÇÖKTÜ:", e.message);
