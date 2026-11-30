@@ -118,8 +118,8 @@ Ertelenenlerin ve sıradaki işlerin tam listesi: `docs/yayin-sonrasi.md`.
 - **Resend/SMTP**: alan adı gerekiyor (vercel.app doğrulanamaz). Kullanıcı şimdilik erteledi.
 - **Web push**: Vercel ortam değişkenleri **eklendi** (kullanıcı yaptı); iPhone'da bildirim çalışıyor. **Android'de ekran kapalıyken gelmiyordu**: gönderim `urgency: "high"` yapıldı (6f009ba), kullanıcının telefonda yeniden denemesi bekleniyor;
   gelmezse cihaz tarafı (pil "Sınırsız", bildirim önemi "Yüksek") ve telefon modeli sorulmalı.
-- **Hız**: kullanıcı konuyu "sonra döneriz" dedi. Ölçüm: ana sayfa 1512→539 ms, diğerleri 0,35-0,56 sn (kalanın çoğu ölçüm bağlantısı). Olası devam: ana sayfa her açılışta tüm grupların `finalizeExpired`/`close_stale_polls` kontrolünü yapıyor
-  (çok grupta ilk aday); kök `loading.tsx` güvenli bir yolla (sadece `/g/[groupId]` gibi segment geçişlerinde) yeniden denenebilir; `scripts/perf/ttfb.mjs` ile önce/sonra ölç.
+- **Hız**: kullanıcı konuyu "sonra döneriz" dedi. Ölçüm: ana sayfa 1512→539 ms, diğerleri 0,35-0,56 sn (kalanın çoğu ölçüm bağlantısı). Ana sayfa süresi dolan oylamaları tek sorguda kontrol ediyor, maç sayfası 3 sorgu turunda (2026-11-30).
+  2026-11-30 ölçümünde (ttfb.mjs, akışlı yanıt yüzünden TTFB hep ~46 ms, asıl fark "Yüklenme"de) Grup/Takım/Kadro/Oyuncular 1,4-1,9 sn, diğerleri 0,16-0,5 sn: sıradaki aday bu dört sayfa. Olası devam: kök `loading.tsx` güvenli bir yolla (sadece `/g/[groupId]` gibi segment geçişlerinde) yeniden denenebilir; `scripts/perf/ttfb.mjs` ile önce/sonra ölç.
 - Google OAuth uygulaması yayınlandı (Publish app yapıldı); artık sadece test kullanıcıları değil herkes girebilir.
 
 ## Yol haritası (kullanıcıyla konuşulan)
