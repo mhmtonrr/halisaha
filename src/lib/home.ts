@@ -23,7 +23,8 @@ const BANDS = [
 
 export function tierProgress(overall: number): TierProgress {
   const band = overall >= 75 ? BANDS[2] : overall >= 65 ? BANDS[1] : BANDS[0];
-  const pct = Math.round(Math.min(100, Math.max(0, ((overall - band.lo) / (band.hi - band.lo)) * 100)));
+  // En üst seviyede çubuk dolu görünür ("En üst seviye" yazarken boş çubuk çelişiyordu)
+  const pct = band.next ? Math.round(Math.min(100, Math.max(0, ((overall - band.lo) / (band.hi - band.lo)) * 100))) : 100;
   return { name: band.name, next: band.next, left: band.next ? band.hi - overall : 0, pct, lo: band.lo, hi: band.hi };
 }
 

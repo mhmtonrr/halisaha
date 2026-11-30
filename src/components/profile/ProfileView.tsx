@@ -332,8 +332,14 @@ function GeneralPanel({
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container/20 text-primary">
                     <Icon name="calendar_month" className="text-[22px]" />
                   </div>
-                  <span className="t-body-md truncate font-medium text-on-surface">
-                    {u.venue || u.groupName} • {shortDay(u.playedAt)} {clock(u.playedAt)}
+                  <span className="min-w-0">
+                    <span className="t-body-md block truncate font-medium text-on-surface">
+                      {u.groupName} {u.kind === "external" ? `vs ${u.opponentName ?? "Rakip"}` : "· kendi aramızda"}
+                    </span>
+                    <span className="block truncate text-xs text-on-surface-variant">
+                      {shortDay(u.playedAt)} {new Date(u.playedAt).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" })} {clock(u.playedAt)}
+                      {u.venue ? ` · ${u.venue}` : ""}
+                    </span>
                   </span>
                 </div>
                 <span className="t-label-sm whitespace-nowrap rounded-full bg-surface-high px-2.5 py-1 text-secondary">Kadroda</span>

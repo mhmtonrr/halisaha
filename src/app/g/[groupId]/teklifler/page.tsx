@@ -174,7 +174,7 @@ function ChallengeCard({
               <SubmitButton
                 variant={answer === "accept" ? "primary" : "secondary"}
                 className="w-full"
-                pendingLabel={answer === "accept" ? "Kabul ediliyor…" : "Reddediliyor…"}
+                pendingLabel={answer === "accept" ? "Kabul ediliyor, maç kuruluyor…" :"Reddediliyor…"}
               >
                 {answer === "accept" ? "Kabul et" : "Reddet"}
               </SubmitButton>

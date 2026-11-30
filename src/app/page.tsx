@@ -16,7 +16,7 @@ import { ErrorNote, LinkButton, SectionTitle, cx } from "@/components/ui";
 import { UpcomingMatches, type UpcomingCard } from "@/components/home/UpcomingMatches";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { inList } from "@/lib/live";
-import { OvrBadge, initials, tierOf } from "@/components/PlayerCard";
+import { OvrBadge, tierOf } from "@/components/PlayerCard";
 import { TeamBadge } from "@/components/TeamBadge";
 import { SkillQueueBanner } from "@/components/SkillQueueBanner";
 import { MenuControls } from "@/components/AppMenu";
@@ -381,7 +381,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           ) : (
             <>
               <span className="font-display text-2xl leading-none">{best}</span>
-              <span className="text-[9px] uppercase opacity-70">{initials(profile?.display_name ?? "")}</span>
+              <span className="text-[9px] uppercase opacity-70">puan</span>
             </>
           )}
         </div>

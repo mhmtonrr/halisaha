@@ -169,14 +169,17 @@ export function RosterBoard({
                             </span>
                             <PositionChip position={p.position} />
                           </button>
-                          {editable && outOnly ? (
+                          {editable && outOnly && full ? (
+                            // Dolu kadroda düğme yerine düz metin (soluk düğme tıklanabilir sanılıyordu)
+                            <span className="shrink-0 text-xs text-muted">Kadro dolu</span>
+                          ) : editable && outOnly ? (
                             <button
                               type="button"
-                              disabled={pending || full}
+                              disabled={pending}
                               onClick={() => move(p.key, "in")}
                               className="min-h-9 shrink-0 rounded-lg border border-line px-3 text-sm font-semibold text-primary disabled:opacity-40"
                             >
-                              {full ? "Kadro dolu" : "Kadroya ekle"}
+                              Kadroya ekle
                             </button>
                           ) : editable ? (
                             <span

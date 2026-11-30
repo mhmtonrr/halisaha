@@ -6,7 +6,6 @@ import { decideListing } from "@/lib/match-manage-actions";
 import { matchWhen } from "@/lib/match-rules";
 import { POSITION_NAME, type Position } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
-import { DEFAULT_OVERALL } from "@/lib/rating";
 import { OvrBadge } from "@/components/PlayerCard";
 import { Avatar } from "@/components/Avatar";
 import { LiveRefresh } from "@/components/LiveRefresh";
@@ -143,7 +142,12 @@ export default async function PendingPage({
                         {formatRegion(r.city, r.district) || "Bölge yok"}
                       </div>
                     </div>
-                    <OvrBadge overall={r.overall ?? DEFAULT_OVERALL} />
+                    {/* Puan satırı yoksa hiç maç oynamamış: başlangıç puanı deneyimli sanılmasın */}
+                    {r.overall == null ? (
+                      <span className="shrink-0 rounded-md bg-surface-high px-2 py-1 text-xs font-semibold text-on-surface-variant">Yeni</span>
+                    ) : (
+                      <OvrBadge overall={r.overall} />
+                    )}
                     <span className="shrink-0 text-xs font-semibold text-primary">Profili gör</span>
                     <Icon name="chevron_right" className="shrink-0 text-[18px] text-on-surface-variant" />
                   </Link>

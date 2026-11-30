@@ -206,8 +206,10 @@ function timeLeft(deadline: string | null) {
   if (!deadline) return "";
   const ms = new Date(deadline).getTime() - Date.now();
   if (ms <= 0) return "süre doldu";
-  const h = Math.floor(ms / 3600000);
+  const d = Math.floor(ms / 86400000);
+  const h = Math.floor((ms % 86400000) / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
+  if (d > 0) return h > 0 ? `${d} gün ${h} sa kaldı` : `${d} gün kaldı`;
   return h > 0 ? `${h} sa ${m} dk kaldı` : `${m} dk kaldı`;
 }
 

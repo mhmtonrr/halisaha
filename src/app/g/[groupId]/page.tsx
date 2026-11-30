@@ -143,14 +143,19 @@ export default async function GroupPage({
         back="/"
         right={
           canManage ? (
-            <LinkButton href={`/g/${groupId}/players`} variant="ghost" aria-label="Yönet" className="min-h-10 gap-1 px-3">
-              <Icon name="settings" className="text-[18px]" />
-              Yönet
+            // Başlık boş olduğu için yazılı düğme ortada yalnız kalıyordu: sağdaki ikonlarla aynı yuvarlak ikon
+            <LinkButton href={`/g/${groupId}/players`} variant="ghost" aria-label="Yönet" title="Yönet" className="h-10 min-h-10 w-10 px-0">
+              <Icon name="settings" className="text-[22px]" />
             </LinkButton>
           ) : me ? (
-            <LinkButton href={`/g/${groupId}/players?bolum=oyuncular`} variant="ghost" className="min-h-10 gap-1 px-3">
-              <Icon name="group" className="text-[18px]" />
-              {isTeam ? "Oyuncular" : "Üyeler"}
+            <LinkButton
+              href={`/g/${groupId}/players?bolum=oyuncular`}
+              variant="ghost"
+              aria-label={isTeam ? "Oyuncular" : "Üyeler"}
+              title={isTeam ? "Oyuncular" : "Üyeler"}
+              className="h-10 min-h-10 w-10 px-0"
+            >
+              <Icon name="group" className="text-[22px]" />
             </LinkButton>
           ) : undefined
         }
