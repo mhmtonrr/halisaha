@@ -7,7 +7,8 @@ import { NoMatchAccess } from "@/components/NoMatchAccess";
 import { requireUser } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { finalizeExpired } from "@/lib/finalize";
-import { formatDate, getGroupPlayers, getGroupSummaries, one, POSITION_NAME, POSITIONS, type GroupPlayer, type Position } from "@/lib/data";
+import { cardSkills } from "@/lib/skills";
+import { formatDate, getGroupPlayers, one, POSITION_NAME, POSITIONS, type GroupPlayer, type Position } from "@/lib/data";
 import { closeVoting, submitResult } from "@/lib/actions";
 import { CONFIG } from "@/lib/rating";
 import { teamRating } from "@/lib/teams-data";
@@ -94,16 +95,19 @@ interface RosterEntry {
 
 type GP = { display_name: string; user_id: string | null; position: Position | null };
 
-/** Bir maçın kadrosu; ratingler maçın kendi grubundan (rakip takımınki de okunabilir) */
-async function fetchRoster(supabase: SupabaseClient, matchId: string, groupId: string): Promise<RosterEntry[]> {
+/**
+ * Bir maçın kadrosu; ratingler maçın kendi grubundan (rakip takımınki de okunabilir). Grup oyuncuları (ayrılanlar dahil)
+ * dışarıdan verilir: sayfa aynı listeyi kadro tahtası için de kullanır. Maç geçmişi gerekmez (kart = rating + yetenek).
+ */
+async function fetchRoster(supabase: SupabaseClient, matchId: string, members: Promise<GroupPlayer[]>): Promise<RosterEntry[]> {
   const [{ data: rows }, players] = await Promise.all([
     supabase
       .from("match_players")
       .select("player_id, team, is_goalkeeper, position, slot, goals, assists, saves, group_players(display_name, user_id, position)")
       .eq("match_id", matchId),
-    getGroupSummaries(supabase, groupId, { includeLeft: true }),
+    members,
   ]);
-  const summary = new Map(players.map((p) => [p.id, p]));
+  const summary = new Map(players.map((p) => [p.id, { ...p, skills: cardSkills(p.stored_skills, p.position === "GK") }]));
   return (rows ?? [])
     .map((r) => {
       const gp = one(r.group_players as GP | GP[]);
@@ -187,7 +191,7 @@ async function loadOpponent(
   if (!m || !groupId) return null;
   const [{ data: team }, roster] = await Promise.all([
     supabase.from("groups").select("id, name, color, logo, city, district").eq("id", groupId).single(),
-    fetchRoster(supabase, m.id, groupId),
+    fetchRoster(supabase, m.id, getGroupPlayers(supabase, groupId, { includeLeft: true })),
   ]);
   if (!team) return null;
   return { team, match: m, roster };
@@ -224,45 +228,46 @@ export default async function MatchPage({
   const { error, voted, kabul, dizilis, cekilme, yanit, ok } = await searchParams;
   const { supabase, user } = await requireUser();
 
-  const { data: first } = await supabase
-    .from("matches")
-    .select("id, group_id, status")
-    .eq("id", matchId)
-    .eq("group_id", groupId)
-    .maybeSingle();
+  // Hız (inceleme 4): sorgular üç turda gider; 1) maç + temel veri, 2) maça göre gereken her şey, 3) ikinci turun sonuçlarına bağlı iki sorgu
+  const loadCore = () => {
+    const allPlayers = getGroupPlayers(supabase, groupId, { includeLeft: true });
+    return Promise.all([
+      supabase
+        .from("matches")
+        .select("id, played_at, venue, status, score_a, score_b, voting_deadline, kind, opponent_name, challenge_id, opponent_group_id, team_size, formation_a, formation_b, time_tbd, capacity, roster_count, reserve_count, open_to_members, cancel_reason, fee_per_person, confirmed_at, created_by")
+        .eq("id", matchId)
+        .eq("group_id", groupId)
+        .maybeSingle(),
+      fetchRoster(supabase, matchId, allPlayers),
+      allPlayers,
+      supabase.rpc("can_manage_match", { p_match_id: matchId }),
+      supabase.from("groups").select("name, color, logo, kind, city").eq("id", groupId).single(),
+      // Misafiri sadece kaptan/yetkili ekler (0042)
+      supabase.rpc("is_group_admin", { p_group_id: groupId }),
+      // Yeni maç yapısı (0042): benim kaydım (kadro/yedek/davetli/başvuru) ve üyeliğim
+      supabase.from("match_entries").select("status").eq("match_id", matchId).eq("user_id", user.id).maybeSingle(),
+      supabase.rpc("is_group_member", { p_group_id: groupId }),
+    ]);
+  };
+  let core = await loadCore();
   // Çıkarılan / daveti iptal edilen kişiye satır dönmez (0056)
-  if (!first) return <NoMatchAccess title="Maç" />;
-  if (first.status === "voting") await finalizeExpired(groupId);
-
-  const [{ data: match }, roster, players, { data: canManage }, { data: myTeam }, { data: isAdmin }, { data: myEntry }, { data: isMember }] = await Promise.all([
-    supabase
-      .from("matches")
-      .select("id, played_at, venue, status, score_a, score_b, voting_deadline, kind, opponent_name, challenge_id, opponent_group_id, team_size, formation_a, formation_b, time_tbd, capacity, roster_count, reserve_count, open_to_members, cancel_reason, fee_per_person, confirmed_at, created_by")
-      .eq("id", matchId)
-      .single(),
-    fetchRoster(supabase, matchId, groupId),
-    getGroupPlayers(supabase, groupId),
-    supabase.rpc("can_manage_match", { p_match_id: matchId }),
-    supabase.from("groups").select("name, color, logo, kind, city").eq("id", groupId).single(),
-    // Misafiri sadece kaptan/yetkili ekler (0042)
-    supabase.rpc("is_group_admin", { p_group_id: groupId }),
-    // Yeni maç yapısı (0042): benim kaydım (kadro/yedek/davetli/başvuru) ve üyeliğim
-    supabase.from("match_entries").select("status").eq("match_id", matchId).eq("user_id", user.id).maybeSingle(),
-    supabase.rpc("is_group_member", { p_group_id: groupId }),
-  ]);
+  if (!core[0].data) return <NoMatchAccess title="Maç" />;
+  // Süresi dolan oylama kapanınca maç ve kartlar değişir: yalnızca o zaman yeniden okunur
+  if (core[0].data.status === "voting" && (await finalizeExpired(groupId)) > 0) core = await loadCore();
+  const [{ data: match }, roster, allPlayers, { data: canManage }, { data: myTeam }, { data: isAdmin }, { data: myEntry }, { data: isMember }] = core;
   if (!match) notFound();
+  const players = allPlayers.filter((p) => !p.left_at);
   const myTeamName = myTeam?.name ?? "Biz";
   const planned = match.status === "planned";
   const open = match.status === "gathering" || planned;
   const manage = open && !!canManage;
+  const external = match.kind === "external";
+  const linked = !!match.challenge_id;
+  const me = roster.find((r) => r.userId === user.id);
   // Kesin maçta sonuç maç saatinden sonra girilir (1.1); bekleyen skoru giremeyene kimin gireceği söylenir (1.2)
   const scoreDue = planned && matchStarted(match.played_at, match.time_tbd);
-  const { data: creator } =
-    scoreDue && !canManage && match.created_by
-      ? await supabase.from("profiles").select("display_name").eq("id", match.created_by).maybeSingle()
-      : { data: null };
-  // Yönetim verisi (yeniden tasarım 4b): kayıtlar, ilanlar, bağlantı kodu, hedef gruplar, rakip teklifi
-  const [entryRows, listingRows, code, targetRows, offerRows, applyListing] = await Promise.all([
+  // Yönetim verisi (yeniden tasarım 4b): kayıtlar, ilanlar, bağlantı kodu, hedef gruplar, rakip teklifi; ve maça göre gereken diğerleri
+  const [entryRows, listingRows, code, targetRows, offerRows, applyListing, { data: creator }, { data: rescheduleRow }, friends, opp, pendingRival, wRows] = await Promise.all([
     open
       ? supabase.from("match_entries").select("user_id, player_id, status, source, position, note, queued_at, created_at, profiles!match_entries_user_id_fkey(display_name), group_players(display_name, position)").eq("match_id", matchId).then((r) => r.data ?? [])
       : Promise.resolve([]),
@@ -281,19 +286,39 @@ export default async function MatchPage({
     open && !isMember && (!myEntry || myEntry.status === "left")
       ? supabase.from("match_listings").select("id").eq("match_id", matchId).eq("status", "active").limit(1).maybeSingle().then((r) => r.data?.id as string | undefined)
       : Promise.resolve(undefined),
-  ]);
-  const offerTeams = offerRows.length
-    ? ((await supabase.from("groups").select("id, name, color, logo").in("id", offerRows.map((o) => o.to_group_id))).data ?? [])
-    : [];
-  const { data: rescheduleRow } =
+    scoreDue && !canManage && match.created_by
+      ? supabase.from("profiles").select("display_name").eq("id", match.created_by).maybeSingle()
+      : Promise.resolve({ data: null }),
     open && canManage && match.challenge_id
-      ? await supabase.from("match_challenges").select("id, pending_at, pending_tbd, awaiting_group_id").eq("id", match.challenge_id).maybeSingle()
-      : { data: null };
+      ? supabase.from("match_challenges").select("id, pending_at, pending_tbd, awaiting_group_id").eq("id", match.challenge_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    manage ? loadFriends(supabase, user.id) : Promise.resolve([] as Person[]),
+    match.challenge_id ? loadOpponent(supabase, match.challenge_id, matchId, match.opponent_group_id) : Promise.resolve(null),
+    // Teklif bekleyen rakibi maçı gören herkes görür (teklifin kendisi iki takıma özel)
+    open && external && !match.opponent_name && !linked
+      ? supabase.rpc("match_pending_rivals", { p_ids: [matchId] }).then((r) => ((r.data ?? []) as { name: string }[])[0]?.name ?? null)
+      : Promise.resolve(null),
+    // Maçtan çekilme istekleri (RLS: oyuncu kendininkini, yetkili hepsini görür); sadece planlanmış maçta anlamlı
+    planned && (me || canManage)
+      ? supabase
+          .from("match_withdrawals")
+          .select("id, player_id, reason, late, status, created_at, group_players(display_name)")
+          .eq("match_id", matchId)
+          .order("created_at", { ascending: false })
+          .limit(50)
+          .then((r) => r.data ?? [])
+      : Promise.resolve([]),
+  ]);
   const entryUserIds = (entryRows as { user_id: string | null }[]).map((e) => e.user_id).filter(Boolean) as string[];
   const rawEntries = entryRows as unknown as RawEntry[];
-  const { data: entryRatings } = entryUserIds.length
-    ? await supabase.from("user_ratings").select("user_id, overall").in("user_id", entryUserIds)
-    : { data: [] as { user_id: string; overall: number }[] };
+  const [offerTeams, { data: entryRatings }] = await Promise.all([
+    offerRows.length
+      ? supabase.from("groups").select("id, name, color, logo").in("id", offerRows.map((o) => o.to_group_id)).then((r) => r.data ?? [])
+      : Promise.resolve([]),
+    entryUserIds.length
+      ? supabase.from("user_ratings").select("user_id, overall").in("user_id", entryUserIds)
+      : Promise.resolve({ data: [] as { user_id: string; overall: number }[] }),
+  ]);
   const ovr = new Map((entryRatings ?? []).map((r) => [r.user_id as string, r.overall as number]));
   const entries: EntryRow[] = [...rawEntries]
     .sort((a, b) => (a.queued_at ?? a.created_at).localeCompare(b.queued_at ?? b.created_at))
@@ -319,7 +344,6 @@ export default async function MatchPage({
     .map((r) => one(r.groups))
     .filter((g): g is { id: string; name: string } => !!g && !listed.has(g.id))
     .sort((a, b) => a.name.localeCompare(b.name, "tr"));
-  const friends = manage ? await loadFriends(supabase, user.id) : [];
   const statuses = Object.fromEntries(entries.filter((e) => e.userId && busy.has(e.userId)).map((e) => [e.userId as string, e.status]));
   const full = !!match.capacity && match.roster_count >= match.capacity;
   // Takımın/grubun kendi üyeleri; bunların dışındakiler çıkarılınca maçtan tamamen düşer
@@ -328,19 +352,8 @@ export default async function MatchPage({
   // Takım dışından, kendisi çıkmış / engellenmiş kayıt yanıt veremez
   const lapsed = !isMember && ["left", "removed", "rejected"].includes(myEntry?.status ?? "");
   const myTeamColor = myTeam?.color ?? null;
-  const opp = match.challenge_id
-    ? await loadOpponent(supabase, match.challenge_id, matchId, match.opponent_group_id)
-    : null;
-  const linked = !!match.challenge_id;
-
-  const external = match.kind === "external";
   const oppName = opp?.team.name ?? match.opponent_name;
   const labels = labelsFor(external, oppName);
-  // Teklif bekleyen rakibi maçı gören herkes görür (teklifin kendisi iki takıma özel)
-  const pendingRival =
-    open && external && !oppName && !linked
-      ? (((await supabase.rpc("match_pending_rivals", { p_ids: [matchId] })).data ?? []) as { name: string }[])[0]?.name ?? null
-      : null;
 
   // Takım başına en yeni teklif: bekleyenler ve (bekleyeni olmayan takımların) reddettikleri
   const latest = offerRows.filter((o, i) => offerRows.findIndex((x) => x.to_group_id === o.to_group_id) === i);
@@ -361,17 +374,7 @@ export default async function MatchPage({
 
   const matchTitle = external ? (oppName || pendingRival ? `vs ${oppName ?? pendingRival}` : "Rakip belli değil") : "Kendi aramızda";
 
-  const me = roster.find((r) => r.userId === user.id);
-  // Maçtan çekilme istekleri (RLS: oyuncu kendininkini, yetkili hepsini görür); sadece planlanmış maçta anlamlı
-  let withdrawals: WithdrawalRow[] = [];
-  if (match.status === "planned" && (me || canManage)) {
-    const { data: wRows } = await supabase
-      .from("match_withdrawals")
-      .select("id, player_id, reason, late, status, created_at, group_players(display_name)")
-      .eq("match_id", matchId)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    withdrawals = (wRows ?? []).map((w) => ({
+  const withdrawals: WithdrawalRow[] = wRows.map((w) => ({
       id: w.id,
       player_id: w.player_id,
       reason: w.reason,
@@ -380,14 +383,12 @@ export default async function MatchPage({
       created_at: w.created_at,
       name: (Array.isArray(w.group_players) ? w.group_players[0] : w.group_players)?.display_name ?? "Oyuncu",
     }));
-  }
   const teams = { A: roster.filter((r) => r.team === "A"), B: roster.filter((r) => r.team === "B") };
   // Kadro / Yedek / Kadro dışı: takımdaki herkes bu üç bölümden birinde
   let board: BoardPerson[] = [];
   if (open) {
     // Takımdan ayrılanlar listelenmez
-    const { data: gone } = await supabase.from("group_players").select("user_id").eq("group_id", groupId).eq("is_loan", false).not("left_at", "is", null);
-    const former = new Set((gone ?? []).map((g) => g.user_id as string | null).filter(Boolean) as string[]);
+    const former = new Set(allPlayers.filter((p) => !p.is_loan && p.left_at && p.user_id).map((p) => p.user_id as string));
     board = buildBoard({
       roster,
       entries: rawEntries,
