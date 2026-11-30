@@ -352,6 +352,8 @@ export default async function MatchPage({
   const invitees = entries.filter((e) => e.userId && !teamUsers.has(e.userId) && (e.status === "invited" || e.status === "declined"));
   // Takım dışından, kendisi çıkmış / engellenmiş kayıt yanıt veremez
   const lapsed = !isMember && ["left", "removed", "rejected"].includes(myEntry?.status ?? "");
+  // Üye değil ama bekleyen teklifi okuyabiliyor (RLS: iki takımın üyeleri) → rakip takımdan; karşı takımın ilanına başvurmaz
+  const rivalViewer = !isMember && offerRows.some((o) => o.status === "pending");
   const myTeamColor = myTeam?.color ?? null;
   const oppName = opp?.team.name ?? match.opponent_name;
   const labels = labelsFor(external, oppName);
@@ -563,7 +565,7 @@ export default async function MatchPage({
           flash={yanit}
         />
       )}
-      {applyListing && (
+      {applyListing && !rivalViewer && (
         <Card className="mb-4 space-y-2 border-amber-400/40 bg-amber-400/10">
           <div className="font-semibold">Bu maça adam aranıyor</div>
           <p className="text-sm text-on-surface-variant">Başvurunu maçı ayarlayan kişi onaylar. Kadro doluysa yedeğe yazılırsın. Başvurun beklerken istatistiklerin ve maç geçmişin karar verecek kişiye görünür.</p>

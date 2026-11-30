@@ -190,7 +190,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const managed = memberships.filter((m) => canCreateMatch(m.role) && !m.group.archived);
   const best = memberships.reduce<number>((a, m) => Math.max(a, m.overall), DEFAULT_OVERALL);
   const tier = tierProgress(best);
-  const totalMatches = memberships.reduce((a, m) => a + m.matchesPlayed, 0);
+  // Maç sayısı hesap bazında (her üyelikte aynı değer): toplanmaz
+  const totalMatches = memberships.reduce((a, m) => Math.max(a, m.matchesPlayed), 0);
   const firstName = (profile?.display_name ?? "").split(" ")[0];
   const vsText = (m: { kind: string; opponent_name: string | null }) => (m.kind === "external" ? `vs ${m.opponent_name ?? "?"}` : "kendi aramızda");
   const quick = (groupId: string, matchId: string) => (
