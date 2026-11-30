@@ -8,8 +8,8 @@
 **il plaka kodu + ilçe** (bayrak yerine; `plateOf`), takım rozeti (sadece profilde), 6 yetenek (Türkçe kısaltma). Maçı olmayan oyuncunun kartı gri ("new" seviye);
 yetenekler değer gelene dek "–". Kartın yetenekleri **sadece değerlendirmeden** gelir; eski istatistik göstergeleri (FRM/İST/GOL/AST/GAL/MVP, `attributes.ts`) oyuncu
 sayfasında "Performans göstergeleri"dir. **Model (kullanıcı kararı, "B")**: maç oylamasından ayrı `/yetenek` sayfası; birlikte **en az 2 maç** oynadığın (rakipler ve misafirler
-dahil, maç `voting`/`closed`; bağlı iki maç tek havuz) ve son 30 günde puanlamadığın oyuncular `skill_queue` RPC'siyle listelenir (her seferde en fazla 5). Her oyuncu 6 yetenekte
-1-10 kaydırıcıyla puanlanır, bilinmeyen boş bırakılır ("bilmiyorum"); kaleciye kaleci seti (REF ATL HAV YER DAĞ İLT), diğerlerine saha seti (HIZ ŞUT PAS DRİ DEF FİZ).
+dahil, maç `voting`/`closed`; bağlı iki maç tek havuz) ve son 30 günde puanlamadığın oyuncular `skill_queue` RPC'siyle listelenir (en fazla 20; 0070: `target_user` döner, `p_target_user` ile tek kişi). Sayfa önce bekleyenler listesi; dokunulan oyuncunun formu açılır (`?oyuncu=` group_players id; başkasının profilindeki "Yeteneklerini değerlendir" bağlantısı `?kullanici=` hesap id, sadece uygunsa görünür). "Kaydet" listeye, "Kaydet, sıradaki" sıradakine götürür (ilerleme `?n=` = bu turda kaydedilen). Her oyuncu 6 yetenekte
+1-10 düğme sırasıyla puanlanır (hiçbiri seçili başlamaz), bilinmeyen boş bırakılır ("bilmiyorum"); kaleciye kaleci seti (REF ATL HAV YER DAĞ İLT), diğerlerine saha seti (HIZ ŞUT PAS DRİ DEF FİZ).
 Yazma sadece `submit_skill_rating` RPC'si (kendine değil, ortak maç şartı, kategori seti doğrulanır, tekrar gönderince yerine geçer); `skill_ratings` anonim (RLS: sadece kendi puanların);
 `shared_players` iç fonksiyondur (çağrılamaz). Giriş noktaları: ana sayfa ve oy verdikten sonra maç ekranındaki `SkillQueueBanner`.
 Hesap (`skills.ts` motor + `skills-data.ts`, `submitSkillRating` sonrası `later`): **oy verene göre normalizasyon** (rating.ts gibi): oy verenin tüm puanlarından kategori başına

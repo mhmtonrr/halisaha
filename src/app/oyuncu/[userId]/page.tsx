@@ -6,6 +6,7 @@ import { loadProfileForViewer } from "@/lib/profile-data";
 import { ProfileSubBar } from "@/components/profile/ProfileBars";
 import { blockUser, friendAction, inviteToGroup, openDm } from "@/lib/actions";
 import { getMemberships } from "@/lib/teams-data";
+import { getSkillQueue } from "@/lib/skill-queue";
 import { ProfileView, parseTab } from "@/components/profile/ProfileView";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,13 +42,16 @@ export default async function PlayerProfilePage({
     invitable = mine.filter((m) => !skip.has(m.group.id)).map((m) => ({ id: m.group.id, name: m.group.name, kind: m.group.kind }));
   }
 
-  // Arkadaşlık durumu (RLS: sadece tarafları görür)
-  const { data: fr } = await supabase
-    .from("friendships")
-    .select("status, requested_by")
-    .eq("user_a", user.id < userId ? user.id : userId)
-    .eq("user_b", user.id < userId ? userId : user.id)
-    .maybeSingle();
+  // Arkadaşlık durumu (RLS: sadece tarafları görür) ve yeteneklerini değerlendirebilir miyim (birlikte 2+ maç, son 30 günde puanlamadım)
+  const [{ data: fr }, rateable] = await Promise.all([
+    supabase
+      .from("friendships")
+      .select("status, requested_by")
+      .eq("user_a", user.id < userId ? user.id : userId)
+      .eq("user_b", user.id < userId ? userId : user.id)
+      .maybeSingle(),
+    getSkillQueue(supabase, 1, userId),
+  ]);
 
   return (
     <main>
@@ -61,6 +65,7 @@ export default async function PlayerProfilePage({
         matches={data.matches}
         noShows={data.noShows}
         viewerGroups={data.viewerGroups}
+        rateSkillsHref={rateable[0] ? `/yetenek?kullanici=${userId}` : undefined}
       />
       {davet && <p className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 p-3 text-center text-sm"><Icon name="check_circle" fill className="text-[18px] text-primary" />Davet gönderildi. Yanıtı sohbette görürsün.</p>}
       {error && <p className="mt-4 rounded-xl border border-red-400/40 bg-red-950/40 p-3 text-center text-sm text-red-200">{error}</p>}

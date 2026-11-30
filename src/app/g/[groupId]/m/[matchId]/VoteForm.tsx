@@ -140,7 +140,13 @@ export function VoteForm({
   // 1-10: puan, UNSEEN: "Görmedim", kayıt yok: henüz yanıtlanmadı (gönderilirse görmedim sayılır)
   const [scores, setScores] = useState<Record<string, number>>({});
   const [mvp, setMvp] = useState<string | null>(null);
+  // Açık satır: elle açılan ("değiştir"); yoksa sekmedeki ilk yanıtsız oyuncu. Diğerleri tek satıra katlanır.
+  const [open, setOpen] = useState<string | null>(null);
   const answered = (t: Target) => scores[t.id] !== undefined;
+  const rate = (id: string, n: number) => {
+    setScores((s) => ({ ...s, [id]: n }));
+    setOpen(null);
+  };
 
   const groups = [
     { key: "mine", label: "Takımın", color: colors[myTeam], list: targets.filter((t) => t.team === myTeam) },
@@ -184,6 +190,8 @@ export function VoteForm({
 
   const toggleUnseen = (id: string) => {
     if (scores[id] !== UNSEEN && mvp === id) setMvp(null);
+    // "Görmedim" seçilince satır katlanır; geri alınınca açık kalır
+    if (scores[id] !== UNSEEN) setOpen(null);
     setScores(({ [id]: cur, ...rest }) => (cur === UNSEEN ? rest : { ...rest, [id]: UNSEEN }));
   };
   const toggleMvp = (id: string) => {
@@ -235,11 +243,50 @@ export function VoteForm({
           </div>
         )}
 
-        {groups.map((g) => (
+        {groups.map((g) => {
+          const firstOpen = g.list.find((t) => !answered(t))?.id;
+          return (
           <ul key={g.key} hidden={groups.length > 1 && tab !== g.key} className="space-y-2 px-3">
             {g.list.map((t) => {
               const score = scores[t.id];
               const stats = [t.goals > 0 && `${t.goals} gol`, t.assists > 0 && `${t.assists} asist`, t.saves > 0 && `${t.saves} kurtarış`].filter(Boolean);
+              const expanded = t.id === (open ?? firstOpen);
+              if (!expanded) {
+                return (
+                  <li key={t.id} data-vote-row>
+                    <button
+                      type="button"
+                      onClick={() => setOpen(t.id)}
+                      aria-label={`${t.name}: ${score ? `${score} puan, değiştir` : score === UNSEEN ? "görmedim, değiştir" : "puan ver"}`}
+                      className={cx(
+                        "flex min-h-12 w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left text-white",
+                        mvp === t.id ? "border-amber-400/70 bg-amber-400/10" : "border-white/10 bg-white/5 hover:bg-white/10",
+                      )}
+                    >
+                      {answered(t) ? (
+                        <Icon name="check_circle" fill className="shrink-0 text-[20px] text-accent" />
+                      ) : (
+                        <span className="h-5 w-5 shrink-0 rounded-full border-2 border-white/25" />
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t.name}</span>
+                      <PositionChip position={t.position} />
+                      {mvp === t.id && <Icon name="star" fill className="shrink-0 text-[16px] text-amber-400" />}
+                      <span className={cx("w-24 shrink-0 text-right text-xs", score ? "font-semibold text-accent" : "text-white/45")}>
+                        {score ? (
+                          <>
+                            <b className="font-display text-sm tabular-nums">{score}</b> {scoreLabel(score)}
+                          </>
+                        ) : score === UNSEEN ? (
+                          "Görmedim"
+                        ) : (
+                          "Puan ver"
+                        )}
+                      </span>
+                      <Icon name={answered(t) ? "edit" : "chevron_right"} className="shrink-0 text-[16px] text-white/40" />
+                    </button>
+                  </li>
+                );
+              }
               return (
                 <li
                   key={t.id}
@@ -277,7 +324,7 @@ export function VoteForm({
                         type="button"
                         role="radio"
                         aria-checked={score === n}
-                        onClick={() => setScores((s) => ({ ...s, [t.id]: n }))}
+                        onClick={() => rate(t.id, n)}
                         className={cx(
                           "h-10 rounded-lg font-display text-sm font-bold tabular-nums transition-colors",
                           score === n ? "bg-accent text-pitch-950" : "bg-white/10 text-white/70 hover:bg-white/20",
@@ -307,7 +354,8 @@ export function VoteForm({
               );
             })}
           </ul>
-        ))}
+          );
+        })}
 
         {tabDone && nextGroup && (
           <div className="px-3 pt-3">

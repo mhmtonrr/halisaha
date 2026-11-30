@@ -1461,5 +1461,9 @@ export async function submitSkillRating(fd: FormData) {
     await recomputeSkillsForVoter(createAdminClient(), user.id);
   });
   revalidatePath("/yetenek");
-  redirect("/yetenek?saved=1");
+  // "Kaydet, sıradaki": formdaki sıradaki oyuncu açılır; yoksa listeye dönülür
+  // (kaydedilen oyuncu sıradan çıktığı için ilerleme `n` = bu turda kaydedilen sayıyla taşınır)
+  const next = str(fd, "then") === "next" ? str(fd, "next") : "";
+  const done = (Number(str(fd, "done")) || 0) + 1;
+  redirect(next ? `/yetenek?saved=1&n=${done}&oyuncu=${encodeURIComponent(next)}` : "/yetenek?saved=1");
 }

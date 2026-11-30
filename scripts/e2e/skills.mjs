@@ -87,16 +87,21 @@ try {
   await aP.click("text=Yetenek değerlendirmesi");
   await aP.waitForURL(/\/yetenek/);
   await aP.screenshot({ path: `${SHOTS}/90-yetenek-sayfasi.png`, fullPage: true });
+  check("bekleyenler listesinde Barış", await aP.locator("a:has-text('Barış Bek')").isVisible());
+  await aP.click("a:has-text('Barış Bek')");
+  await aP.waitForURL(/oyuncu=/);
   const form = aP.locator("form:has-text('Barış Bek')");
+  const pick = (f, skill, n) => f.locator('[role="radiogroup"]').nth(skill).locator('[role="radio"]').nth(n - 1).click();
   check("Kaydet düğmesi puan verilene dek kapalı", await form.locator("button:has-text('En az bir yeteneği puanla')").isDisabled());
-  await form.locator("input[type=range]").nth(0).fill("9"); // HIZ
-  await form.locator("input[type=range]").nth(1).fill("8"); // ŞUT
+  check("hiçbir yetenek seçili başlamaz", (await form.locator('[role="radio"][aria-checked="true"]').count()) === 0);
+  await pick(form, 0, 9); // HIZ
+  await pick(form, 1, 8); // ŞUT
   await form.screenshot({ path: `${SHOTS}/91-yetenek-formu.png` });
-  await form.locator("button:has-text('Kaydet')").click();
+  await form.getByRole("button", { name: "Kaydet", exact: true }).click();
   await aP.waitForURL(/saved=1/, { timeout: 15000 });
   const { data: row } = await admin.from("skill_ratings").select("scores").eq("voter_id", a.id).eq("target_user", b.id).maybeSingle();
   check("arayüzden gelen değerlendirme kaydedildi (HIZ 9, ŞUT 8, diğerleri boş)", row?.scores?.HIZ === 9 && row.scores.ŞUT === 8 && !("PAS" in row.scores));
-  check("puanlanan kişi sıradan çıktı", (await aP.locator("form:has-text('Barış Bek')").count()) === 0);
+  check("puanlanan kişi sıradan çıktı", (await aP.locator("a:has-text('Barış Bek')").count()) === 0);
 
   // Sunucu yanıttan sonra hesaplar; en fazla ~15 sn bekle
   let skB = null;
@@ -109,9 +114,11 @@ try {
   check("HIZ ortalamanın üstünde (3 oy veren yüksek puan verdi)", skB?.skills?.HIZ > 65 && skB.voters === 3);
   check("tek kişinin puanladığı ŞUT henüz görünmez", skB?.skills?.ŞUT === null || skB?.skills?.ŞUT === undefined);
   // İkinci hedef: Ali, Cem'i de arayüzden düşük puanlar → Cem'in değeri (Deniz'le birlikte 2 oy veren) yeniden hesaplanır
+  await aP.click("a:has-text('Cem Orta')");
+  await aP.waitForURL(/oyuncu=/);
   const formC = aP.locator("form:has-text('Cem Orta')");
-  await formC.locator("input[type=range]").nth(0).fill("3");
-  await formC.locator("button:has-text('Kaydet')").click();
+  await pick(formC, 0, 3);
+  await formC.getByRole("button", { name: "Kaydet", exact: true }).click();
   await aP.waitForURL(/saved=1/, { timeout: 15000 });
   let skC = null;
   for (let i = 0; i < 15; i++) {

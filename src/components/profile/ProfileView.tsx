@@ -188,12 +188,14 @@ function GeneralPanel({
   stats,
   last5,
   upcoming,
+  rateSkillsHref,
 }: {
   person: Person;
   isMe: boolean;
   stats: ReturnType<typeof computeProfileStats> | null;
   last5: ProfileMatch[];
   upcoming: UpcomingMatch[];
+  rateSkillsHref?: string;
 }) {
   const p = person.profile;
   const keeper = p.position === "GK";
@@ -239,6 +241,11 @@ function GeneralPanel({
             isMe ? (
               <Link href="/yetenek" className="t-body-sm flex items-center gap-1 font-medium text-primary hover:text-primary-fixed-dim">
                 <span>Arkadaşlarını puanla</span>
+                <Icon name="arrow_forward" className="text-[16px]" />
+              </Link>
+            ) : rateSkillsHref ? (
+              <Link href={rateSkillsHref} className="t-body-sm flex items-center gap-1 font-medium text-primary hover:text-primary-fixed-dim">
+                <span>Yeteneklerini değerlendir</span>
                 <Icon name="arrow_forward" className="text-[16px]" />
               </Link>
             ) : undefined
@@ -675,6 +682,7 @@ export function ProfileView({
   viewerGroups,
   upcoming = [],
   settings,
+  rateSkillsHref,
 }: {
   base: string;
   tab: ProfileTab;
@@ -689,13 +697,15 @@ export function ProfileView({
   upcoming?: UpcomingMatch[];
   /** Ayarlar sekmesi içeriği (sadece kendi profil) */
   settings?: ReactNode;
+  /** Başkasının profilinde: yeteneklerini değerlendirebiliyorsam (birlikte 2+ maç, son 30 günde puanlamadım) bağlantı */
+  rateSkillsHref?: string;
 }) {
   const locked = stats === null || matches === null;
   const last5 = (matches ?? []).slice(0, 5).reverse();
   return (
     <>
       <Tabs base={base} active={tab} isMe={isMe} />
-      {tab === "genel" && <GeneralPanel person={person} isMe={isMe} stats={stats} last5={last5} upcoming={upcoming} />}
+      {tab === "genel" && <GeneralPanel person={person} isMe={isMe} stats={stats} last5={last5} upcoming={upcoming} rateSkillsHref={rateSkillsHref} />}
       {tab === "istatistik" &&
         (locked ? <LockedCard name={person.profile.displayName} /> : <StatsPanel person={person} stats={stats} noShows={noShows ?? 0} isMe={isMe} allMatches={matches ?? []} />)}
       {tab === "maclar" &&

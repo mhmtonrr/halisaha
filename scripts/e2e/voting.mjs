@@ -75,22 +75,25 @@ try {
   await A.goto(url1, { waitUntil: "networkidle" });
   const vs = A.locator('section[aria-label="Oylama"]');
   const row = (n) => A.locator("[data-vote-row]", { hasText: n });
+  // Yanıtlanan/sırası gelmeyen satır katlıdır: düğmeleri için önce açılır
+  const expand = async (n) => { if (!(await row(n).locator('[role="radio"]').count())) await row(n).locator("button").first().evaluate((el) => el.click()); return row(n); };
   const send = A.locator('button:has-text("Oylarımı gönder")');
   check("başlıkta süre, oy veren ve ilerleme", /kaldı/.test(await text(vs)) && (await text(vs)).includes("0/4") && (await text(vs)).includes("0/3"));
   check("kendim listede yok, 3 oyuncu", (await A.locator("[data-vote-row]").count()) === 3 && (await row("Ali Atak").count()) === 0);
   check("sekmeler: takımın ve rakipler", (await vs.locator('[role="tab"]').count()) === 2);
   check("puanlar boş başlar", (await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').count()) === 0);
   check("eksikken gönder kapalı", await send.isDisabled());
-  await row("Deniz Kaleci").locator('button:has-text("Görmedim")').evaluate((el) => el.click());
+  await (await expand("Deniz Kaleci")).locator('button:has-text("Görmedim")').evaluate((el) => el.click());
   check("'Görmedim' ilerlemeye sayılır, gönder yine kapalı", (await text(vs)).includes("1/3") && (await send.isDisabled()));
-  await row("Deniz Kaleci").locator('button:has-text("Görmedim")').evaluate((el) => el.click());
-  check("satırda gol/asist", (await row("Barış Bek").innerText()).includes("2 gol · 1 asist"));
+  await (await expand("Deniz Kaleci")).locator('button:has-text("Görmedim")').evaluate((el) => el.click());
+  check("satırda gol/asist", (await (await expand("Barış Bek")).innerText()).includes("2 gol · 1 asist"));
   const summary = A.locator('section[aria-label="Maç özeti"]');
   const sum = await text(summary);
   check("maç özeti: skor ve katkılar", ["2 gol", "1 asist", "3 kurtarış", "barış bek", "deniz kaleci"].every((x) => sum.includes(x)));
 
-  await row("Barış Bek").locator('[role="radio"]').nth(8).click(); // 9
-  await row("Barış Bek").locator('button:has-text("MVP")').click();
+  await (await expand("Barış Bek")).locator('[role="radio"]').nth(8).click(); // 9 (satır katlanır)
+  check("puanlanan satır katlandı", (await row("Barış Bek").locator('[role="radio"]').count()) === 0 && (await row("Barış Bek").innerText()).includes("9"));
+  await (await expand("Barış Bek")).locator('button:has-text("MVP")').click();
   check("ilerleme 1/3", (await text(vs)).includes("1/3"));
   check("taslak notu görünür", await A.locator("text=Taslak saklandı").isVisible());
   await A.evaluate(() => window.scrollTo(0, 0));
@@ -103,11 +106,13 @@ try {
   console.log("2) Cihazda taslak");
   await A.goto(BASE + "/", { waitUntil: "networkidle" });
   await A.goto(url1, { waitUntil: "networkidle" });
-  await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  await A.locator('[data-vote-row] [role="radio"][aria-checked="true"], [data-vote-row] button[aria-label*="9 puan"]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  await expand("Barış Bek");
   check("sayfadan çıkıp dönünce puan geri geldi", (await row("Barış Bek").locator('[role="radio"]').nth(8).getAttribute("aria-checked")) === "true");
   check("MVP seçimi geri geldi", (await row("Barış Bek").locator('button:has-text("MVP")').getAttribute("aria-pressed")) === "true");
   await A.reload({ waitUntil: "networkidle" });
-  await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  await A.locator('[data-vote-row] button[aria-label*="9 puan"]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  await expand("Barış Bek");
   check("yenilemede de korunur", (await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').count()) === 1);
 
   console.log("3) Sunucu eksik puanı reddeder");

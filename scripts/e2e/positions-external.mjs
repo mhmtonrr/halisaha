@@ -58,6 +58,8 @@ try {
       const t = 3 + ((j * 5 + Math.floor(Math.random() * 3)) % 7);
       await row.locator('[role="radio"]').nth(t - 1).click();
     }
+    // Hepsi puanlanınca satırlar katlıdır: MVP için görünen ilk satır açılır
+    await page.locator("[data-vote-row]:visible").first().locator("button").first().click();
     await page.locator('button:has-text("MVP"):visible').first().click();
     await page.click('button:has-text("Oylarımı gönder")'); await page.waitForURL(/voted=1/, { timeout: 30000 }); await page.waitForLoadState("networkidle");
   };

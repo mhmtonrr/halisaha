@@ -117,7 +117,7 @@ if (MODE === "is") {
   await step("a1-geliyorum", async () => { await go("/g/" + G["Trakya Yıldızları"] + "/m/" + ids.tGather); await p.getByRole("button", { name: "Geliyorum" }).first().click(); await p.waitForTimeout(2500); });
   await step("a2-oy-ver", async () => { await go("/g/" + G["Lüleburgaz Kartalları"] + "/m/" + ids.kVoting);
     for (const r of await p.locator("[data-vote-row]").all()) await r.locator("[role=radio]").nth(5 + Math.floor(Math.random()*3)).click();
-    await p.locator("[data-vote-row]").first().getByRole("button", { name: "MVP" }).click();
+    await p.locator("[data-vote-row]").first().locator("button").first().click(); await p.locator("[data-vote-row]").first().getByRole("button", { name: "MVP" }).click();
     await p.getByRole("button", { name: "Oylarımı gönder" }).click(); await p.waitForURL(/voted=1/, { timeout: 20000 }); });
   await step("a3-istek-kabul", async () => { await go("/g/" + G["Lüleburgaz Kartalları"] + "/istekler"); await p.getByRole("button", { name: "Takıma al" }).first().click(); await p.waitForTimeout(2500); });
   await step("a4-basvuru-kabul", async () => { await go("/g/" + G["Lüleburgaz Kartalları"] + "/m/" + ids.kGather); await p.getByRole("button", { name: "Kadroya al" }).first().click(); await p.waitForTimeout(2500); });
