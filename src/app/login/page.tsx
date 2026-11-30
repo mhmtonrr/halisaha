@@ -7,6 +7,7 @@ import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { matchWhen } from "@/lib/match-rules";
 import { MIN_AGE } from "@/lib/data";
 import type { Metadata } from "next";
+import { cache } from "react";
 
 /**
  * Davet bağlantılarını çeken önizleme botları oturumsuz olduğu için buraya yönlenir (3.5);
@@ -27,7 +28,8 @@ interface LinkPreview {
   team_size?: number | null;
 }
 
-async function previewText(next: string): Promise<[string, string]> {
+/** Davet/maç bağlantısının önizlemesi; başlık (metadata) ve sayfadaki davet kutusu aynı istekte paylaşır */
+const loadPreview = cache(async (next: string) => {
   const join = next.match(/^\/join\/([^/?#]+)/);
   const match = next.match(/^\/davet\/m\/([^/?#]+)/);
   let p: LinkPreview | null = null;
@@ -40,6 +42,11 @@ async function previewText(next: string): Promise<[string, string]> {
       p = null; // önizleme alınamazsa genel başlık
     }
   }
+  return { join: !!join, match: !!match, p };
+});
+
+async function previewText(next: string): Promise<[string, string]> {
+  const { join, match, p } = await loadPreview(next);
   if (join) {
     const what = p?.kind === "community" ? "gruba" : "takıma";
     return [
@@ -65,8 +72,11 @@ export default async function LoginPage({
   // Zaten giriş yapmışsa giriş ekranını gösterme
   const user = await getAuthUser();
   if (user) redirect(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+  const invite = next ? await loadPreview(next) : null;
   return (
     <main className="flex min-h-dvh flex-col justify-center py-10">
+      {/* Davet bağlantısından gelen ne için giriş yaptığını görsün (test turu 6.5) */}
+      {invite?.p && (invite.join || invite.match) && <InviteBox join={invite.join} p={invite.p} />}
       <div className="mb-10 text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-[0_0_24px_rgba(75,226,119,0.35)]"><Icon name="sports_soccer" fill className="text-[40px]" /></div>
         <h1 className="font-display text-3xl font-black tracking-tight">Halısaha</h1>
@@ -81,5 +91,34 @@ export default async function LoginPage({
         okuduğunu ve {MIN_AGE} yaşından büyük olduğunu kabul edersin.
       </p>
     </main>
+  );
+}
+
+function InviteBox({ join, p }: { join: boolean; p: LinkPreview }) {
+  const what = p.kind === "community" ? "gruba" : "takıma";
+  const detail = !join && p.played_at
+    ? [matchWhen(p.played_at, !!p.time_tbd), p.venue, p.team_size ? `${p.team_size}v${p.team_size}` : null].filter(Boolean).join(" · ")
+    : null;
+  return (
+    <div className="mb-6 flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 p-4">
+      <Icon name={join ? "group_add" : "sports_soccer"} fill className="shrink-0 text-[28px] text-primary" />
+      <div className="min-w-0">
+        <p className="font-semibold">
+          {join ? (
+            <>
+              <span className="text-primary">{p.name}</span> seni {what} davet ediyor
+            </>
+          ) : (
+            <>
+              <span className="text-primary">{p.name}</span> maçına çağrıldın
+            </>
+          )}
+        </p>
+        {detail && <p className="mt-0.5 text-sm text-on-surface-variant">{detail}</p>}
+        <p className="mt-1 text-xs text-on-surface-variant">
+          {join ? `Giriş yap ya da kayıt ol, ardından ${what} katıl.` : "Giriş yap ya da kayıt ol, ardından maça başvur."}
+        </p>
+      </div>
+    </div>
   );
 }

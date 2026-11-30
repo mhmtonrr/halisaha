@@ -22,7 +22,7 @@ async function loadFont(weight: number, text: string): Promise<ArrayBuffer | nul
 }
 
 export default async function OpenGraphImage() {
-  const text = TITLE + LINE + CHIPS.join("") + "OVR 87 SNT";
+  const text = TITLE + LINE + CHIPS.join("") + "PUAN 87 FV";
   const [bold, medium] = await Promise.all([loadFont(700, text), loadFont(500, text)]);
   const fonts = [
     ...(bold ? [{ name: "Grotesk", data: bold, weight: 700 as const, style: "normal" as const }] : []),
@@ -75,10 +75,11 @@ export default async function OpenGraphImage() {
           }}
         >
           <div style={{ fontSize: 96, fontWeight: 700, lineHeight: 1 }}>87</div>
-          <div style={{ fontSize: 34, fontWeight: 700 }}>SNT</div>
+          {/* Uygulamadaki kartla aynı adlar: mevki FV, genel puan "PUAN" (test turu 6.6) */}
+          <div style={{ fontSize: 34, fontWeight: 700 }}>FV</div>
           <div style={{ flex: 1, display: "flex" }} />
           <div style={{ height: 6, borderRadius: 3, background: "rgba(59,42,5,0.35)", display: "flex" }} />
-          <div style={{ marginTop: 16, fontSize: 30, fontWeight: 700 }}>OVR</div>
+          <div style={{ marginTop: 16, fontSize: 30, fontWeight: 700 }}>PUAN</div>
         </div>
       </div>
     ),
