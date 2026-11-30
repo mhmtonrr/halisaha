@@ -41,7 +41,7 @@ const maskEmail = (e: string | null) => {
 export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
   const filled = [s.name, s.city, s.district, s.position, s.foot, s.shirt, s.heightCm, s.weightKg, s.birthDate, s.photoUrl].filter((x) => x !== null && x !== "").length;
   const pct = Math.round((filled / 10) * 100);
-  const posText = s.position ? `${POSITION_NAME[s.position]} (${POSITION_LABEL[s.position]})` : null;
+  const posText = s.position ? POSITION_NAME[s.position] : null;
   const posCodes = [s.position, ...s.secondary].filter((x): x is Position => !!x).map((x) => POSITION_LABEL[x]).join(" / ");
 
   return (
@@ -164,7 +164,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
 
         <SettingsSection title="Destek & Bilgi">
           <SettingsLink href="/yardim" icon="help" tone="tertiary" title="Yardım Merkezi & SSS" subtitle="Puanlama, kadro ve hesap soruları" />
-          <SettingsLink href="/geri-bildirim" icon="rate_review" tone="primary" title="Geri Bildirim Gönder" subtitle="Halısaha Pro deneyimini birlikte geliştirelim" />
+          <SettingsLink href="/geri-bildirim" icon="rate_review" tone="primary" title="Geri Bildirim Gönder" subtitle="Halısaha deneyimini birlikte geliştirelim" />
           <SettingsLink href="/privacy" icon="policy" tone="outline" title="KVKK Aydınlatma Metni & Gizlilik" subtitle="Hangi verinin neden işlendiği, haklarınız" />
         </SettingsSection>
 

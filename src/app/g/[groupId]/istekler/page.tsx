@@ -14,6 +14,12 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Card, ErrorNote, Header, LinkButton, cx } from "@/components/ui";
 import { ProposalDecisions, type PendingProposal } from "../GroupExtras";
 
+// Karar sonrası onay mesajı (?ok=)
+const OK_TEXT: Record<string, string> = {
+  "katilma-kabul": "İstek kabul edildi; oyuncu artık üye ve haberi gitti.",
+  "katilma-red": "İstek reddedildi; oyuncuya bildirildi.",
+};
+
 // Bekleyen istekler (0044 pending_requests): her bölüm sadece karar verebilene dolu döner; boş sekme gösterilmez
 
 interface JoinReq {
@@ -76,10 +82,10 @@ export default async function PendingPage({
   searchParams,
 }: {
   params: Promise<{ groupId: string }>;
-  searchParams: Promise<{ sekme?: string; error?: string }>;
+  searchParams: Promise<{ sekme?: string; error?: string; ok?: string }>;
 }) {
   const { groupId } = await params;
-  const { sekme, error } = await searchParams;
+  const { sekme, error, ok } = await searchParams;
   const { supabase } = await requireUser();
 
   const { data: group } = await supabase.from("groups").select("id, name, kind").eq("id", groupId).maybeSingle();
@@ -105,6 +111,12 @@ export default async function PendingPage({
       />
       <Header title="İstekler" back={`/g/${groupId}`} />
       <ErrorNote message={error} />
+      {ok && OK_TEXT[ok] && (
+        <p className="mb-3 flex items-center gap-1.5 rounded-xl bg-primary/10 p-3 text-sm text-primary">
+          <Icon name="check_circle" fill className="text-[18px]" />
+          {OK_TEXT[ok]}
+        </p>
+      )}
 
       {tabs.length === 0 ? (
         <Card className="mt-2 text-center text-sm text-on-surface-variant">

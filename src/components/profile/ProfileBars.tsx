@@ -14,7 +14,7 @@ export function ProfileSubBar({ title, subtitle, back = "/", right }: { title: R
           <Icon name="arrow_back" className="text-[20px]" />
         </BackLink>
         <div className="flex min-w-0 flex-col">
-          <span className="t-headline-sm truncate text-on-surface">{title}</span>
+          <span className="t-headline-sm line-clamp-2 break-words leading-tight text-on-surface">{title}</span>
           <span className="t-label-caps truncate tracking-wider text-slate-300">{subtitle}</span>
         </div>
       </div>

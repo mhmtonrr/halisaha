@@ -86,5 +86,5 @@ export async function decideJoinRequest(fd: FormData) {
     if (accept) announceJoin(groupId, r.user_id as string, [user.id]);
   });
   revalidatePath(`/g/${groupId}`, "layout");
-  redirect(`${back}?sekme=katilma`);
+  redirect(`${back}?sekme=katilma&ok=${accept ? "katilma-kabul" : "katilma-red"}`);
 }

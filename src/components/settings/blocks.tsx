@@ -30,7 +30,7 @@ export function RowIcon({ icon, tone }: { icon: string; tone: Tone }) {
 export function RowText({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="truncate text-base font-semibold text-on-surface">{title}</span>
+      <span className="line-clamp-2 break-words text-base font-semibold leading-snug text-on-surface">{title}</span>
       {subtitle && <span className="t-body-sm truncate text-on-surface-variant">{subtitle}</span>}
     </div>
   );

@@ -157,6 +157,12 @@ await offer(T2);
 ok("aynı maçtan aynı takıma ikinci teklif olmaz", await fails(`select create_challenge_v2($1,$2)`, [M, B]));
 ok("aynı anda 4. takıma teklif olmaz", await fails(`select create_challenge_v2($1,$2)`, [M, T3]));
 ok("bekleyen rakipler tek satırda", (await q(`select name from match_pending_rivals(array[$1::uuid])`, [M]))[0].name.endsWith("+2"));
+ok("bekleyen rakibin teklif edilen tarihi de döner (0071)", !!(await q(`select proposed_at from match_pending_rivals(array[$1::uuid])`, [M]))[0].proposed_at);
+// Rakip takımın oyuncusu karşı tarafın maçına başvuramaz (0071); B'nin oyuncusu u5 bağlantıyla dener
+const codeM = (await q(`select match_invite_code($1) c`, [M]))[0].c;
+await as(5);
+ok("bekleyen teklifin rakip takım oyuncusu karşı tarafın maçına başvuramaz (0071)", await db.query(`select apply_match($1, null, $2)`, [M, codeM]).then(() => false, (e) => /Rakip takımın/.test(e.message)));
+await as(1);
 await as(6); await db.query(`select respond_challenge($1,true)`, [o2]);
 await db.exec("reset role");
 ok("ilk kabul eden rakip olur, diğer teklifler geri çekilir", (await q(`select count(*)::int c from match_challenges where from_match_id=$1 and status='cancelled'`, [M]))[0].c === 2);

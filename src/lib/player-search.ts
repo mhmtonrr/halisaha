@@ -57,8 +57,8 @@ export interface PlayerFilter {
 export type PlayerSort = "rating" | "rating-artan" | "yukselen" | "mac" | "guvenilir" | "isim" | SkillKey;
 
 export const SORT_OPTIONS: { value: PlayerSort; label: string }[] = [
-  { value: "rating", label: "Rating (yüksekten)" },
-  { value: "rating-artan", label: "Rating (düşükten)" },
+  { value: "rating", label: "Rating ↓" },
+  { value: "rating-artan", label: "Rating ↑" },
   { value: "yukselen", label: "Yükselenler (30 gün)" },
   { value: "mac", label: "En çok maç" },
   { value: "guvenilir", label: "En güvenilir" },
