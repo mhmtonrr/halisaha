@@ -25,6 +25,8 @@ interface JoinReq {
   district: string | null;
   message: string | null;
   overall: number | null;
+  /** Karta sayılan maç (0069; puan satırı yoksa 0) */
+  matches?: number;
   position: Position | null;
 }
 interface ListingReq {
@@ -142,8 +144,8 @@ export default async function PendingPage({
                         {formatRegion(r.city, r.district) || "Bölge yok"}
                       </div>
                     </div>
-                    {/* Puan satırı yoksa hiç maç oynamamış: başlangıç puanı deneyimli sanılmasın */}
-                    {r.overall == null ? (
+                    {/* Karta sayılan maçı yoksa başlangıç puanı deneyimli sanılmasın */}
+                    {r.overall == null || !r.matches ? (
                       <span className="shrink-0 rounded-md bg-surface-high px-2 py-1 text-xs font-semibold text-on-surface-variant">Yeni</span>
                     ) : (
                       <OvrBadge overall={r.overall} />
