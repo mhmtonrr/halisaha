@@ -8,7 +8,7 @@ import { RegionSelect } from "@/components/RegionSelect";
 import { Icon } from "@/components/Icon";
 import { chip, fieldCard, primaryButton, textareaClass } from "@/components/settings/blocks";
 import { ErrorNote, Input, Label, cx } from "@/components/ui";
-import { validateCardName } from "@/lib/card-name";
+import { validateCardName, validateRealName } from "@/lib/card-name";
 import { FOOT_NAME, MIN_AGE, MIN_BIRTH, POSITION_NAME, POSITIONS, type Foot, type Position } from "@/lib/data";
 import { cardSkills } from "@/lib/skills";
 
@@ -82,6 +82,8 @@ export function WelcomeWizard({
   /** Sadece açık adımın alanlarını doğrular; gizli adımlar tarayıcı doğrulamasını sessizce takmasın */
   function stepValid() {
     if (step === 0) {
+      const real = validateRealName(name);
+      if (!real.ok) return setError(real.error), false;
       const card = validateCardName(cardName);
       if (!card.ok) return setError(card.error), false;
     }

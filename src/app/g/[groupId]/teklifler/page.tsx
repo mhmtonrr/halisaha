@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/data";
 import { CHALLENGE_STATUS, getChallenges, type Challenge } from "@/lib/challenges-data";
 import { TeamBadge } from "@/components/TeamBadge";
 import { LiveRefresh } from "@/components/LiveRefresh";
-import { Badge, Card, ErrorNote, Header, SectionTitle } from "@/components/ui";
+import { Badge, Card, ErrorNote, Header, SectionTitle, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 
 /** Takımın maç teklifleri: gelenler (yanıt bekleyen), gönderilenler ve geçmiş */
@@ -96,12 +96,26 @@ export default async function ChallengesPage({
 
       {history.length > 0 && (
         <>
+          {/* Geçmiş kısa satırlar; ilk birkaçı açık, kalanı katlanır (inceleme 2.7) */}
           <SectionTitle>Geçmiş</SectionTitle>
-          <div className="space-y-3">
-            {history.map((c) => (
-              <ChallengeCard key={c.id} c={c} groupId={groupId} canAct={false} direction={c.from.id === groupId ? "out" : "in"} />
+          <Card className="divide-y divide-line p-0">
+            {history.slice(0, HISTORY_OPEN).map((c) => (
+              <HistoryRow key={c.id} c={c} groupId={groupId} />
             ))}
-          </div>
+          </Card>
+          {history.length > HISTORY_OPEN && (
+            <details className="group mt-2">
+              <summary className="cursor-pointer list-none py-2 text-center text-sm font-medium text-accent">
+                <span className="group-open:hidden">Eski teklifler ({history.length - HISTORY_OPEN})</span>
+                <span className="hidden group-open:inline">Eskileri gizle</span>
+              </summary>
+              <Card className="divide-y divide-line p-0">
+                {history.slice(HISTORY_OPEN).map((c) => (
+                  <HistoryRow key={c.id} c={c} groupId={groupId} />
+                ))}
+              </Card>
+            </details>
+          )}
         </>
       )}
 
@@ -109,6 +123,40 @@ export default async function ChallengesPage({
         <p className="mt-4 text-center text-xs text-muted">Teklifleri takımın kaptanı ve yetkilileri yanıtlar.</p>
       )}
     </main>
+  );
+}
+
+const HISTORY_OPEN = 5;
+
+/** Geçmiş teklif: rakip, tarih ve oynandıysa skor (G/B/M rengiyle); yoksa durum */
+function HistoryRow({ c, groupId }: { c: Challenge; groupId: string }) {
+  const other = c.from.id === groupId ? c.to : c.from;
+  const s = c.myScore;
+  const tone = !s ? "" : s.us > s.them ? "bg-primary/15 text-primary" : s.us < s.them ? "bg-error/15 text-error" : "bg-surface-highest text-on-surface-variant";
+  const body = (
+    <>
+      <TeamBadge id={other.id} name={other.name} color={other.color} logo={other.logo} size="sm" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{other.name}</span>
+        <span className="block truncate text-xs text-muted">
+          {c.from.id === groupId ? "Gönderilen" : "Gelen"} · {c.proposedTbd ? matchWhen(c.proposedAt, true) : formatDate(c.proposedAt)}
+        </span>
+      </span>
+      {s ? (
+        <span className={cx("shrink-0 rounded-md px-2 py-1 font-display text-sm font-bold tabular-nums", tone)}>
+          {s.us} - {s.them}
+        </span>
+      ) : (
+        <Badge tone={CHALLENGE_STATUS[c.status].tone}>{CHALLENGE_STATUS[c.status].label}</Badge>
+      )}
+    </>
+  );
+  return c.myMatchId ? (
+    <Link href={`/g/${groupId}/m/${c.myMatchId}`} className="flex items-center gap-3 px-3 py-2.5">
+      {body}
+    </Link>
+  ) : (
+    <div className="flex items-center gap-3 px-3 py-2.5">{body}</div>
   );
 }
 

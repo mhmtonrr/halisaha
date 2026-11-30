@@ -3,7 +3,7 @@
 import { logoFromForm, logoPath, logoUrl } from "@/lib/crest";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { FEATURED_TAG, loadFeatured, type Featured } from "@/lib/featured-data";
-import { validateCardName } from "@/lib/card-name";
+import { validateCardName, validateRealName } from "@/lib/card-name";
 import { cardPhotoPath, cardPhotoUrl } from "@/lib/card-photo";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
@@ -143,8 +143,9 @@ export async function updatePersonal(fd: FormData) {
   const { supabase, user } = await requireUser();
   const card = validateCardName(str(fd, "cardName"));
   if (!card.ok) fail(PERSONAL, card.error);
-  const name = str(fd, "name");
-  if (name.length < 2) fail(PERSONAL, "Ad soyad en az 2 karakter olmalı");
+  const real = validateRealName(str(fd, "name"), user.email?.split("@")[0]);
+  if (!real.ok) fail(PERSONAL, real.error);
+  const name = real.value;
   const city = str(fd, "city");
   if (!isProvince(city)) fail(PERSONAL, "İlini seç");
   const birth = str(fd, "birthDate");
@@ -293,8 +294,9 @@ export async function completeOnboarding(fd: FormData): Promise<{ error: string 
   const rawNext = str(fd, "next");
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/hosgeldin") ? rawNext : "/";
 
-  const name = str(fd, "name");
-  if (name.length < 2) return { error: "Ad soyad en az 2 karakter olmalı" };
+  const real = validateRealName(str(fd, "name"), user.email?.split("@")[0]);
+  if (!real.ok) return { error: real.error };
+  const name = real.value;
   const card = validateCardName(str(fd, "cardName"));
   if (!card.ok) return { error: card.error };
   const birth = str(fd, "birthDate");

@@ -37,6 +37,8 @@ export interface Challenge {
   /** Bekleyen teklifte sırası gelen takım (0044; karşı teklifle değişir) */
   awaitingGroupId: string | null;
   proposedTbd: boolean;
+  /** Bu takımın maçı bittiyse skor, bu takımın gözünden (rakip maçında score_a = biz) */
+  myScore: { us: number; them: number } | null;
 }
 
 const TEAM_COLS = "id, name, color, logo, city, district";
@@ -54,7 +56,7 @@ type Row = {
   proposed_tbd: boolean;
   from_group: TeamRef | TeamRef[] | null;
   to_group: TeamRef | TeamRef[] | null;
-  matches: { id: string; group_id: string; status: string }[] | null;
+  matches: { id: string; group_id: string; status: string; score_a: number | null; score_b: number | null }[] | null;
 };
 
 /** Bir takımın gönderdiği ve aldığı teklifler, en yeni önce */
@@ -65,7 +67,7 @@ export async function getChallenges(supabase: SupabaseClient, groupId: string): 
       `id, proposed_at, venue, fee_note, message, team_size, status, created_at, awaiting_group_id, proposed_tbd,
        from_group:groups!match_challenges_from_group_id_fkey(${TEAM_COLS}),
        to_group:groups!match_challenges_to_group_id_fkey(${TEAM_COLS}),
-       matches!matches_challenge_id_fkey(id, group_id, status)`,
+       matches!matches_challenge_id_fkey(id, group_id, status, score_a, score_b)`,
     )
     .or(`from_group_id.eq.${groupId},to_group_id.eq.${groupId}`)
     .order("created_at", { ascending: false })
@@ -93,6 +95,7 @@ export async function getChallenges(supabase: SupabaseClient, groupId: string): 
         awaitingGroupId: r.awaiting_group_id,
         proposedTbd: r.proposed_tbd,
         matchStatus: theirs?.status ?? null,
+        myScore: mine && mine.score_a !== null && mine.score_b !== null ? { us: mine.score_a, them: mine.score_b } : null,
       },
     ];
   });

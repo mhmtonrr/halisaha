@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { validateRealName } from "@/lib/card-name";
 
 /** İstek başına tek istemci (cache): aynı istekte layout, sayfa ve yardımcılar aynı örneği paylaşır */
 export const createClient = cache(async () => {
@@ -46,8 +47,9 @@ export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
 /** Karşılamayı bitirmiş mi (istek başına bir sorgu) */
 const isOnboarded = cache(async (userId: string): Promise<boolean> => {
   const supabase = await createClient();
-  const { data: profile } = await supabase.from("profiles").select("onboarded_at").eq("id", userId).maybeSingle();
-  return !!profile?.onboarded_at;
+  const { data: profile } = await supabase.from("profiles").select("onboarded_at, display_name").eq("id", userId).maybeSingle();
+  // Eski hesaplarda e-postadan türemiş ad ("e6180023") kalmış olabilir: gerçek ad girilene kadar karşılamaya döner
+  return !!profile?.onboarded_at && validateRealName(profile.display_name).ok;
 });
 
 /**

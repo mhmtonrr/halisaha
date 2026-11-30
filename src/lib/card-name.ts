@@ -73,6 +73,26 @@ export function validateCardName(input: string | null | undefined): CardNameResu
   return { ok: true, value: v };
 }
 
+// ---- Ad soyad (gerçek ad): doğrulama ----
+
+export type RealNameResult = { ok: true; value: string } | { ok: false; error: string };
+
+/**
+ * Ad soyad: en az iki kelime, her biri en az 2 harf; rakam yok (e-postadan türeyen "e6180023" gibi adlar geçmesin).
+ * Harf dışında yalnızca boşluk, kesme, tire ve nokta. `emailPrefix` verilirse ona eşit ad reddedilir.
+ */
+export function validateRealName(input: string | null | undefined, emailPrefix?: string | null): RealNameResult {
+  const v = (input ?? "").trim().replace(/\s+/g, " ");
+  if (v.length < 5 || v.length > 40) return { ok: false, error: "Ad soyad 5-40 karakter olmalı." };
+  if (!/^[A-Za-zÀ-ÖØ-öø-ɏ '’.-]+$/.test(v)) return { ok: false, error: "Ad soyadda rakam veya simge olmasın; gerçek adını yaz." };
+  const parts = v.split(" ").filter((w) => (w.match(/[A-Za-zÀ-ÖØ-öø-ɏ]/g) ?? []).length >= 2);
+  if (parts.length < 2) return { ok: false, error: "Adını ve soyadını birlikte yaz (örn. Ahmet Yılmaz)." };
+  if (emailPrefix && v.toLocaleLowerCase("tr-TR") === emailPrefix.toLocaleLowerCase("tr-TR"))
+    return { ok: false, error: "E-posta adın yerine gerçek adını yaz." };
+  if (hasProfanity(v)) return { ok: false, error: "Bu ad uygun değil, gerçek adını yaz." };
+  return { ok: true, value: v };
+}
+
 /** Kartta gösterilecek ad: kart adı doluysa o, değilse gerçek ad; ikisi de kısaltma kuralından geçer */
 export function cardDisplayName(realName: string, cardName?: string | null, max = CARD_NAME_MAX): string {
   return fitCardName(cardName?.trim() ? cardName : realName, max);

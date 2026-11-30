@@ -45,7 +45,7 @@ her sorgu/kimlik çağrısı okyanus aşıyordu. Yapılanlar: `vercel.json` `reg
 `next.config.ts` `staleTimes.dynamic = 20` (ziyaret edilen sayfalar istemcide 20 sn önbellekte; sunucu eylemi `revalidatePath` ve `router.refresh` geçersiz kılar). **Tuzak: kök `loading.tsx` ekleme** — verili kullanıcıda
 `?sekme=` gibi aynı sayfa arama-parametresi gezintisinin URL'sini asla tamamlatmadı (e2e `profile`); menü artık veri beklediği için testlerde çekmece içeriği `waitFor` ile beklenir.
 
-**Karşılama**: `profiles.onboarded_at` boşsa `requireUser()` kullanıcıyı `/hosgeldin?next=...` sayfasına yollar
+**Karşılama**: `profiles.onboarded_at` boşsa veya ad `validateRealName` kuralına uymuyorsa (iki kelime, rakam yok; `card-name.ts`) `requireUser()` kullanıcıyı `/hosgeldin?next=...` sayfasına yollar
 (middleware `x-pathname` başlığı ile). Karşılama sayfası `requireUser({ allowIncomplete: true })` kullanır.
 **Sihirbaz** (`WelcomeWizard`, kullanıcı kararı 2026-11-27): 4 adım (ad/kart adı/doğum tarihi (zorunlu, en az 13 yaş: `MIN_AGE`/`validBirthDate` data.ts, kullanıcı kararı 2026-11-30; ayarlarda da zorunlu; karar öncesi kayıtlı hesaplardan zorla istenmez) → il/ilçe → mevki, ayak, forma no, boy, kilo, hakkımda → kart fotoğrafı); üstteki kart
 yazdıkça güncellenir ve başlangıç ratingini (65) gösterir. Tüm adımlar tek formda gizlenip gösterilir; `completeOnboarding` son adımda tek seferde kaydeder ve hatayı yönlendirmeden döndürür

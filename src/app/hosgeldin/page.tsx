@@ -4,6 +4,7 @@ import { canonicalDistrict } from "@/lib/regions";
 import { DEFAULT_OVERALL } from "@/lib/rating";
 import { maxBirthDate } from "@/lib/data";
 import { WelcomeWizard } from "./WelcomeWizard";
+import { validateRealName } from "@/lib/card-name";
 
 const PROFILE_COLUMNS =
   "display_name, card_name, photo_url, city, district, preferred_position, secondary_positions, preferred_foot, shirt_number, height_cm, weight_kg, bio, onboarded_at";
@@ -17,11 +18,13 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
     supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", user.id).single(),
     supabase.from("profile_private").select("birth_date").eq("user_id", user.id).maybeSingle(),
   ]);
-  if (profile?.onboarded_at) redirect(next);
-
-  // E-postadan türetilmiş isimleri (ör. "e6180023") önermeyelim
+  // Ad geçerliyse karşılama bitmiş sayılır (requireUser ile aynı kural); değilse eski hesap da gerçek adını girer
   const emailPrefix = user.email?.split("@")[0];
-  const name = profile?.display_name && profile.display_name !== emailPrefix ? profile.display_name : "";
+  const nameOk = validateRealName(profile?.display_name, emailPrefix).ok;
+  if (profile?.onboarded_at && validateRealName(profile.display_name).ok) redirect(next);
+
+  // E-postadan türetilmiş veya geçersiz adları (ör. "e6180023") önermeyelim
+  const name = nameOk ? profile!.display_name : "";
 
   return (
     <WelcomeWizard
