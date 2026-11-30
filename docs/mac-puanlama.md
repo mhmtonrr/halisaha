@@ -32,7 +32,7 @@
 
 **Maç**: `kind` internal (kendi aramızda, A/B takımı) / external (rakibe karşı; tüm kadro A, score_a=biz).
 Durum: planned → voting (skor girilince, 24 saat) → closed. Takımlar arası maçta planned → played (skor onayı) → voting. Maça özel mevki `match_players.position`.
-Skor ancak maç başlayınca girilir (`matchStarted`, match-rules.ts: saat belliyse maç saati, değilse maç günü; form + `submitResult`, DB'de kural yok). Skoru giremeyene maç ekranında "Skor bekleniyor: maçı açan X ya da yetkililer girecek"; girebilene (açan/kaptan/yönetici) ana sayfa Yapılacaklar'da "Skoru gir".
+Skor ancak maç başlayınca girilir (`matchStarted`, match-rules.ts: saat belliyse maç saati, değilse maç günü; form + `submitResult`; API'den doğrudan güncellemeyi 0067 tetikleyicisi kapatır, yalnızca `authenticated` için, servis anahtarı/RPC etkilenmez). Skoru giremeyene maç ekranında "Skor bekleniyor: maçı açan X ya da yetkililer girecek"; girebilene (açan/kaptan/yönetici) ana sayfa Yapılacaklar'da "Skoru gir".
 
 **Puanlama** (`src/lib/rating.ts`; formül ve sınırlar: `docs/puanlama-tasarimi.md`): oy veren bazlı dengeleme, eğilim
 düzeltmesi, takım farkı sınırı ve rakip payı (bağlı maçta), uç oy atma, ±0.15 sonuç etkisi → maç puanı 1-10; kart

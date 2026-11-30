@@ -60,6 +60,7 @@ await as(4);
 ok("üye misafir ekleyemez", await fails(`select add_match_guest($1, 'Misafir Can', null)`, [M3]));
 await as(2);
 ok("yetkili başkasının maçına misafir ekler", !!(await q(`select add_match_guest($1, 'Misafir Can', 'GK') id`, [M3]))[0].id);
+ok("maç saatinden önce oylama açılamaz (0067)", await fails(`update matches set status='voting', score_a=1, score_b=0 where id=$1`, [M3]));
 await db.exec("reset role");
 await db.query(`update matches set status='voting', score_a=1, score_b=0, voting_deadline=now() + interval '1 day' where id=$1`, [M1]);
 await as(1);

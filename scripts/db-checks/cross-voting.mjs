@@ -43,6 +43,8 @@ await db.exec("reset role");
 const kickoff = (await q(`select played_at from matches where id=$1`, [mA]))[0].played_at;
 await as(1); await db.query(`select confirm_match($1, $2)`, [mA, kickoff]);
 await as(3); await db.query(`select confirm_match($1, $2)`, [mB, kickoff]);
+// Skor maç saatinden sonra girilir (0067): maç saati geçmişe alınır
+await db.exec("reset role"); await db.query(`update matches set played_at = now() - interval '2 hours' where id in ($1, $2)`, [mA, mB]);
 await as(1); await db.query(`update matches set score_a=3, score_b=2, status='played' where id=$1`, [mA]);
 await as(3); await db.query(`update matches set score_a=2, score_b=3, status='played' where id=$1`, [mB]);
 ok("bağlı maç skor eşleştirilmeden API'den oylamaya açılamaz", await fails(`update matches set status='voting' where id=$1`, [mB]));

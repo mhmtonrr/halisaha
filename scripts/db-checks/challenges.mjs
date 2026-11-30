@@ -92,6 +92,11 @@ await as(3);
 await db.query(`select confirm_match($1, $2)`, [mB, kickoff]);
 ok("ikinci onayla iki maç birden kesinleşir", (await planned()) === 2);
 await as(1);
+ok("maç saatinden önce skor girilemez (0067)", await fails(`update matches set score_a=5, score_b=3, status='played' where id=$1`, [mA]));
+// Maç oynandı: iki tarafın maç saati geçmişe alınır
+await db.exec("reset role");
+await db.query(`update matches set played_at = now() - interval '2 hours' where challenge_id=$1`, [ch]);
+await as(1);
 
 // --- skor eşleşmesi
 ok("planlanmış maçta eşleştirme yapılamaz", await fails(`select settle_linked_match($1)`, [mA]));
