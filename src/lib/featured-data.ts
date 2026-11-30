@@ -177,11 +177,27 @@ async function linkedResults(): Promise<TeamFormRow[]> {
 /** Aramada görünme ayarı değişince hemen yenilenir (actions.ts) */
 export const FEATURED_TAG = "featured";
 const opts = { revalidate: 300, tags: [FEATURED_TAG] };
-const cachedMvps = unstable_cache(weeklyMvps, ["featured-mvps-v2"], opts);
-const cachedRisers = unstable_cache(risingStars, ["featured-risers-v3"], opts);
-const cachedPlayers = unstable_cache(playersPool, ["featured-players-v4"], opts);
-const cachedTeams = unstable_cache(teamsPool, ["featured-teams-v3"], opts);
-const cachedResults = unstable_cache(linkedResults, ["featured-results-v2"], opts);
+/** Önbellekten gelen veri bundan eskiyse beklemeden taze okunur */
+const MAX_AGE = 10 * 60 * 1000;
+
+/**
+ * 5 dk önbellek, ama süresi geçmiş kayıt geri verilmez (inceleme 1.4): unstable_cache süresi dolunca ilk isteğe yine
+ * ESKİ veriyi verip arkada yeniler; az ziyaretli bölgede bu veri günlerce eski olabilir ve iki kişi aynı bölgede farklı
+ * liste görür. Kayıt okunma zamanıyla saklanır, MAX_AGE'den eskiyse doğrudan veritabanından okunur.
+ */
+function cached<A extends unknown[], T>(fn: (...args: A) => Promise<T>, key: string): (...args: A) => Promise<T> {
+  const store = unstable_cache(async (...args: A) => ({ at: Date.now(), data: await fn(...args) }), [key], opts);
+  return async (...args: A) => {
+    const hit = await store(...args);
+    return Date.now() - hit.at > MAX_AGE ? fn(...args) : hit.data;
+  };
+}
+
+const cachedMvps = cached(weeklyMvps, "featured-mvps-v3");
+const cachedRisers = cached(risingStars, "featured-risers-v4");
+const cachedPlayers = cached(playersPool, "featured-players-v5");
+const cachedTeams = cached(teamsPool, "featured-teams-v4");
+const cachedResults = cached(linkedResults, "featured-results-v3");
 
 /** Keşfet sıralamaları için: takım başına form ve G/B/M (öne çıkanlarla aynı kaynak ve önbellek) */
 export async function loadTeamForms() {

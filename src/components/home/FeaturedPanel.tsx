@@ -106,7 +106,7 @@ function TeamsTabs({ f, where, v }: { f: Featured; where: string; v: Viewer }) {
           key: "rating",
           label: "Rating",
           content: (
-            <TeamsList rows={f.teams.map((team) => ({ team, value: team.rating }))} unit="PUAN" v={v} empty={`${where} için henüz sıralanacak takım yok. Takımlar maç oynadıkça burada sıralanır.`} />
+            <TeamsList rows={f.teams.map((team) => ({ team, value: team.rating }))} unit="PUAN" v={v} empty={`${where} için henüz puanlı maç oynamış takım yok. Takımlar maç oynadıkça burada sıralanır.`} />
           ),
         },
         {

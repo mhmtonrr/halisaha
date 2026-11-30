@@ -34,13 +34,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const { error, left, deleted } = await searchParams;
   const { supabase, user } = await requireUser();
 
-  const [{ data: profile }, memberships] = await Promise.all([
+  const [{ data: profile }, memberships, { data: loanRows }] = await Promise.all([
     supabase.from("profiles").select("display_name, photo_url, city, district").eq("id", user.id).single(),
     getMemberships(supabase, user.id),
+    // Ödünç oynadığım maçlar (takımın üyesi değilim, ama maçın kadrosundayım): oylamaya geçince oy vermem gerekir
+    supabase.from("group_players").select("id, group_id, groups(name)").eq("user_id", user.id).eq("is_loan", true),
   ]);
+  const loans = loanRows ?? [];
 
   const groupIds = memberships.map((m) => m.group.id);
-  await Promise.all(groupIds.map((id) => finalizeExpired(id)));
+  // Süresi dolan oylamalar: üyesi olduğum ve ödünç oynadığım tüm gruplar için tek sorgu
+  await finalizeExpired([...new Set([...groupIds, ...loans.map((l) => l.group_id as string)])]);
   const [{ data: active }, { data: myVotes }, { data: unreadRows }, { data: myEntryRows }, { data: listingRows }] = await Promise.all([
     groupIds.length
       ? supabase
@@ -89,10 +93,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     }))
     .filter((r) => r.parts.length > 0);
 
-  // Ödünç oynadığım maçlar (takımın üyesi değilim, ama maçın kadrosundayım): oylamaya geçince oy vermem gerekir
-  const { data: loanRows } = await supabase.from("group_players").select("id, group_id, groups(name)").eq("user_id", user.id).eq("is_loan", true);
-  const loans = loanRows ?? [];
-  await Promise.all([...new Set(loans.map((l) => l.group_id))].map((id) => finalizeExpired(id)));
   const loanIds = loans.map((l) => l.id);
   const [{ data: loanMatchRows }, { data: loanVoteRows }] = loanIds.length
     ? await Promise.all([

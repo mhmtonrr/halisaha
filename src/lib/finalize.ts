@@ -429,10 +429,14 @@ export async function provisionalScores(matchId: string, userId: string): Promis
  * Süresi dolmuş oylamaları kapatır. Grup sayfaları açılınca o grup için; günlük cron grupsuz (hepsi, en fazla 50 maç)
  * çağırır ki kimse sayfa açmasa da sonuçlar açıklansın. Kaç maç kapattığını döndürür.
  */
-export async function finalizeExpired(groupId?: string): Promise<number> {
+export async function finalizeExpired(groupId?: string | string[]): Promise<number> {
+  // Boş liste: kontrol edilecek grup yok (tüm grupları taramaz)
+  if (Array.isArray(groupId) && !groupId.length) return 0;
   const admin = createAdminClient();
   let q = admin.from("matches").select("id").eq("status", "voting").lt("voting_deadline", new Date().toISOString());
-  if (groupId) q = q.eq("group_id", groupId);
+  // Birden çok grup tek sorguda (ana sayfa: grup başına ayrı istek yerine)
+  if (Array.isArray(groupId)) q = q.in("group_id", groupId);
+  else if (groupId) q = q.eq("group_id", groupId);
   const { data } = await q.order("voting_deadline").limit(50);
   let closed = 0;
   for (const m of data ?? []) if (await finalizeMatch(m.id)) closed++;

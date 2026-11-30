@@ -150,7 +150,7 @@ function NewTeams({ teams }: { teams: TeamSummary[] }) {
 /** Takım satırındaki maç özeti; seri/aktiflik/averaj sıralamasında ilgili değer de yazar */
 function TeamRecord({ form, sort }: { form: TeamForm; sort: TeamSort }) {
   if (!form.played) {
-    return sort === "rating" || sort === "isim" || sort === "kadro" ? null : <div className="text-xs text-muted/70">Henüz maç yok</div>;
+    return sort === "rating" || sort === "isim" || sort === "kadro" ? null : <div className="text-xs text-muted/70">Uygulamada maçı yok</div>;
   }
   const extra =
     sort === "seri" ? `${form.streak} maçlık seri`
@@ -159,7 +159,8 @@ function TeamRecord({ form, sort }: { form: TeamForm; sort: TeamSort }) {
     : null;
   return (
     <div className="truncate text-xs text-on-surface-variant">
-      {form.played} maç · {form.wins}G {form.draws}B {form.losses}M · %{winRate(form)}
+      {/* Takım sayfasından az olabilir: sadece uygulamadaki rakiplerle oynananlar (inceleme 1.3) */}
+      Uygulamada {form.played} maç · {form.wins}G {form.draws}B {form.losses}M · %{winRate(form)}
       {extra && <b className="text-accent"> · {extra}</b>}
     </div>
   );

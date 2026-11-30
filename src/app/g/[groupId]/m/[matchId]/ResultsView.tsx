@@ -60,10 +60,14 @@ export async function ResultsView({
   isTeam: boolean;
 }) {
   const { supabase } = await requireUser();
-  const { data: results } = await supabase
-    .from("match_results")
-    .select("player_id, match_score, votes_received, rating_before, rating_after, is_mvp, skipped")
-    .eq("match_id", matchId);
+  // Sonuçlar ve takım tablosunun kadrosu birbirinden bağımsız: aynı anda okunur
+  const [{ data: results }, squad] = await Promise.all([
+    supabase
+      .from("match_results")
+      .select("player_id, match_score, votes_received, rating_before, rating_after, is_mvp, skipped")
+      .eq("match_id", matchId),
+    isTeam ? getGroupSummaries(supabase, groupId).then((s) => s.filter(isSquadMember)) : Promise.resolve([]),
+  ]);
   const byId = new Map((results ?? []).map((r) => [r.player_id, r]));
   // Kadro eksikse hiçbir kart işlemez: oynamayanlar da nedenini görsün
   const shortRoster = !!results?.length && results.every((r) => r.skipped === "roster");
@@ -75,7 +79,6 @@ export async function ResultsView({
   const mvp = rows.find((x) => x.r?.is_mvp);
   const myIndex = rows.findIndex((x) => x.p.id === myId);
   const mine = myIndex >= 0 && rows[myIndex].r ? { ...rows[myIndex], r: rows[myIndex].r! } : null;
-  const squad = isTeam ? (await getGroupSummaries(supabase, groupId)).filter(isSquadMember) : [];
 
   const mvpScore = ratedScore(mvp?.r);
   const myScore = ratedScore(mine?.r);
