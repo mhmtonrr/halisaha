@@ -43,9 +43,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const loans = loanRows ?? [];
 
   const groupIds = memberships.map((m) => m.group.id);
-  // Süresi dolan oylamalar: üyesi olduğum ve ödünç oynadığım tüm gruplar için tek sorgu
-  await finalizeExpired([...new Set([...groupIds, ...loans.map((l) => l.group_id as string)])]);
-  const [{ data: active }, { data: myVotes }, { data: unreadRows }, { data: myEntryRows }, { data: listingRows }] = await Promise.all([
+  const adminTeamIds = memberships.filter((m) => m.group.kind === "team" && m.role !== "member").map((m) => m.group.id);
+  // Yönettiğim gruplardaki bekleyen istekler (katılma, ilan onayı, öneri, başvuru; 0044); teklif sayısıyla aynı anda
+  const managedIds = memberships.filter((m) => m.role !== "member").map((m) => m.group.id);
+  const loanIds = loans.map((l) => l.id);
+  // Hız (2026-11-30): üyeliklere bağlı her şey tek turda
+  const loadMain = () => Promise.all([
     groupIds.length
       ? supabase
           .from("matches")
@@ -71,16 +74,28 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     groupIds.length
       ? supabase.from("match_listings").select("id, match_id, positions").in("target_group_id", groupIds).eq("status", "active").limit(10)
       : Promise.resolve({ data: [] as never[] }),
-  ]);
-  const unread = new Map(((unreadRows ?? []) as { group_id: string; unread: number }[]).map((u) => [u.group_id, u.unread]));
-
-  const adminTeamIds = memberships.filter((m) => m.group.kind === "team" && m.role !== "member").map((m) => m.group.id);
-  // Yönettiğim gruplardaki bekleyen istekler (katılma, ilan onayı, öneri, başvuru; 0044); teklif sayısıyla aynı anda
-  const managedIds = memberships.filter((m) => m.role !== "member").map((m) => m.group.id);
-  const [incoming, { data: pendingRows }] = await Promise.all([
     countIncoming(supabase, adminTeamIds),
     managedIds.length ? supabase.rpc("my_pending_counts") : Promise.resolve({ data: [] }),
+    // Ödünç oynadığım ve oylamadaki maçlar, ve o kimliklerle verdiğim oylar
+    loanIds.length
+      ? supabase
+          .from("match_players")
+          .select("player_id, matches!inner(id, group_id, played_at, kind, opponent_name, status)")
+          .in("player_id", loanIds)
+          .eq("matches.status", "voting")
+      : Promise.resolve({ data: [] as never[] }),
+    loanIds.length ? supabase.from("votes").select("match_id").in("voter_id", loanIds) : Promise.resolve({ data: [] as never[] }),
   ]);
+  // Süresi dolan oylamalar (üyesi olduğum ve ödünç oynadığım gruplar, tek sorgu) okumayla aynı anda kontrol edilir;
+  // bir maç kapandıysa (seyrek) maç durumları değiştiği için ana veri yeniden okunur
+  const [closedNow, firstMain] = await Promise.all([
+    finalizeExpired([...new Set([...groupIds, ...loans.map((l) => l.group_id as string)])]),
+    loadMain(),
+  ]);
+  const [{ data: active }, { data: myVotes }, { data: unreadRows }, { data: myEntryRows }, { data: listingRows }, incoming, { data: pendingRows }, { data: loanMatchRows }, { data: loanVoteRows }] =
+    closedNow > 0 ? await loadMain() : firstMain;
+  const unread = new Map(((unreadRows ?? []) as { group_id: string; unread: number }[]).map((u) => [u.group_id, u.unread]));
+
   const pendingByGroup = ((pendingRows ?? []) as { group_id: string; group_name: string; joins: number; listings: number; proposals: number; applications: number }[])
     .map((r) => ({
       ...r,
@@ -93,17 +108,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     }))
     .filter((r) => r.parts.length > 0);
 
-  const loanIds = loans.map((l) => l.id);
-  const [{ data: loanMatchRows }, { data: loanVoteRows }] = loanIds.length
-    ? await Promise.all([
-        supabase
-          .from("match_players")
-          .select("player_id, matches!inner(id, group_id, played_at, kind, opponent_name, status)")
-          .in("player_id", loanIds)
-          .eq("matches.status", "voting"),
-        supabase.from("votes").select("match_id").in("voter_id", loanIds),
-      ])
-    : [{ data: [] }, { data: [] }];
   const loanVoted = new Set((loanVoteRows ?? []).map((v) => v.match_id));
   type LoanMatch = { id: string; group_id: string; played_at: string; kind: string; opponent_name: string | null; status: string };
   const loanToVote = (loanMatchRows ?? []).flatMap((r) => {
@@ -142,9 +146,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   // Bağlı maçta rakibin onayı: yönettiğim toplanan maçların karşı tarafı
   const managedGathering = matches.filter((m) => m.status === "gathering" && isManager(m));
   const linkedIds = managedGathering.flatMap((m) => (m.challenge_id ? [m.challenge_id as string] : []));
-  const { data: sides } = linkedIds.length
-    ? await supabase.from("matches").select("id, challenge_id, confirmed_at").in("challenge_id", linkedIds)
-    : { data: [] };
+  const listingIds = [...new Set((listingRows ?? []).map((l) => l.match_id as string))].filter((id) => !entryOf.has(id) && !matches.some((m) => m.id === id && m.inRoster));
+  // Son tur, hepsi aynı anda: rakip tarafın onayı, ilan özetleri, kartlardaki ekler (ilan maçları için de; gösterilmeyen
+  // ilanın eki okunur ama kullanılmaz, ayrı bir tur beklemekten ucuz)
+  const [{ data: sides }, { data: listingOverview }, extras] = await Promise.all([
+    linkedIds.length
+      ? supabase.from("matches").select("id, challenge_id, confirmed_at").in("challenge_id", linkedIds)
+      : Promise.resolve({ data: [] as { id: string; challenge_id: string; confirmed_at: string | null }[] }),
+    listingIds.length ? supabase.rpc("match_overview", { p_ids: listingIds }) : Promise.resolve({ data: [] }),
+    matchExtras(supabase, [...matches.map((m) => m.id), ...invited.map((e) => e.id), ...listingIds]),
+  ]);
   const rivalReady = (m: { id: string; challenge_id: string | null }) =>
     !!m.challenge_id && (sides ?? []).some((s) => s.challenge_id === m.challenge_id && s.id !== m.id && !!s.confirmed_at);
   const dueConfirm = managedGathering.filter(
@@ -153,12 +164,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       (m.capacity && m.roster_count >= m.capacity) ||
       istanbulDate(new Date(m.played_at).getTime()) === istanbulDate(nowMs),
   );
-  const listingIds = [...new Set((listingRows ?? []).map((l) => l.match_id as string))].filter((id) => !entryOf.has(id) && !matches.some((m) => m.id === id && m.inRoster));
-  const { data: listingOverview } = listingIds.length ? await supabase.rpc("match_overview", { p_ids: listingIds }) : { data: [] };
   type Overview = { match_id: string; group_id: string; group_name: string; played_at: string; time_tbd: boolean; capacity: number | null; roster_count: number; positions: string[]; my_status: string | null };
   const lookingFor = ((listingOverview ?? []) as Overview[]).filter((o) => !o.my_status && (o.capacity ?? 0) > o.roster_count);
 
-  const extras = await matchExtras(supabase, [...matches.map((m) => m.id), ...invited.map((e) => e.id), ...lookingFor.map((o) => o.match_id)]);
   /** Karar verirken görülsün: rakip (onay bekliyorsa belirtilir) ve ücret */
   const extraText = (id: string, opponent?: string | null) => {
     const x = extras.get(id);
