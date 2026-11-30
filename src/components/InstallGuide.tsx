@@ -72,7 +72,7 @@ export function InstallGuide({ className }: { className?: string }) {
       <div className="flex items-start gap-3">
         <Icon name="install_mobile" className="text-[26px] text-primary" />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold">Halısaha'yı ana ekrana ekle</div>
+          <div className="font-semibold">Halısaha&apos;yı ana ekrana ekle</div>
           <p className="mt-0.5 text-xs text-muted">
             {mode === "ios"
               ? "iPhone'da maç, oylama ve çağrı bildirimleri ancak uygulama ana ekrandan açılınca gelir."
@@ -86,10 +86,10 @@ export function InstallGuide({ className }: { className?: string }) {
       {mode === "ios" ? (
         <ol className="mt-3 space-y-2 text-sm">
           <Step n={1}>
-            Safari'de alttaki <strong>Paylaş</strong> düğmesine dokun <Icon name="ios_share" className="align-[-3px] text-[18px] text-primary" />
+            Safari&apos;de alttaki <strong>Paylaş</strong> düğmesine dokun <Icon name="ios_share" className="align-[-3px] text-[18px] text-primary" />
           </Step>
           <Step n={2}>
-            Listeyi kaydırıp <strong>Ana Ekrana Ekle</strong>'yi seç <Icon name="add_box" className="align-[-3px] text-[18px] text-primary" />
+            Listeyi kaydırıp <strong>Ana Ekrana Ekle</strong>&apos;yi seç <Icon name="add_box" className="align-[-3px] text-[18px] text-primary" />
           </Step>
           <Step n={3}>
             Ana ekrandaki <strong>Halısaha</strong> simgesinden aç, profilinden bildirimleri aç
