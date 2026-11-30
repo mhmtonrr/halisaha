@@ -135,6 +135,17 @@ input[type="range"] {
   to { opacity: 1; }
 }
 .hs-page-in { animation: hs-page-in 160ms ease-out; }
+/* Sayfa geçişi ilerleme çubuğu (NavProgress): yavaşlayarak %90'a uzanır, bitince dolup söner */
+@keyframes hs-nav-run {
+  from { transform: scaleX(0.05); }
+  to { transform: scaleX(0.9); }
+}
+@keyframes hs-nav-done {
+  from { transform: scaleX(1); opacity: 1; }
+  to { transform: scaleX(1); opacity: 0; }
+}
+.hs-nav-run { animation: hs-nav-run 6s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+.hs-nav-done { animation: hs-nav-done 300ms ease-out forwards; }
 /* Diziliş sahnesinde kartların sırayla sahaya inişi */
 @keyframes hs-slot-in {
   from { opacity: 0; transform: translateY(-14px) scale(0.8); }

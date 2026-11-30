@@ -7,6 +7,7 @@ const grotesk = Space_Grotesk({ subsets: ["latin", "latin-ext"], weight: ["500",
 import { BottomNav } from "@/components/BottomNav";
 import { Suspense } from "react";
 import { NavTracker } from "@/components/NavHistory";
+import { NavProgress } from "@/components/NavProgress";
 import { AppMenuShell } from "@/components/AppMenu";
 import { NotificationDismisser } from "@/components/NotificationDismisser";
 import { FeedbackButton } from "@/components/FeedbackButton";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto w-full max-w-lg px-4 pb-28">{children}</div>
           <Suspense fallback={null}>
             <NavTracker />
+            <NavProgress />
           </Suspense>
           <BottomNav />
           <FeedbackButton />

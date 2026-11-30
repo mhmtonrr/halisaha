@@ -43,7 +43,7 @@ Yetenek değerlendirmesi (bekleyen sayısı), İstatistiklerim, Ayarlar, **ayrı
 her sorgu/kimlik çağrısı okyanus aşıyordu. Yapılanlar: `vercel.json` `regions: ["fra1"]` (Supabase ile aynı bölge); **JWT yerelde doğrulanır** (`getClaims`, ES256 JWKS; middleware ve `getAuthUser`/`requireUser`) — `getUser()` her istekte
 3 kez Auth'a gidiyordu; `createClient`/`getAuthUser`/onboarding sorgusu `React.cache` ile **istek başına tek**; ☰ menü verisi layout'ta değil, `loadMenu` server action'ıyla boşta/açılışta (layout sorgusuz);
 `next.config.ts` `staleTimes.dynamic = 20` (ziyaret edilen sayfalar istemcide 20 sn önbellekte; sunucu eylemi `revalidatePath` ve `router.refresh` geçersiz kılar). **Tuzak: kök `loading.tsx` ekleme** — verili kullanıcıda
-`?sekme=` gibi aynı sayfa arama-parametresi gezintisinin URL'sini asla tamamlatmadı (e2e `profile`); menü artık veri beklediği için testlerde çekmece içeriği `waitFor` ile beklenir.
+`?sekme=` gibi aynı sayfa arama-parametresi gezintisinin URL'sini asla tamamlatmadı (e2e `profile`); Bunun yerine anında tepki için `NavProgress` (üst ilerleme çubuğu, layout); menü artık veri beklediği için testlerde çekmece içeriği `waitFor` ile beklenir.
 
 **Karşılama**: `profiles.onboarded_at` boşsa veya ad `validateRealName` kuralına uymuyorsa (iki kelime, rakam yok; `card-name.ts`) `requireUser()` kullanıcıyı `/hosgeldin?next=...` sayfasına yollar
 (middleware `x-pathname` başlığı ile). Karşılama sayfası `requireUser({ allowIncomplete: true })` kullanır.
