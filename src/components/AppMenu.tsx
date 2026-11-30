@@ -13,7 +13,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 const MenuContext = createContext<{ available: boolean; open: () => void }>({ available: false, open: () => {} });
 
-const HIDDEN = ["/login", "/auth", "/hosgeldin", "/privacy", "/sifre-yenile"];
+const HIDDEN = ["/login", "/tanitim", "/auth", "/hosgeldin", "/privacy", "/sifre-yenile"];
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

@@ -449,10 +449,44 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         </section>
       )}
 
+      {/* Yeni gelen boş ekran görmesin (3.2): ilk maçı oynanana kadar ilk adımlar */}
+      {totalMatches === 0 && (
+        <FirstSteps
+          steps={[
+            {
+              done: memberships.length > 0,
+              icon: "groups",
+              title: "Takım kur ya da bir takıma katıl",
+              sub: "Davet kodun varsa katıl, yoksa kendi takımını kur.",
+              href: "/takim-kur",
+              cta: "Takım kur",
+              alt: { href: "/katil?tur=takim", label: "Katıl" },
+            },
+            {
+              done: memberships.some((m) => m.group.members > 1),
+              icon: "person_add",
+              title: "Arkadaşlarını davet et",
+              sub: "Takım sayfasındaki davet linkini WhatsApp'tan paylaş.",
+              href: memberships[0] ? `/g/${memberships[0].group.id}` : undefined,
+              cta: "Davet et",
+            },
+            {
+              done: matches.length > 0,
+              icon: "sports_soccer",
+              title: "İlk maçını ayarla",
+              sub: "Tarihi seç, üyeler “geliyorum” desin.",
+              href: managed[0] ? `/mac-ayarla?grup=${managed[0].group.id}` : undefined,
+              cta: "Maç ayarla",
+            },
+            { done: false, icon: "how_to_vote", title: "Maçtan sonra puanla", sub: "Herkes birbirini puanlar, kartın oluşur." },
+          ]}
+        />
+      )}
+
       <UpcomingMatches matches={cards} />
 
-      {/* Duruma göre eylem şeridi: yönettiğin yer varsa maç ayarla, hiçbir yerde değilsen kur/katıl */}
-      {managed.length > 0 ? (
+      {/* Yönettiğin yer varsa maç ayarla şeridi (hiçbir yerde değilsen yukarıdaki ilk adımlar yol gösterir) */}
+      {managed.length > 0 && (
         <section className="mt-6 rounded-2xl bg-gradient-to-br from-primary-container to-[#00a572] p-4 text-on-primary">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-on-primary/15">
@@ -472,17 +506,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             ))}
           </div>
         </section>
-      ) : memberships.length === 0 ? (
-        <section className="mt-6 flex items-center gap-3 rounded-2xl bg-gradient-to-br from-primary-container to-[#00a572] p-4 text-on-primary">
-          <div className="min-w-0 flex-1">
-            <div className="font-display text-base font-bold">Sahaya çık</div>
-            <div className="text-xs font-medium">Takımını kur ya da davet koduyla bir takıma katıl.</div>
-          </div>
-          <Link href="/takim-kur" className="shrink-0 rounded-full bg-pitch-950 px-4 py-2.5 font-display text-[13px] font-bold text-primary">
-            Takım kur
-          </Link>
-        </section>
-      ) : null}
+      )}
 
       {/* Takımlarım / Gruplarım */}
       <SectionTitle>Takımlarım ve gruplarım</SectionTitle>
@@ -551,6 +575,64 @@ function JoinLinks({ kind }: { kind: "takim" | "grup" }) {
         {kind === "takim" ? "Takıma katıl" : "Gruba katıl"}
       </LinkButton>
     </div>
+  );
+}
+
+type Step = { done: boolean; icon: string; title: string; sub: string; href?: string; cta?: string; alt?: { href: string; label: string } };
+
+/** Yeni kullanıcıya sırayla ne yapacağını gösteren liste; ilk yapılmamış adımın düğmesi öne çıkar */
+function FirstSteps({ steps }: { steps: Step[] }) {
+  const current = steps.findIndex((s) => !s.done);
+  const doneCount = steps.filter((s) => s.done).length;
+  return (
+    <section className="mb-6 rounded-2xl border border-primary/30 bg-surface-container p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-display text-base font-bold uppercase tracking-wider">İlk adımlar</h2>
+        <span className="font-display text-xs font-bold text-primary tabular-nums">
+          {doneCount}/{steps.length}
+        </span>
+      </div>
+      <ol className="space-y-2">
+        {steps.map((s, i) => {
+          const active = i === current;
+          return (
+            <li key={s.title} className={cx("flex items-center gap-3 rounded-xl p-2.5", active ? "bg-primary/10" : "opacity-80")}>
+              <span
+                className={cx(
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+                  s.done ? "bg-primary text-on-primary" : active ? "bg-primary/20 text-primary" : "bg-surface-highest text-on-surface-variant",
+                )}
+              >
+                <Icon name={s.done ? "check" : s.icon} className="text-[20px]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className={cx("text-sm font-semibold", s.done && "text-on-surface-variant line-through")}>{s.title}</div>
+                {!s.done && <div className="text-xs text-on-surface-variant">{s.sub}</div>}
+              </div>
+              {active && s.href && s.cta && (
+                <div className="flex shrink-0 flex-col gap-1">
+                  <Link href={s.href} className="rounded-full bg-primary px-3.5 py-2 text-center font-display text-[13px] font-bold text-on-primary">
+                    {s.cta}
+                  </Link>
+                  {s.alt && (
+                    <Link href={s.alt.href} className="text-center text-xs font-semibold text-primary">
+                      {s.alt.label}
+                    </Link>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {/* Daha hiçbir yerde değilken: bölgedeki takımlara göz atsın */}
+      {current === 0 && (
+        <Link href="/kesfet" className="mt-3 flex items-center justify-center gap-1 text-sm font-semibold text-primary">
+          <Icon name="explore" className="text-[18px]" />
+          Önce bölgendeki takımlara göz at
+        </Link>
+      )}
+    </section>
   );
 }
 

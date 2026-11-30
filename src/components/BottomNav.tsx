@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cx } from "./ui";
 import { NotificationBadge } from "./NotificationBadge";
 
-const HIDDEN = ["/login", "/auth", "/hosgeldin", "/privacy", "/sifre-yenile", "/mac-ayarla"];
+const HIDDEN = ["/login", "/tanitim", "/auth", "/hosgeldin", "/privacy", "/sifre-yenile", "/mac-ayarla"];
 
 const items = [
   {

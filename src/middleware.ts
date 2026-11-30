@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // /api/cron: Vercel Cron oturumsuz çağırır, kendi gizli anahtarıyla korunur
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/api/cron"];
+const PUBLIC_PATHS = ["/login", "/tanitim", "/auth", "/privacy", "/api/cron"];
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -37,6 +37,11 @@ export async function middleware(request: NextRequest) {
 
   if (!user && !PUBLIC_PATHS.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
+    // Ana sayfaya gelen yabancı tanıtımı görür (3.1); derin linkler (davet, maç) doğrudan girişe gider
+    if (path === "/" && !request.nextUrl.search) {
+      url.pathname = "/tanitim";
+      return NextResponse.redirect(url);
+    }
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
