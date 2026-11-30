@@ -102,7 +102,6 @@ src/components/profile/  FlipCard (kart çevirme), MatchesList (geçmiş maçlar
 src/components/settings/  blocks (Ayarlar bölüm/satır), Interactive (bildirim anahtarları, müsaitlik, paylaşım), SubScreen (alt ekran iskeleti)
 src/components/NavHistory.tsx  Gerçek tarayıcı geçmişinin aynası; BackLink history.go(-n) ile geldiği sayfaya döner, form sayfaları geri hedefi olmaz. Yeni geri oku her zaman BackLink/Header ile yap (sabit Link koyma)
 src/components/NavProgress.tsx  Sayfa geçişinde üstte ince ilerleme çubuğu (iç bağlantı tıklaması/geri-ileri ile başlar, adres değişince biter); kök loading.tsx yerine
-src/components/PageSkeleton.tsx  Yükleniyor iskeleti (grup/maç); src/app/g/loading.tsx ve src/app/g/[groupId]/m/loading.tsx kullanır — bilerek dinamik segmentin üstünde: sadece dışarıdan girişte görünür, ?sekme= ve yenilemede görünmez
 src/components/useStickToBottom.ts  Mesajlaşma ekranları (grup/birebir) en alttan açılır ve altta kalır
 src/components/chat/  Mesajlaşma ekranlarının ortak parçaları: format.tsx (tarih/saat/link), Messages.tsx (gün ayracı, balon, eski mesajlar), Composer.tsx (yazma kutusu)
 src/components/AppMenu.tsx  ☰ çekmecesi (AppMenuShell layout'ta) ve başlık düğmeleri (MenuControls: bildirim çanı + ☰); veri src/lib/menu-data.ts
