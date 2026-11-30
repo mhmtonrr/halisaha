@@ -165,7 +165,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
         <SettingsSection title="Destek & Bilgi">
           <SettingsLink href="/yardim" icon="help" tone="tertiary" title="Yardım Merkezi & SSS" subtitle="Puanlama, kadro ve hesap soruları" />
           <SettingsLink href="/geri-bildirim" icon="rate_review" tone="primary" title="Geri Bildirim Gönder" subtitle="Halısaha Pro deneyimini birlikte geliştirelim" />
-          <SettingsLink href="/privacy" icon="policy" tone="outline" title="Kullanım Koşulları & Gizlilik Politikası" subtitle="KVKK ve veri saklama beyanı" />
+          <SettingsLink href="/privacy" icon="policy" tone="outline" title="KVKK Aydınlatma Metni & Gizlilik" subtitle="Hangi verinin neden işlendiği, haklarınız" />
         </SettingsSection>
 
         <div className="flex flex-col gap-2 pt-1">

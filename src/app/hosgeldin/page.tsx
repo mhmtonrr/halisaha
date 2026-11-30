@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { canonicalDistrict } from "@/lib/regions";
 import { DEFAULT_OVERALL } from "@/lib/rating";
+import { maxBirthDate } from "@/lib/data";
 import { WelcomeWizard } from "./WelcomeWizard";
 
 const PROFILE_COLUMNS =
@@ -28,7 +29,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       next={next}
       photoUrl={profile?.photo_url ?? null}
       rating={DEFAULT_OVERALL}
-      maxBirth={`${new Date().getFullYear() - 8}-12-31`}
+      maxBirth={maxBirthDate()}
       values={{
         name,
         cardName: profile?.card_name ?? "",

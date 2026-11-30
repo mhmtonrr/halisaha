@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { CardFace, OvrBadge } from "@/components/PlayerCard";
 import { GoogleButton } from "@/components/GoogleButton";
 import { LinkButton } from "@/components/ui";
+import { MIN_AGE } from "@/lib/data";
 
 export const metadata = { title: "Halısaha · Maçını kur, puanlan, kartını büyüt" };
 
@@ -100,9 +101,9 @@ export default async function LandingPage() {
         <p className="mt-4 text-xs text-on-surface-variant">
           Devam ederek{" "}
           <Link href="/privacy" className="underline">
-            gizlilik politikasını
+            KVKK aydınlatma metnini ve gizlilik politikasını
           </Link>{" "}
-          kabul etmiş olursun.
+          okuduğunu ve {MIN_AGE} yaşından büyük olduğunu kabul edersin.
         </p>
       </section>
     </main>

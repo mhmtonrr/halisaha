@@ -21,7 +21,7 @@ import { groupMemberIds, groupName, linkedMatches, matchAccountIds } from "@/lib
 import { notifySpotOpened } from "@/lib/match-notify";
 import { announceJoin, announceRole } from "@/lib/membership-notify";
 import { balanceTeams, pickVariant, type TeamCandidate } from "@/lib/teams";
-import { formatDate, getGroupPlayers, POSITIONS, type Position } from "@/lib/data";
+import { formatDate, getGroupPlayers, MIN_AGE, POSITIONS, validBirthDate, type Position } from "@/lib/data";
 import { canonicalDistrict, isProvince } from "@/lib/regions";
 import { getFormation, inferSize, validAssignment, type Role } from "@/lib/formations";
 import { matchStarted } from "@/lib/match-rules";
@@ -136,13 +136,7 @@ async function currentProfileArgs(supabase: Awaited<ReturnType<typeof requireUse
 const PERSONAL = "/profil/ayarlar/kisisel";
 const FOOTBALLER = "/profil/ayarlar/futbolcu";
 
-/** Boş = girilmedi (geçerli); doluysa 1940 ile "en az 8 yaş" arasında gerçek bir tarih olmalı */
-function validBirthDate(birth: string) {
-  if (!birth) return true;
-  const d = new Date(`${birth}T00:00:00Z`);
-  const y = d.getUTCFullYear();
-  return /^\d{4}-\d{2}-\d{2}$/.test(birth) && !Number.isNaN(d.getTime()) && y >= 1940 && y <= new Date().getFullYear() - 8;
-}
+const BIRTH_ERROR = `Doğum tarihini gir (en az ${MIN_AGE} yaşında olmalısın)`;
 
 /** Kişisel bilgiler: ad soyad, kartta görünen ad, il/ilçe, doğum tarihi (özel) */
 export async function updatePersonal(fd: FormData) {
@@ -154,7 +148,7 @@ export async function updatePersonal(fd: FormData) {
   const city = str(fd, "city");
   if (!isProvince(city)) fail(PERSONAL, "İlini seç");
   const birth = str(fd, "birthDate");
-  if (!validBirthDate(birth)) fail(PERSONAL, "Geçerli bir doğum tarihi gir");
+  if (!validBirthDate(birth)) fail(PERSONAL, BIRTH_ERROR);
   const base = await currentProfileArgs(supabase, user.id, PERSONAL);
   const { error } = await supabase.rpc("update_my_profile", {
     ...base,
@@ -164,8 +158,8 @@ export async function updatePersonal(fd: FormData) {
   });
   if (error) fail(PERSONAL, error.message);
   await saveCardName(supabase, user.id, card.ok ? card.value : null, PERSONAL);
-  // Doğum tarihi ayrı özel tabloda (sadece kendisi okur); boşsa silinir
-  const { error: birthErr } = await supabase.from("profile_private").upsert({ user_id: user.id, birth_date: birth || null }, { onConflict: "user_id" });
+  // Doğum tarihi ayrı özel tabloda (sadece kendisi okur)
+  const { error: birthErr } = await supabase.from("profile_private").upsert({ user_id: user.id, birth_date: birth }, { onConflict: "user_id" });
   if (birthErr) fail(PERSONAL, "Doğum tarihi kaydedilemedi");
   revalidatePath("/", "layout");
   redirect(`${PERSONAL}?saved=1`);
@@ -304,7 +298,7 @@ export async function completeOnboarding(fd: FormData): Promise<{ error: string 
   const card = validateCardName(str(fd, "cardName"));
   if (!card.ok) return { error: card.error };
   const birth = str(fd, "birthDate");
-  if (!validBirthDate(birth)) return { error: "Geçerli bir doğum tarihi gir" };
+  if (!validBirthDate(birth)) return { error: BIRTH_ERROR };
   const city = str(fd, "city");
   if (!isProvince(city)) return { error: "İlini seç" };
   const position = asPosition(str(fd, "position"));
@@ -322,10 +316,8 @@ export async function completeOnboarding(fd: FormData): Promise<{ error: string 
     .update({ card_name: card.value, height_cm: num("height", 120, 230), weight_kg: num("weight", 30, 200) })
     .eq("id", user.id);
   if (bodyErr) return { error: "Bilgiler kaydedilemedi, tekrar dene" };
-  if (birth) {
-    const { error } = await supabase.from("profile_private").upsert({ user_id: user.id, birth_date: birth }, { onConflict: "user_id" });
-    if (error) return { error: "Doğum tarihi kaydedilemedi" };
-  }
+  const { error: birthErr } = await supabase.from("profile_private").upsert({ user_id: user.id, birth_date: birth }, { onConflict: "user_id" });
+  if (birthErr) return { error: "Doğum tarihi kaydedilemedi" };
   const { error } = await supabase.rpc("update_my_profile", {
     p_display_name: name,
     p_position: position,
@@ -336,7 +328,7 @@ export async function completeOnboarding(fd: FormData): Promise<{ error: string 
     p_city: city,
     // Sadece seçilen ile ait bir ilçe kabul edilir
     p_district: canonicalDistrict(city, str(fd, "district")) ?? "",
-    p_birth_year: birth ? Number(birth.slice(0, 4)) : null,
+    p_birth_year: Number(birth.slice(0, 4)),
     p_complete_onboarding: true,
   });
   if (error) return { error: error.message };

@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icon";
 import { chip, fieldCard, primaryButton, textareaClass } from "@/components/settings/blocks";
 import { ErrorNote, Input, Label, cx } from "@/components/ui";
 import { validateCardName } from "@/lib/card-name";
-import { FOOT_NAME, POSITION_NAME, POSITIONS, type Foot, type Position } from "@/lib/data";
+import { FOOT_NAME, MIN_AGE, MIN_BIRTH, POSITION_NAME, POSITIONS, type Foot, type Position } from "@/lib/data";
 import { cardSkills } from "@/lib/skills";
 
 export interface WelcomeValues {
@@ -177,8 +177,9 @@ export function WelcomeWizard({
             <p className="mt-1 text-xs text-on-surface-variant">Boş bırakırsan kartında adın görünür. Sadece harf, boşluk ve nokta.</p>
           </label>
           <label className="block">
-            <Label hint="isteğe bağlı, sadece sen görürsün">Doğum tarihi</Label>
-            <Input type="date" name="birthDate" min="1940-01-01" max={maxBirth} defaultValue={values.birthDate} />
+            <Label hint="sadece sen görürsün">Doğum tarihi</Label>
+            <Input type="date" name="birthDate" required min={MIN_BIRTH} max={maxBirth} defaultValue={values.birthDate} />
+            <p className="mt-1 text-xs text-on-surface-variant">Halısaha&apos;yı {MIN_AGE} yaş ve üstü kullanabilir.</p>
           </label>
         </div>
 

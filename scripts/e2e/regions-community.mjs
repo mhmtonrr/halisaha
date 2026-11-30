@@ -31,6 +31,7 @@ try {
   const P = await login(users[0]); await settle(P, /hosgeldin/);
 
   // Karşılama: il seçilmeden ilçe kapalı; il değişince ilçe listesi değişir
+  await P.fill('input[name="birthDate"]', "1994-05-17"); // doğum tarihi zorunlu
   await P.click('button:has-text("Devam et")'); // ad adımı → bölge
   const district = P.locator('select[name="district"]');
   log("il seçilmeden ilçe kapalı:", await district.isDisabled() ? "✓" : "HATA");
@@ -69,6 +70,7 @@ try {
   const { data: g } = await admin.from("groups").select("kind, city, district, invite_code").eq("id", gid).single();
   log("grup kaydı:", g.kind, g.city, g.district);
   const B = await login(users[1]); await settle(B, /hosgeldin/);
+  await B.fill('input[name="birthDate"]', "1996-03-02");
   await B.click('button:has-text("Devam et")'); await B.selectOption('select[name="city"]', "İstanbul");
   await B.click('button:has-text("Devam et")'); await B.locator('input[name="position"][value="GK"]').check({ force: true });
   await B.click('button:has-text("Devam et")'); await B.click('button:has-text("Bitir")'); await settle(B, BASE + "/");

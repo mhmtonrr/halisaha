@@ -89,6 +89,7 @@ try {
   await B.goto(`${BASE}/join/${g.invite_code}`); await B.waitForURL(/\/login/);
   await login(B, users[1]); await settle(B, /\/hosgeldin/);
   check("davetli karşılamada, dönüş adresi davet linki", new URL(B.url()).searchParams.get("next")?.includes(g.invite_code));
+  await B.fill('input[name="birthDate"]', "1996-03-02");
   await B.click('button:has-text("Devam et")');
   await B.selectOption('select[name="city"]', "İzmir");
   await B.click('button:has-text("Devam et")');
@@ -130,6 +131,12 @@ try {
   await C.fill('input[name="cardName"]', "Merto");
   check("kart önizlemesi yazdıkça güncellenir", (await C.getByText("Merto", { exact: true }).locator("visible=true").count()) === 1);
   await shot(C, "14-sihirbaz-1");
+  await C.click('button:has-text("Devam et")');
+  check("doğum tarihi girmeden devam edilemez", (await C.locator('select[name="city"]').isVisible()) === false);
+  await C.fill('input[name="birthDate"]', `${new Date().getFullYear() - 10}-01-01`);
+  await C.click('button:has-text("Devam et")');
+  check("13 yaşından küçük doğum tarihiyle devam edilemez", (await C.locator('select[name="city"]').isVisible()) === false);
+  await C.fill('input[name="birthDate"]', "2000-08-20");
   await C.click('button:has-text("Devam et")');
   await C.selectOption('select[name="city"]', "Bursa"); await shot(C, "15-sihirbaz-2");
   await C.click('button:has-text("Devam et")');

@@ -130,7 +130,7 @@ Ertelenenlerin ve sıradaki işlerin tam listesi: `docs/yayin-sonrasi.md`.
 4. Halısaha tesis rehberi, işletme hesapları, rezervasyon/turnuva (gelir modeli)
 5. **Sıradaki (sırayla): ~~a) kart adı alanı~~ (yapıldı: 0025), ~~b) kart fotoğrafı yükleme + arka plan kaldırma~~ (yapıldı: 0026, kartlara bağlandı; gerçek model telefonda denenmeli)**; ~~takım rozeti tasarımı~~ (takım/grup logo sistemiyle karşılandı: 0054). ~~Başarı rozetleri~~ (yapıldı: profil İstatistik sekmesi, `src/lib/badges.ts`), ~~yetenek oylaması (hız/şut/pas…)~~ (yapıldı: 0019), sohbette fotoğraf
 6. **Arayüz yenilemesi (2026-11-24, sırayla):** ~~1) ortak tasarım dili (`ui.tsx` profil stiline)~~ (yapıldı; emoji→`Icon` 2-3. parçada sayfa sayfa) · ~~2a) ana sayfa: seviye şeridi, yapılacaklar kutusu (çağrıya ana sayfadan yanıt), yaklaşan maç kartları, takımlarım/gruplarım sekmeli, maç ayarla şeridi~~ (yapıldı) · ~~2b) öne çıkan takım/oyuncu sıralaması + "Meydan Oku" + bölge seçici İlçe·İl·Türkiye~~ (yapıldı; Keşfet sıralamasında takım G/B/M de var) · 3) diğer sayfalar: ~~3a grup/takım sayfası~~ (yapıldı), ~~3b maç sayfası~~ (yapıldı), ~~3c çağrı/bildirimler/kalan küçük sayfalar~~ (yapıldı; arayüzde emoji kalmadı, bildirim/push metinlerindeki emojiler bilerek duruyor) · ~~4) "Maça Çağır" + herkese açık adam arama~~ (yapıldı: 0041; Keşfet "Adam arayan" sekmesi)
-7. Türkiye geneli açılış öncesi: KVKK aydınlatma metni, 18 yaş altı kuralı, e-posta onayı tekrar açık
+7. Türkiye geneli açılış öncesi: ~~KVKK aydınlatma metni, yaş kuralı~~ (yapıldı: `/privacy`, 13 yaş alt sınırı, doğum tarihi zorunlu), e-posta onayı tekrar açık, demo verisi silinsin (`npm run demo:sil`)
 
 ## Git
 

@@ -314,7 +314,7 @@ function Drawer({ data, onClose }: { data: MenuData | null; onClose: () => void 
 
         <div className="space-y-1 border-t border-line px-3 py-3">
           <Link href="/privacy" className="flex min-h-10 items-center rounded-xl px-3 text-sm text-muted hover:bg-pitch-800 hover:text-white">
-            Gizlilik politikası
+            KVKK ve gizlilik
           </Link>
           <form action="/auth/signout" method="post">
             <button type="submit" className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-red-900 px-3 text-red-300 hover:bg-red-950">

@@ -4,6 +4,7 @@ import { SubScreen } from "@/components/settings/SubScreen";
 import { primaryButton } from "@/components/settings/blocks";
 import { RegionSelect } from "@/components/RegionSelect";
 import { Input, Label } from "@/components/ui";
+import { MIN_AGE, MIN_BIRTH, maxBirthDate } from "@/lib/data";
 
 export default async function PersonalPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
   const { error, saved } = await searchParams;
@@ -12,7 +13,7 @@ export default async function PersonalPage({ searchParams }: { searchParams: Pro
     supabase.from("profiles").select("display_name, card_name, city, district").eq("id", user.id).single(),
     supabase.from("profile_private").select("birth_date").eq("user_id", user.id).maybeSingle(),
   ]);
-  const maxBirth = `${new Date().getFullYear() - 8}-12-31`;
+  const maxBirth = maxBirthDate();
 
   return (
     <SubScreen title="Kişisel Bilgiler" error={error} saved={saved}>
@@ -38,8 +39,8 @@ export default async function PersonalPage({ searchParams }: { searchParams: Pro
           <RegionSelect defaultCity={p?.city} defaultDistrict={p?.district} />
           <label className="block">
             <Label hint="sadece sen görürsün">Doğum tarihi</Label>
-            <Input type="date" name="birthDate" min="1940-01-01" max={maxBirth} defaultValue={(priv as { birth_date: string | null } | null)?.birth_date ?? ""} />
-            <p className="mt-1 text-xs text-on-surface-variant">Doğum tarihin başkalarına gösterilmez; sadece yaş hesabı için kullanılır.</p>
+            <Input type="date" name="birthDate" required min={MIN_BIRTH} max={maxBirth} defaultValue={(priv as { birth_date: string | null } | null)?.birth_date ?? ""} />
+            <p className="mt-1 text-xs text-on-surface-variant">Doğum tarihin başkalarına gösterilmez; sadece yaş kontrolü için kullanılır ({MIN_AGE} yaş ve üstü).</p>
           </label>
         </div>
         <button className={primaryButton}>Kaydet</button>

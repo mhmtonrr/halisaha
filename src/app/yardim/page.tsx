@@ -47,7 +47,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Verilerim nasıl saklanıyor?",
-    a: "Doğum tarihin sadece sana görünür. Verilerin KVKK kapsamında saklanır; ayrıntı için Gizlilik Politikası'na bak. Silme talebin için Geri Bildirim'den bize yazabilirsin.",
+    a: "Doğum tarihin sadece sana görünür ve yaş kontrolü için istenir (Halısaha'yı 13 yaş ve üstü kullanabilir). Verilerin KVKK kapsamında saklanır; ayrıntı için KVKK Aydınlatma Metni'ne bak. Silme talebin için Geri Bildirim'den bize yazabilirsin.",
   },
 ];
 

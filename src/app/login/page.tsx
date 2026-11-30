@@ -5,6 +5,7 @@ import { LoginForm } from "./LoginForm";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { matchWhen } from "@/lib/match-rules";
+import { MIN_AGE } from "@/lib/data";
 import type { Metadata } from "next";
 
 /**
@@ -75,9 +76,9 @@ export default async function LoginPage({
       <p className="mt-6 text-center text-xs text-on-surface-variant">
         Devam ederek{" "}
         <Link href="/privacy" className="underline">
-          gizlilik politikasını
+          KVKK aydınlatma metnini ve gizlilik politikasını
         </Link>{" "}
-        kabul etmiş olursun.
+        okuduğunu ve {MIN_AGE} yaşından büyük olduğunu kabul edersin.
       </p>
     </main>
   );

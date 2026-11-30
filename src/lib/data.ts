@@ -259,6 +259,25 @@ export function parseLocalDateTime(value: string) {
   return new Date(`${value}:00+03:00`).toISOString();
 }
 
+/** Uygulamayı kullanmak için en küçük yaş (aydınlatma metninde de yazıyor: /privacy) */
+export const MIN_AGE = 13;
+export const MIN_BIRTH = "1940-01-01";
+
+/** Bugün (Türkiye saati) tam MIN_AGE yaşını dolduranın doğum tarihi: bundan sonra doğan seçilemez */
+export function maxBirthDate(now = new Date()) {
+  const today = new Date(now.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const md = today.slice(5) === "02-29" ? "02-28" : today.slice(5);
+  return `${Number(today.slice(0, 4)) - MIN_AGE}-${md}`;
+}
+
+/** Doğum tarihi zorunlu: gerçek bir tarih, 1940'tan sonra ve en az MIN_AGE yaşında */
+export function validBirthDate(birth: string, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return false;
+  const d = new Date(`${birth}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== birth) return false;
+  return birth >= MIN_BIRTH && birth <= maxBirthDate(now);
+}
+
 /** ISO zamanı Türkiye saatiyle datetime-local biçimine çevirir */
 export function toLocalInput(iso: string) {
   return new Date(new Date(iso).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 16);
