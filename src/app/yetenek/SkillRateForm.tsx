@@ -4,7 +4,7 @@ import { useState } from "react";
 import { submitSkillRating } from "@/lib/actions";
 import { Card, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { initials } from "@/components/PlayerCard";
+import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { skillSet } from "@/lib/skills";
 
@@ -18,6 +18,7 @@ const level = (v: number) => (v >= 9 ? "Efsane" : v >= 8 ? "Çok iyi" : v >= 7 ?
 export function SkillRateForm({
   playerId,
   name,
+  photoUrl,
   isGuest,
   keeper,
   matches,
@@ -26,6 +27,7 @@ export function SkillRateForm({
 }: {
   playerId: string;
   name: string;
+  photoUrl?: string | null;
   isGuest: boolean;
   keeper: boolean;
   matches: number;
@@ -49,7 +51,7 @@ export function SkillRateForm({
         ))}
 
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pitch-700 text-sm font-bold">{initials(name)}</span>
+          <Avatar name={name} photoUrl={photoUrl} className="h-11 w-11 bg-pitch-700 text-sm" />
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{name}</div>
             <div className="text-xs text-muted">

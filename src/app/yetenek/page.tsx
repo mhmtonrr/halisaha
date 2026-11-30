@@ -4,7 +4,7 @@ import { getSkillQueue } from "@/lib/skill-queue";
 import { SKILL_CONFIG } from "@/lib/skills";
 import { Card, ErrorNote, Header } from "@/components/ui";
 import { Icon } from "@/components/Icon";
-import { initials } from "@/components/PlayerCard";
+import { Avatar } from "@/components/Avatar";
 import { SkillRateForm } from "./SkillRateForm";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -25,6 +25,13 @@ export default async function SkillRatingPage({
     kullanici && UUID.test(kullanici) ? getSkillQueue(supabase, 1, kullanici) : Promise.resolve([]),
   ]);
   const current = byUser[0] ?? (oyuncu ? queue.find((q) => q.playerId === oyuncu) : undefined);
+  // Profil fotoğrafları (misafirde yok → baş harf)
+  const userIds = [...new Set([...queue, ...byUser].map((q) => q.userId).filter((id): id is string => !!id))];
+  const { data: photoRows } = userIds.length
+    ? await supabase.from("profiles").select("id, photo_url").in("id", userIds)
+    : { data: [] as { id: string; photo_url: string | null }[] };
+  const photos = new Map((photoRows ?? []).map((r) => [r.id as string, r.photo_url as string | null]));
+  const photoOf = (q: { userId: string | null }) => (q.userId ? (photos.get(q.userId) ?? null) : null);
   const next = current ? queue.find((q) => q.playerId !== current.playerId) : undefined;
   const savedNote = saved && (
     <p className="mb-4 flex items-center justify-center gap-1.5 rounded-xl bg-accent/10 p-3 text-center text-sm text-accent">
@@ -60,6 +67,7 @@ export default async function SkillRatingPage({
           key={current.playerId}
           playerId={current.playerId}
           name={current.name}
+          photoUrl={photoOf(current)}
           isGuest={current.isGuest}
           keeper={current.keeper}
           matches={current.matches}
@@ -100,7 +108,7 @@ export default async function SkillRatingPage({
             {queue.map((q) => (
               <li key={q.playerId}>
                 <Link href={`/yetenek?oyuncu=${q.playerId}`} className="flex min-h-14 items-center gap-3 px-3 py-2.5 hover:bg-white/5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pitch-700 text-sm font-bold">{initials(q.name)}</span>
+                  <Avatar name={q.name} photoUrl={photoOf(q)} className="h-10 w-10 bg-pitch-700 text-sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{q.name}</span>
                     <span className="block text-xs text-muted">
