@@ -69,6 +69,7 @@ En kritik: `src/lib/rating.ts` (puanlama), `src/lib/actions.ts` (Server Action'l
 | Oyuncu kartı/yetenek, profil/istatistik, Keşfet/öne çıkanlar, menü, hız, karşılama, bölge | `docs/profil-kart-kesfet-menu.md` |
 | Gerçek hosting'e geçince / sonra yapılacaklar (e-posta onayı, SMTP, hatırlatıcı, SMS, dil, tema, maç süresi…) | `docs/yayin-sonrasi.md` |
 | Dosya/sayfa haritası | `docs/dizin-yapisi.md` |
+| Kullanıcı gözüyle inceleme bulguları ve öneriler (2026-11-30, durum sütunlu; ekran görüntüleri yolları içinde) | `docs/inceleme-2026-11-30.md` |
 | E2E çalıştırma, senaryolar, bozuk testler | `docs/test.md` |
 
 Kısa özet: **Grup** (`kind='community'`) özel topluluk, sadece kendi aramızda maç, rating etkisi yarım. **Takım** (`kind='team'`) herkese açık, sadece rakibe karşı maç, tam etki.
