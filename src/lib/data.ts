@@ -141,60 +141,55 @@ export async function getGroupHistory(
   supabase: SupabaseClient,
   groupId: string,
 ): Promise<Map<string, MatchRecord[]>> {
+  type P = { player_id: string; team: string; goals: number; assists: number; saves: number; position: Position | null };
+  type R = { player_id: string; match_score: number; votes_received: number; is_mvp: boolean };
   type M = {
+    id: string;
     played_at: string;
     score_a: number | null;
     score_b: number | null;
     kind: "internal" | "external";
     opponent_name: string | null;
+    match_players: P[];
+    match_results: R[];
   };
-  const [rows, results] = await Promise.all([
-    fetchAll((from, to) =>
-      supabase
-        .from("match_players")
-        .select(
-          "match_id, player_id, team, goals, assists, saves, position, matches!inner(group_id, status, played_at, score_a, score_b, kind, opponent_name)",
-        )
-        .eq("matches.group_id", groupId)
-        .eq("matches.status", "closed")
-        .order("match_id")
-        .order("player_id")
-        .range(from, to),
-    ),
-    fetchAll((from, to) =>
-      supabase
-        .from("match_results")
-        .select("match_id, player_id, match_score, votes_received, is_mvp, matches!inner(group_id)")
-        .eq("matches.group_id", groupId)
-        .order("match_id")
-        .order("player_id")
-        .range(from, to),
-    ),
-  ]);
+  // Hız (2026-11-30): maçlardan başlanır, kadro ve sonuçlar maça gömülü gelir. Eskiden match_players/match_results'tan
+  // `matches!inner` filtresiyle okunuyordu; RLS tüm tabloyu satır satır denetlediği için boş grupta bile ~1 sn sürüyordu.
+  const matches = await fetchAll<M>((from, to) =>
+    supabase
+      .from("matches")
+      .select(
+        "id, played_at, score_a, score_b, kind, opponent_name, match_players(player_id, team, goals, assists, saves, position), match_results(player_id, match_score, votes_received, is_mvp)",
+      )
+      .eq("group_id", groupId)
+      .eq("status", "closed")
+      .order("id")
+      .range(from, to),
+  );
 
-  const res = new Map(results.map((r) => [`${r.match_id}:${r.player_id}`, r]));
   const history = new Map<string, MatchRecord[]>();
-  for (const r of rows) {
-    const m = one(r.matches as M | M[]);
-    if (!m) continue;
-    const us = r.team === "A" ? (m.score_a ?? 0) : (m.score_b ?? 0);
-    const them = r.team === "A" ? (m.score_b ?? 0) : (m.score_a ?? 0);
-    const result = res.get(`${r.match_id}:${r.player_id}`);
-    const list = history.get(r.player_id) ?? [];
-    list.push({
-      matchId: r.match_id,
-      playedAt: m.played_at,
-      goals: r.goals,
-      assists: r.assists,
-      saves: r.saves,
-      outcome: us > them ? "win" : us < them ? "loss" : "draw",
-      matchScore: ratedScore(result),
-      mvp: result?.is_mvp ?? false,
-      kind: m.kind ?? "internal",
-      opponentName: m.opponent_name,
-      position: r.position,
-    });
-    history.set(r.player_id, list);
+  for (const m of matches) {
+    const res = new Map((m.match_results ?? []).map((x) => [x.player_id, x]));
+    for (const r of m.match_players ?? []) {
+      const us = r.team === "A" ? (m.score_a ?? 0) : (m.score_b ?? 0);
+      const them = r.team === "A" ? (m.score_b ?? 0) : (m.score_a ?? 0);
+      const result = res.get(r.player_id);
+      const list = history.get(r.player_id) ?? [];
+      list.push({
+        matchId: m.id,
+        playedAt: m.played_at,
+        goals: r.goals,
+        assists: r.assists,
+        saves: r.saves,
+        outcome: us > them ? "win" : us < them ? "loss" : "draw",
+        matchScore: ratedScore(result),
+        mvp: result?.is_mvp ?? false,
+        kind: m.kind ?? "internal",
+        opponentName: m.opponent_name,
+        position: r.position,
+      });
+      history.set(r.player_id, list);
+    }
   }
   for (const list of history.values()) list.sort((a, b) => b.playedAt.localeCompare(a.playedAt));
   return history;

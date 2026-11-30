@@ -41,16 +41,18 @@ export default async function GroupPage({
   const { sekme, oner, oneri, istek, error } = await searchParams;
   const { supabase, user } = await requireUser();
 
-  const { data: group } = await supabase
-    .from("groups")
-    .select("id, name, kind, city, district, color, logo, description, is_temporary, archived_at")
-    .eq("id", groupId)
-    .maybeSingle();
+  // Süresi dolan oylama kapanışı grubu okumakla aynı anda (kartlar ondan sonra okunur)
+  const [{ data: group }] = await Promise.all([
+    supabase
+      .from("groups")
+      .select("id, name, kind, city, district, color, logo, description, is_temporary, archived_at")
+      .eq("id", groupId)
+      .maybeSingle(),
+    finalizeExpired(groupId),
+  ]);
   if (!group) notFound();
   const isTeam = group.kind === "team";
   const labels = ROLE_LABEL[group.kind as GroupKind];
-
-  await finalizeExpired(groupId);
 
   const [players, { data: matches }, { data: inviteCode }, { data: unread }] = await Promise.all([
     getGroupSummaries(supabase, groupId),
@@ -63,52 +65,56 @@ export default async function GroupPage({
     supabase.rpc("group_invite_code", { p_group_id: groupId }),
     supabase.rpc("unread_counts"),
   ]);
-  const pendingOffers = isTeam && (await supabase.rpc("is_group_member", { p_group_id: groupId })).data
-    ? ((await countIncoming(supabase, [groupId])).get(groupId) ?? 0)
-    : 0;
   const unreadHere = ((unread ?? []) as { group_id: string; unread: number }[]).find((u) => u.group_id === groupId)?.unread ?? 0;
 
   const me = players.find((p) => p.user_id === user.id && !p.is_loan);
   const myRole = (me?.role ?? null) as Role | null;
   const canManage = myRole === "captain" || myRole === "admin";
   const canCreate = canCreateMatch(myRole) && !group.archived_at;
-  // Üye olmayan takım sayfasında katılma isteği (0044): istek açık mı, bekleyen isteğim var mı
-  const [{ data: acceptsJoin }, { data: myJoin }] = !me && isTeam
-    ? await Promise.all([
-        supabase.rpc("accepts_join_requests", { p_group: groupId }),
-        supabase.from("group_join_requests").select("id").eq("group_id", groupId).eq("user_id", user.id).eq("status", "pending").maybeSingle(),
-      ])
-    : [{ data: false }, { data: null }];
+  // İptal edilen ve sonuçsuz kapanan maçlar listelenmez (maç ekranında durur)
+  const active = (matches ?? []).filter((m) => m.status in STATUS && m.status !== "closed");
+  const waitingIds = active.filter((m) => m.kind === "external" && !m.opponent_name).map((m) => m.id as string);
+  // Hız: buradan sonraki sorgular yalnızca yukarıdakilere bağlı, hepsi aynı turda
+  const [pendingOffers, [{ data: acceptsJoin }, { data: myJoin }], [{ data: proposalRows }, { data: myRow }], pendingCount, pendingRivalRows, teamMatches] = await Promise.all([
+    isTeam
+      ? supabase.rpc("is_group_member", { p_group_id: groupId }).then(async ({ data: isMember }) => (isMember ? ((await countIncoming(supabase, [groupId])).get(groupId) ?? 0) : 0))
+      : Promise.resolve(0),
+    // Üye olmayan takım sayfasında katılma isteği (0044): istek açık mı, bekleyen isteğim var mı
+    !me && isTeam
+      ? Promise.all([
+          supabase.rpc("accepts_join_requests", { p_group: groupId }),
+          supabase.from("group_join_requests").select("id").eq("group_id", groupId).eq("user_id", user.id).eq("status", "pending").maybeSingle(),
+        ])
+      : Promise.resolve([{ data: false }, { data: null }] as const),
+    // Öneriler (RLS: kendi önerim veya maç açabiliyorsam hepsi) ve sessize alma durumu
+    me
+      ? Promise.all([
+          supabase.from("match_proposals").select("id, proposed_by, play_on, starts_at, venue, note").eq("group_id", groupId).eq("proposed_by", user.id).eq("status", "pending").order("created_at"),
+          supabase.from("group_players").select("muted").eq("group_id", groupId).eq("user_id", user.id).is("left_at", null).maybeSingle(),
+        ])
+      : Promise.resolve([{ data: [] }, { data: null }] as const),
+    // Bekleyen istekler (katılma, ilan onayı, öneri, başvuru; 0044): yetkiliye ve maç açabilene sayı, karar /istekler sayfasında
+    canCreate
+      ? supabase.rpc("pending_requests", { p_group: groupId }).then((r) => Object.values((r.data ?? {}) as Record<string, unknown[]>).reduce((n, a) => n + (a?.length ?? 0), 0))
+      : Promise.resolve(0),
+    waitingIds.length
+      ? supabase.rpc("match_pending_rivals", { p_ids: waitingIds }).then((r) => (r.data ?? []) as { match_id: string; name: string }[])
+      : Promise.resolve([] as { match_id: string; name: string }[]),
+    // Takımın rakiplere karşı karnesi: istatistik sayfasıyla aynı (skoru açıklanan maçlar, oylamadakiler dahil)
+    isTeam ? loadTeamMatches(supabase, groupId) : Promise.resolve([]),
+  ]);
   const joinOpen = !!acceptsJoin || !!myJoin;
-  // Öneriler (RLS: kendi önerim veya maç açabiliyorsam hepsi) ve sessize alma durumu
-  const [{ data: proposalRows }, { data: myRow }] = me
-    ? await Promise.all([
-        supabase.from("match_proposals").select("id, proposed_by, play_on, starts_at, venue, note").eq("group_id", groupId).eq("proposed_by", user.id).eq("status", "pending").order("created_at"),
-        supabase.from("group_players").select("muted").eq("group_id", groupId).eq("user_id", user.id).is("left_at", null).maybeSingle(),
-      ])
-    : [{ data: [] }, { data: null }];
   const proposals = (proposalRows ?? []) as Proposal[];
-  // Bekleyen istekler (katılma, ilan onayı, öneri, başvuru; 0044): yetkiliye ve maç açabilene sayı, karar /istekler sayfasında
-  const pendingCount = canCreate
-    ? Object.values(((await supabase.rpc("pending_requests", { p_group: groupId })).data ?? {}) as Record<string, unknown[]>).reduce((n, a) => n + (a?.length ?? 0), 0)
-    : 0;
   // Asıl kadro hesabı olan üyelerdir; misafirler ayrı sekmede (istatistikleri orada görünür)
   const members = players.filter(isSquadMember);
   const guests = players.filter(isGuestLike);
   const tab = sekme === "misafir" && guests.length > 0 ? "misafir" : "kadro";
   const ranked = [...members].sort(byRanking);
   const guestRanked = [...guests].sort(byRanking);
-  // İptal edilen ve sonuçsuz kapanan maçlar listelenmez (maç ekranında durur)
-  const active = (matches ?? []).filter((m) => m.status in STATUS && m.status !== "closed");
-  const waitingIds = active.filter((m) => m.kind === "external" && !m.opponent_name).map((m) => m.id as string);
-  const pendingRivals = new Map(
-    (waitingIds.length ? (((await supabase.rpc("match_pending_rivals", { p_ids: waitingIds })).data ?? []) as { match_id: string; name: string }[]) : []).map((r) => [r.match_id, r.name]),
-  );
+  const pendingRivals = new Map(pendingRivalRows.map((r) => [r.match_id, r.name]));
   const recent = (matches ?? []).filter((m) => m.status === "closed").slice(0, 8);
   const rating = teamRating(members.map((p) => p.overall));
-
-  // Takımın rakiplere karşı karnesi: istatistik sayfasıyla aynı (skoru açıklanan maçlar, oylamadakiler dahil)
-  const record = recordOf(isTeam ? await loadTeamMatches(supabase, groupId) : []);
+  const record = recordOf(teamMatches);
   const staff = players.filter((p) => p.role !== "member").sort((a, b) => (a.role === "captain" ? -1 : b.role === "captain" ? 1 : 0));
 
   const leader = (key: "goals" | "assists" | "mvps") =>
