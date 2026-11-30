@@ -16,7 +16,7 @@ export type Group = { id: string; name: string; creator: string; members: Member
 
 const myName = process.argv.slice(2).filter((a) => !a.endsWith(".ts")).join(" ").trim();
 if (!myName) throw new Error('Kullanım: npm run demo:kur -- "Görünen Ad"');
-const found = must(await admin.from("profiles").select("id, display_name").eq("display_name", myName));
+const found = must(await admin.from("profiles").select("id, display_name, preferred_position").eq("display_name", myName));
 if (found.length !== 1) throw new Error(`"${myName}" adlı tek bir hesap bulunamadı (bulunan: ${found.length})`);
 
 await removeDemo();
@@ -99,7 +99,8 @@ for (const t of TEAMS) {
 await mkUser("Kırklareli", "Lüleburgaz", "MID", viewerEmail);
 const free: Person[] = [];
 for (const pos of ["GK", "DEF", "MID", "FWD", "FWD"] as Pos[]) free.push(await mkUser("Kırklareli", pick(["Lüleburgaz", "Babaeski", "Merkez"]), pos));
-const me: Person = { id: found[0].id, name: found[0].display_name, pos: "MID", level: 76 };
+// Takım satırlarındaki mevki profildekiyle aynı olsun
+const me: Person = { id: found[0].id, name: found[0].display_name, pos: (found[0].preferred_position as Pos | null) ?? "MID", level: 76 };
 
 // ---------------------------------------------------------------------------
 // Takımlar ve gruplar
@@ -216,8 +217,9 @@ const accounts = new Set([me.id, ...people.map((p) => p.id)]);
 /** Oylar: hesabı olan her oyuncu (%85 katılım) havuzdaki diğerlerine gizli seviyesine göre puan verir */
 function ballots(sides: Played[]) {
   const all = sides.flatMap((s) => s.side.players.map((p) => ({ p, s })));
-  const form = new Map(all.map(({ p }) => [p.gp, (rnd() - 0.5) * 2.4]));
-  const merit = ({ p, s }: (typeof all)[number]) => 6.4 + (p.level - 72) / 7 + form.get(p.gp)! + s.won * 0.4;
+  // Gerçek oylar çoğunlukla 5-8 arası; 3'ün altı ve 10 nadir
+  const form = new Map(all.map(({ p }) => [p.gp, (rnd() - 0.5) * 1.4]));
+  const merit = ({ p, s }: (typeof all)[number]) => 6.4 + (p.level - 72) / 10 + form.get(p.gp)! + s.won * 0.3;
   type Ballot = { match_id: string; voter_id: string; target_id: string };
   const votes: (Ballot & { score: number })[] = [], mvps: Ballot[] = [];
   for (const voter of all) {
@@ -225,8 +227,8 @@ function ballots(sides: Played[]) {
     let best: { gp: string; score: number } | null = null;
     for (const target of all) {
       if (target.p.gp === voter.p.gp) continue;
-      const raw = merit(target) + (rnd() - 0.5) * 2;
-      votes.push({ match_id: voter.s.matchId, voter_id: voter.p.gp, target_id: target.p.gp, score: clamp(Math.round(raw), 2, 10) });
+      const raw = merit(target) + (rnd() - 0.5) * 1.4;
+      votes.push({ match_id: voter.s.matchId, voter_id: voter.p.gp, target_id: target.p.gp, score: clamp(Math.round(raw), 3, 10) });
       if (!best || raw > best.score) best = { gp: target.p.gp, score: raw };
     }
     if (best) mvps.push({ match_id: voter.s.matchId, voter_id: voter.p.gp, target_id: best.gp });
@@ -250,7 +252,8 @@ async function finish(sides: Played[], at: Date) {
 }
 
 const formation = defaultFormation(TEAM_SIZE).id;
-const score = () => int(1, 8);
+// 1-6 gol, ortalama ~3,5 (8-8 gibi skorlar çıkmasın)
+const score = () => int(1, 3) + int(0, 3);
 let count = 0;
 
 /** Rakip adı uygulamadaki takım olan, iki kayıtlı (bağlı) maç */

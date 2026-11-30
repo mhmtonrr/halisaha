@@ -18,6 +18,15 @@ export async function seedLive({ me, teams, community, free, tools }: { me: Pers
     return d;
   };
   const hoursAgo = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
+  /** Türkiye saatiyle `hour`:00 olan, en az `minAgo` saat önceki son an (oynanmış maçlar düzgün saatte görünsün) */
+  const lastAt = (hour: number, minAgo: number) => {
+    const d = new Date();
+    d.setUTCHours(hour - 3, 0, 0, 0);
+    while (d.getTime() > Date.now() - minAgo * 3600e3) d.setTime(d.getTime() - 864e5);
+    return d;
+  };
+  /** Uygulamadaki gibi: skor maçtan ~2 sa sonra girilir, oylama 24 sa açık (en az 3 sa kalsın) */
+  const voteEnds = (at: Date) => new Date(Math.max(at.getTime() + 26 * 3600e3, Date.now() + 3 * 3600e3));
   const mine = (g: Group) => g.members.find((m) => m.id === me.id)!;
   const others = (g: Group) => g.members.filter((m) => m.id !== me.id);
 
@@ -83,19 +92,24 @@ export async function seedLive({ me, teams, community, free, tools }: { me: Pers
   await join(s1, [mine(sali), ...others(sali).slice(0, 8)]);
   await insert("match_entries", [entry(s1, others(sali)[9], "invited", "invite", { added_by: me.id }), entry(s1, others(sali)[10], "declined", "member")]);
 
-  // 5) Skor bekleyen maç (organizatörsün; 2 gün girilmezse "sonuçsuz" olur)
-  const s0 = await upcoming(sali, new Date(Date.now() - 5 * 3600e3), "planned", { formation_a: formation, formation_b: formation });
+  // 5) Skor bekleyen maç (sen açtın, organizatörsün: skoru sen girersin; 2 gün girilmezse "sonuçsuz" olur)
+  const s0At = lastAt(22, 3);
+  const s0 = await upcoming(sali, s0At, "planned", {
+    created_by: me.id, formation_a: formation, formation_b: formation,
+    created_at: new Date(s0At.getTime() - 4 * 864e5).toISOString(), confirmed_at: new Date(s0At.getTime() - 2 * 864e5).toISOString(),
+  });
   const played = [mine(sali), ...others(sali)].slice(0, size * 2);
   await join(s0, played.filter((_, i) => i % 2 === 0), "A");
   await join(s0, played.filter((_, i) => i % 2 === 1), "B");
 
   // 6) Oyunu bekleyen maçlar: bazıları oy verdi, sen vermedin
   for (const [g, kind] of [[kartal, "external"], [pazar, "internal"]] as const) {
-    const at = new Date(Date.now() - 22 * 3600e3 - (g === pazar ? 24 * 3600e3 : 0));
+    // Takım maçı akşam 20:00, Pazar Sabahı grubu sabah 10:00 (skor bekleyen 22:00 maçıyla çakışmaz)
+    const at = g === pazar ? lastAt(10, 3) : lastAt(20, 3);
     const [a, b] = [pick([4, 5, 6]), pick([2, 3, 4])];
     const id = await mkMatch(g, at, {
       kind, score_a: a, score_b: b, formation_a: formation, formation_b: kind === "internal" ? formation : null,
-      opponent_name: kind === "external" ? "Köprübaşı FK" : null, voting_deadline: day(6).toISOString(),
+      opponent_name: kind === "external" ? "Köprübaşı FK" : null, voting_deadline: voteEnds(at).toISOString(),
     });
     const players = kind === "external" ? lineup(g, size + 1, me.id) : [mine(g), ...others(g)].slice(0, size * 2);
     const sides = kind === "external"
@@ -107,7 +121,7 @@ export async function seedLive({ me, teams, community, free, tools }: { me: Pers
     const { votes, mvps } = ballots(sides);
     await insert("votes", votes.filter((v) => early.has(v.voter_id)));
     await insert("mvp_votes", mvps.filter((v) => early.has(v.voter_id)));
-    notes.push({ type: "vote", group: g, hours: g === kartal ? 2 : 20, content: text.voteOpened(g.id, id, kind === "external" ? "Köprübaşı FK" : null) });
+    notes.push({ type: "vote", group: g, hours: Math.max(0.5, (Date.now() - at.getTime()) / 3600e3 - 2), content: text.voteOpened(g.id, id, kind === "external" ? "Köprübaşı FK" : null) });
   }
 
   // 7) Adam arayan diğer maçlar + sana gelen teklif
