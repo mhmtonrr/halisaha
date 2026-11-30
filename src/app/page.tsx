@@ -25,6 +25,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { istanbulDate } from "@/lib/call-rules";
 import { ActionItem } from "@/components/home/ActionItem";
 import { HomeTabs } from "@/components/home/HomeTabs";
+import { InstallGuide } from "@/components/InstallGuide";
 
 /** Yapılacaklar kutusunda açık görünen satır sayısı; gerisi "+n daha" altında */
 const VISIBLE_ACTIONS = 3;
@@ -419,6 +420,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       </Link>
 
       <SkillQueueBanner supabase={supabase} className="mb-3" />
+      <InstallGuide className="mb-4" />
 
       {/* Yapılacaklar */}
       {actions.length > 0 && (

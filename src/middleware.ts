@@ -51,6 +51,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|sw.js|cards/|logos/).*)",
+    // opengraph-image: paylaşım önizlemesini çeken botlar oturumsuz gelir (3.5)
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|sw.js|opengraph-image|cards/|logos/).*)",
   ],
 };

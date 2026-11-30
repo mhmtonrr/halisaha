@@ -7,16 +7,20 @@ import { Label } from "@/components/ui";
 const chip =
   "flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-surface-high px-1 text-center text-[13px] text-on-surface-variant has-checked:bg-primary has-checked:font-semibold has-checked:text-on-primary";
 
-export default async function FeedbackPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const { error, saved } = await searchParams;
+export default async function FeedbackPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; sayfa?: string }> }) {
+  const { error, saved, sayfa } = await searchParams;
   await requireUser();
+  // Her sayfadaki düğmeden gelindiyse hangi sayfa olduğu mesaja eklenir (3.4)
+  const page = sayfa?.startsWith("/") && !sayfa.startsWith("//") ? sayfa.slice(0, 120) : "";
   return (
     <SubScreen title="Geri Bildirim Gönder" error={error}>
       {saved ? (
         <p className="rounded-xl bg-primary/10 p-4 text-center text-sm text-primary">Teşekkürler, geri bildirimin bize ulaştı ✓</p>
       ) : (
         <form action={sendFeedback} className="flex flex-col gap-3.5">
+          {page && <input type="hidden" name="page" value={page} />}
           <div className="flex flex-col gap-3.5 rounded-xl bg-surface-container p-3.5 shadow-sm">
+            {page && <p className="text-xs text-muted">Bulunduğun sayfa ({page}) mesajına eklenecek.</p>}
             <div>
               <Label>Konu</Label>
               <div className="grid grid-cols-3 gap-2">

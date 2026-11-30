@@ -4,6 +4,23 @@ import { LoginForm } from "./LoginForm";
 
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/supabase/server";
+import type { Metadata } from "next";
+
+/**
+ * Davet bağlantılarını çeken önizleme botları oturumsuz olduğu için buraya yönlenir (3.5);
+ * gidilmek istenen adrese göre paylaşım kartının başlığı değişir. Takım/maç adı gösterilmez (oturumsuz okunamaz).
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ next?: string }> }): Promise<Metadata> {
+  const { next = "" } = await searchParams;
+  const [title, description] = next.startsWith("/join/")
+    ? ["Takıma davet edildin · Halısaha", "Bağlantıyı aç, giriş yap ve takıma katıl. Maçlardan sonra puanlan, kartını büyüt."]
+    : next.startsWith("/davet/m/")
+      ? ["Maça çağrıldın · Halısaha", "Maçın saati, sahası ve kadrosu bağlantıda. Giriş yap ve başvur."]
+      : next.startsWith("/oyuncu/")
+        ? ["Oyuncu kartına bak · Halısaha", "Maç sonrası puanlarla oluşan FIFA tarzı oyuncu kartı."]
+        : ["Giriş · Halısaha", "Maçtan sonra puanla, kartını büyüt, takımları adil kur."];
+  return { title, description, openGraph: { title, description, images: ["/opengraph-image"] } };
+}
 
 export default async function LoginPage({
   searchParams,

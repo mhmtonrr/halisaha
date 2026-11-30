@@ -283,7 +283,10 @@ export async function sendFeedback(fd: FormData) {
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { count } = await supabase.from("feedback").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
   if ((count ?? 0) >= 5) fail(back, "Bugün çok fazla geri bildirim gönderdin; yarın tekrar dene");
-  const { error } = await supabase.from("feedback").insert({ category, message });
+  // Her sayfadaki düğmeden gelindiyse sayfa adresi sona eklenir (sığarsa; veritabanı sınırı 1000)
+  const page = str(fd, "page");
+  const tagged = page.startsWith("/") && !page.startsWith("//") ? `${message}\n\n(sayfa: ${page.slice(0, 120)})` : message;
+  const { error } = await supabase.from("feedback").insert({ category, message: tagged.length <= 1000 ? tagged : message });
   if (error) fail(back, "Gönderilemedi, tekrar dene");
   redirect(`${back}?saved=1`);
 }

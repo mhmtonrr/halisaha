@@ -9,11 +9,20 @@ import { Suspense } from "react";
 import { NavTracker } from "@/components/NavHistory";
 import { AppMenuShell } from "@/components/AppMenu";
 import { NotificationDismisser } from "@/components/NotificationDismisser";
+import { FeedbackButton } from "@/components/FeedbackButton";
+
+// Paylaşım önizlemesi (Open Graph) görselinin tam adresi için; Vercel'de canlı alan adı
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000";
+const DESCRIPTION = "Maç sonrası puanlama, FIFA tarzı rating ve dengeli takım kurma";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Halısaha Performans",
-  description: "Maç sonrası puanlama, FIFA tarzı rating ve dengeli takım kurma",
+  description: DESCRIPTION,
   appleWebApp: { capable: true, title: "Halısaha", statusBarStyle: "black-translucent" },
+  // Görsel: app/opengraph-image.tsx (alt sayfalar devralır)
+  openGraph: { type: "website", siteName: "Halısaha", locale: "tr_TR", title: "Halısaha Performans", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -37,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <NavTracker />
           </Suspense>
           <BottomNav />
+          <FeedbackButton />
           <NotificationDismisser />
         </AppMenuShell>
       </body>
