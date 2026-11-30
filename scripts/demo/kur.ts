@@ -1,5 +1,6 @@
-// Canlıya sahte veri kurar:  npm run demo:kur -- "Görünen Ad"
-// Verilen gerçek hesap sahte takım/gruplara farklı rollerle eklenir. Önce eski sahte veriyi siler (tekrar çalıştırılabilir).
+// Canlıya sahte veri kurar:  npm run demo:kur -- "Görünen Ad" ["İkinci Ad"]
+// Verilen gerçek hesap(lar) sahte takım/gruplara farklı rollerle eklenir; ikinci hesap birincinin aynası
+// (birinci Kartallar kaptanı/Trakya üyesi ise ikinci Trakya kaptanı/Kartallar üyesi; gruplarda da roller ters). Önce eski sahte veriyi siler (tekrar çalıştırılabilir).
 // Kartlar ve yetenekler elle yazılmaz: uygulamanın kendi hesabı (recomputeAll / recomputeSkills) çalışır.
 import fs from "node:fs";
 import { admin, chunks, DOMAIN, must, removeDemo } from "./lib";
@@ -7,17 +8,25 @@ import { recomputeAll } from "@/lib/finalize";
 import { recomputeSkills } from "@/lib/skills-data";
 import { defaultFormation } from "@/lib/formations";
 import { encodeCrest, type CrestSpec } from "@/lib/crest";
-import { seedLive } from "./canli";
+import { seedChats, seedLive } from "./canli";
 
 type Pos = "GK" | "DEF" | "MID" | "FWD";
 export type Person = { id: string; name: string; pos: Pos; level: number };
 export type Member = Person & { gp: string };
 export type Group = { id: string; name: string; creator: string; members: Member[]; guests: Member[] };
 
-const myName = process.argv.slice(2).filter((a) => !a.endsWith(".ts")).join(" ").trim();
-if (!myName) throw new Error('Kullanım: npm run demo:kur -- "Görünen Ad"');
-const found = must(await admin.from("profiles").select("id, display_name, preferred_position").eq("display_name", myName));
-if (found.length !== 1) throw new Error(`"${myName}" adlı tek bir hesap bulunamadı (bulunan: ${found.length})`);
+// Her argüman bir görünen ad (tırnak içinde): en fazla iki gerçek hesap
+const names = process.argv.slice(2).filter((a) => !a.endsWith(".ts")).map((a) => a.trim()).filter(Boolean);
+if (!names.length || names.length > 2) throw new Error('Kullanım: npm run demo:kur -- "Görünen Ad" ["İkinci Ad"]');
+const reals: Person[] = [];
+for (const myName of names) {
+  const found = must(await admin.from("profiles").select("id, display_name, preferred_position").eq("display_name", myName));
+  if (found.length !== 1) throw new Error(`"${myName}" adlı tek bir hesap bulunamadı (bulunan: ${found.length})`);
+  // Takım satırlarındaki mevki profildekiyle aynı olsun
+  reals.push({ id: found[0].id, name: found[0].display_name, pos: (found[0].preferred_position as Pos | null) ?? "MID", level: 76 });
+}
+const [me, mate] = reals as [Person, Person | undefined];
+const realIds = reals.map((r) => r.id);
 
 await removeDemo();
 
@@ -99,8 +108,6 @@ for (const t of TEAMS) {
 await mkUser("Kırklareli", "Lüleburgaz", "MID", viewerEmail);
 const free: Person[] = [];
 for (const pos of ["GK", "DEF", "MID", "FWD", "FWD"] as Pos[]) free.push(await mkUser("Kırklareli", pick(["Lüleburgaz", "Babaeski", "Merkez"]), pos));
-// Takım satırlarındaki mevki profildekiyle aynı olsun
-const me: Person = { id: found[0].id, name: found[0].display_name, pos: (found[0].preferred_position as Pos | null) ?? "MID", level: 76 };
 
 // ---------------------------------------------------------------------------
 // Takımlar ve gruplar
@@ -132,10 +139,11 @@ async function mkGroup(fields: Record<string, unknown> & { name: string }, creat
 const teams: Group[] = [];
 for (const [i, t] of TEAMS.entries()) {
   const squad = squads[i];
-  // 0: Mehmet kaptan · 1: Mehmet üye · diğerleri: sahte kaptan
-  const members: [Person, string][] = squad.map((p, j) => [p, j === 4 ? (i === 0 ? "admin" : "captain") : j === 1 ? "admin" : j === 5 ? "organizer" : "member"]);
-  if (i === 0) members.push([me, "captain"]);
-  if (i === 1) members.push([me, "member"]);
+  // 0: birinci hesap kaptan, ikinci üye · 1: birinci üye, ikinci (varsa) kaptan · diğerleri: sahte kaptan
+  const realCaptain = i === 0 || (i === 1 && !!mate);
+  const members: [Person, string][] = squad.map((p, j) => [p, j === 4 ? (realCaptain ? "admin" : "captain") : j === 1 ? "admin" : j === 5 ? "organizer" : "member"]);
+  if (i === 0) members.push([me, "captain"], ...(mate ? [[mate, "member"] as [Person, string]] : []));
+  if (i === 1) members.push([me, "member"], ...(mate ? [[mate, "captain"] as [Person, string]] : []));
   teams.push(await mkGroup(
     { name: t.name, kind: "team", city: t.city, district: t.district, color: t.color, description: t.about, logo: encodeCrest({ ...t.crest, second: t.second }), discoverable: true, join_requests_open: i !== 5 },
     squad[4], members, i < 2 ? ["Misafir Kadir"] : [],
@@ -146,14 +154,14 @@ const local = [...squads[0], ...squads[1], ...squads[2]];
 const mix = (offset: number) => local.filter((_, i) => i % 2 === offset).slice(0, 14);
 const community: Group[] = [];
 for (const [i, g] of [
-  { name: "Salı Akşamı Tayfası", about: "Her salı 21:00, kendi aramızda.", myRole: "organizer" },
-  { name: "Pazar Sabahı Halı Saha", about: "Erken kalkan oynar.", myRole: "member" },
+  { name: "Salı Akşamı Tayfası", about: "Her salı 21:00, kendi aramızda.", myRole: "organizer", mateRole: "member" },
+  { name: "Pazar Sabahı Halı Saha", about: "Erken kalkan oynar.", myRole: "member", mateRole: "organizer" },
 ].entries()) {
   const players = mix(i);
   community.push(await mkGroup(
     { name: g.name, kind: "community", city: "Kırklareli", district: "Lüleburgaz", description: g.about, discoverable: true, join_requests_open: true },
     players[0],
-    [...players.map((p, j) => [p, j === 0 ? "captain" : j === 1 ? "admin" : "member"] as [Person, string]), [me, g.myRole]],
+    [...players.map((p, j) => [p, j === 0 ? "captain" : j === 1 ? "admin" : "member"] as [Person, string]), [me, g.myRole], ...(mate ? [[mate, g.mateRole] as [Person, string]] : [])],
     ["Misafir Efe", "Misafir Selim"],
   ));
 }
@@ -172,12 +180,12 @@ const kickoff = (daysAgo: number) => {
   return d;
 };
 
-/** 8 kişilik maç kadrosu: kaleci + dizilişe yetecek oyuncu; `must_` verilen kişi kadroda olur */
-function lineup(g: Group, size: number, mustId?: string): Member[] {
+/** Maç kadrosu: kaleci + dizilişe yetecek oyuncu; `mustIds` verilen (grupta olan) kişiler kadroda olur */
+function lineup(g: Group, size: number, mustIds: string[] = []): Member[] {
   const keepers = shuffle(g.members.filter((m) => m.pos === "GK"));
   const gk = keepers[0] ?? shuffle(g.members)[0];
-  const first = g.members.filter((m) => m.id === mustId && m.gp !== gk.gp);
-  const rest = shuffle(g.members.filter((m) => m.gp !== gk.gp && m.id !== mustId && m.pos !== "GK"));
+  const first = g.members.filter((m) => mustIds.includes(m.id) && m.gp !== gk.gp);
+  const rest = shuffle(g.members.filter((m) => m.gp !== gk.gp && !mustIds.includes(m.id) && m.pos !== "GK"));
   return [gk, ...first, ...rest].slice(0, size);
 }
 
@@ -212,7 +220,7 @@ function rosterRows(matchId: string, side: Side, conceded: number) {
 }
 
 type Played = { matchId: string; side: Side; won: number };
-const accounts = new Set([me.id, ...people.map((p) => p.id)]);
+const accounts = new Set([...realIds, ...people.map((p) => p.id)]);
 
 /** Oylar: hesabı olan her oyuncu (%85 katılım) havuzdaki diğerlerine gizli seviyesine göre puan verir */
 function ballots(sides: Played[]) {
@@ -267,9 +275,10 @@ async function linked(home: number, away: number, at: Date) {
   }).select("id").single()).id as string;
   const [gh, ga] = [score(), score()];
   const sides: Played[] = [];
-  // Mehmet iki takımda da üye: aynı maçta yalnızca ev sahibinde
+  // Gerçek hesaplar iki takımda da üye: aynı maçta yalnızca ev sahibinde
+  const homeReals = new Set(h.members.filter((m) => realIds.includes(m.id)).map((m) => m.id));
   for (const [g, rival, mine, theirs] of [[h, a, gh, ga], [a, h, ga, gh]] as const) {
-    const players = lineup(g.id === a.id && h.members.some((m) => m.id === me.id) ? { ...g, members: g.members.filter((m) => m.id !== me.id) } : g, TEAM_SIZE, me.id);
+    const players = lineup(g.id === a.id ? { ...g, members: g.members.filter((m) => !homeReals.has(m.id)) } : g, TEAM_SIZE, realIds);
     const matchId = await mkMatch(g, at, { kind: "external", opponent_name: rival.name, opponent_group_id: rival.id, challenge_id: challenge, score_a: mine, score_b: theirs, venue, formation_a: formation });
     const side: Side = { team: "A", players, goals: mine };
     await insert("match_players", rosterRows(matchId, side, theirs));
@@ -282,7 +291,7 @@ async function linked(home: number, away: number, at: Date) {
 async function external(i: number, at: Date) {
   const g = teams[i];
   const [mine, theirs] = [score(), score()];
-  const players = lineup(g, TEAM_SIZE + 1, me.id);
+  const players = lineup(g, TEAM_SIZE + 1, realIds);
   const matchId = await mkMatch(g, at, { kind: "external", opponent_name: pick(RIVALS), score_a: mine, score_b: theirs, formation_a: formation });
   const side: Side = { team: "A", players, goals: mine };
   await insert("match_players", rosterRows(matchId, side, theirs));
@@ -291,10 +300,10 @@ async function external(i: number, at: Date) {
 }
 
 async function internal(g: Group, at: Date) {
-  const pool = shuffle([...g.members.filter((m) => m.id !== me.id), ...g.guests]);
-  const mine = g.members.find((m) => m.id === me.id)!;
+  const pool = shuffle([...g.members.filter((m) => !realIds.includes(m.id)), ...g.guests]);
+  const mine = g.members.filter((m) => realIds.includes(m.id));
   const keepers = pool.filter((p) => p.pos === "GK").slice(0, 2);
-  const others = [mine, ...pool.filter((p) => !keepers.includes(p))].slice(0, TEAM_SIZE * 2 - keepers.length);
+  const others = [...mine, ...pool.filter((p) => !keepers.includes(p))].slice(0, TEAM_SIZE * 2 - keepers.length);
   // Seviyeye göre sırayla dağıt: takımlar dengeli olsun
   const ranked = [...others].sort((a, b) => b.level - a.level);
   const A: Member[] = keepers[0] ? [keepers[0]] : [], B: Member[] = keepers[1] ? [keepers[1]] : [];
@@ -338,12 +347,12 @@ const FIELD = ["HIZ", "ŞUT", "PAS", "DRİ", "DEF", "FİZ"];
 const KEEPER = ["REF", "ATL", "HAV", "YER", "DAĞ", "İLT"];
 const ratings: object[] = [];
 const bias = new Map<string, number>();
-for (const target of [me, ...people]) {
+for (const target of [...reals, ...people]) {
   const mates = new Map<string, Person>();
   for (const g of [...teams, ...community]) {
     if (!g.members.some((m) => m.id === target.id)) continue;
-    // Mehmet'in vereceği değerlendirmeler boş kalır: sırası uygulamada görünsün
-    for (const m of g.members) if (m.id !== target.id && m.id !== me.id) mates.set(m.id, m);
+    // Gerçek hesapların vereceği değerlendirmeler boş kalır: sırası uygulamada görünsün
+    for (const m of g.members) if (m.id !== target.id && !realIds.includes(m.id)) mates.set(m.id, m);
   }
   const keys = target.pos === "GK" ? KEEPER : FIELD;
   for (const k of keys) {
@@ -367,10 +376,18 @@ await recomputeSkills(admin, [...teams, ...community].flatMap((g) => [...g.membe
 console.log("Yaklaşan maçlar, teklifler, istekler ve sohbetler yazılıyor…");
 const tools = { insert, pick, mkMatch, lineup, rosterRows, ballots, size: TEAM_SIZE };
 export type Tools = typeof tools;
-await seedLive({ me, teams, community, free, tools });
+// İkinci hesap aynı senaryoyu ayna takımlarla yaşar (kaptanı olduğu Trakya, organizatörü olduğu Pazar)
+const shared = await seedLive({ me, reals, teams, community, free, tools });
+if (mate) {
+  const [k, t, ...rest] = teams;
+  await seedLive({ me: mate, reals, teams: [t, k, ...rest], community: [community[1], community[0]], free, tools, shared });
+}
+await seedChats(teams, community, realIds);
 
 fs.writeFileSync(".env.demo", `# Sahte "yabancı" oyuncu girişi (hiçbir takımda değil)\nDEMO_EPOSTA=${viewerEmail}\nDEMO_SIFRE=${password}\n`);
 
-const card = must(await admin.from("user_ratings").select("overall, matches_played").eq("user_id", me.id).maybeSingle().then((r) => ({ data: r.data ?? {}, error: r.error }))) as { overall?: number; matches_played?: number };
-console.log(`Hazır: ${people.length} sahte oyuncu, ${teams.length} takım, ${community.length} grup, ${count} maç.`);
-console.log(`Senin kartın: ${card.overall ?? "—"} (${card.matches_played ?? 0} sayılan maç). Yabancı girişi: .env.demo`);
+console.log(`Hazır: ${people.length} sahte oyuncu, ${teams.length} takım, ${community.length} grup, ${count} maç. Yabancı girişi: .env.demo`);
+for (const r of reals) {
+  const card = must(await admin.from("user_ratings").select("overall, matches_played").eq("user_id", r.id).maybeSingle().then((x) => ({ data: x.data ?? {}, error: x.error }))) as { overall?: number; matches_played?: number };
+  console.log(`${r.name} kartı: ${card.overall ?? "—"} (${card.matches_played ?? 0} sayılan maç)`);
+}

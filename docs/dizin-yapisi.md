@@ -113,7 +113,7 @@ supabase/migrations/     0001..0066 SQL (sırayla)
 scripts/db-checks/       PGlite ile RLS/yetki kontrolleri (npm run db:check)
 scripts/setup-cron.mjs   Supabase pg_cron+pg_net ile /api/cron/tick'i 15 dakikada bir çağıran işi kurar/kaldırır (Vault'ta CRON_SECRET)
 scripts/e2e/             Canlı veritabanına karşı Playwright akış testleri
-scripts/demo/            Canlıya sahte veri: `npm run demo:kur -- "Görünen Ad"` (o hesap sahte takım/gruplara kaptan/üye/organizatör girer; önce eskisini siler), `npm run demo:sil`. Sahte hesaplar @demo.example.com, yabancı girişi .env.demo; `tur.mjs` gerçek kullanıcı gibi gezip ekran görüntüsü alır (bkz. docs/inceleme-2026-11-30.md)
+scripts/demo/            Canlıya sahte veri: `npm run demo:kur -- "Mehmet Onur Duman" "Berk Beycan"` (1-2 gerçek hesap sahte takım/gruplara kaptan/üye/organizatör girer, ikincisi rolleri ters ayna; önce eskisini siler), `npm run demo:sil`. Sahte hesaplar @demo.example.com, yabancı girişi .env.demo; `tur.mjs` gerçek kullanıcı gibi gezip ekran görüntüsü alır (bkz. docs/inceleme-2026-11-30.md)
 scripts/perf/ttfb.mjs   Sayfa yanıt süresi ölçümü (geçici kullanıcıyla canlı site, TTFB)
 scripts/recompute-all.ts Tüm ratingleri baştan hesaplar (vite-node ile, aşağıda)
 scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım: docs/puanlama-tasarimi.md): rating-v1.ts (eski motor, karşılaştırma için), engine-v2.ts (deneme motoru), rating-sim.ts (`senaryo|katman|koruma|paket|hiz|kart|son|hafta|esdeger`), takim-ornegi.ts (7 kişilik takım örneği, `alt`), rakip-sim.ts (rakip oyları, `son`); `npx vite-node scripts/sim/<dosya> [mod]`
