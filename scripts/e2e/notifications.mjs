@@ -106,7 +106,8 @@ try {
   check("bildirim gün bilgisini taşır", (await gathering(mem))[0].body.includes("saat belli değil"));
 
   // 6) Oylama açıldı + hatırlatma cron'u
-  const mid = (await admin.from("matches").insert({ group_id: A, played_at: new Date(Date.now() + 3 * 3600e3).toISOString(), created_by: cap.id, kind: "external", opponent_name: "Rakip FK", team_size: 7 }).select("id").single()).data.id;
+  // Sonuç maç saatinden sonra girilir: maç 2 saat önce oynandı
+  const mid = (await admin.from("matches").insert({ group_id: A, played_at: new Date(Date.now() - 2 * 3600e3).toISOString(), created_by: cap.id, kind: "external", opponent_name: "Rakip FK", team_size: 7 }).select("id").single()).data.id;
   await admin.from("match_players").insert([await gp(A, cap), await gp(A, mem)].map((id) => ({ match_id: mid, player_id: id, team: "A" })));
   await capP.goto(`${BASE}/g/${A}/m/${mid}`);
   await capP.fill('input[name="scoreA"]', "3"); await capP.fill('input[name="scoreB"]', "2");
@@ -209,7 +210,8 @@ try {
   // Kaptan sihirbazdan zaten kadroda: yalnızca eksik olan eklenir
   await admin.from("match_players").upsert([await gp(A, cap), memA].map((id) => ({ match_id: lA.id, player_id: id, team: "A" })), { onConflict: "match_id,player_id", ignoreDuplicates: true });
   // Kabul edilen teklifin maçları toplanır (0060); iki taraflı onay `challenges` senaryosunda, burada doğrudan kesinleştirilir
-  await admin.from("matches").update({ status: "planned" }).eq("challenge_id", lA.challenge_id);
+  // Sonuç maç saatinden sonra girilir: maç saati geçmişe alınır
+  await admin.from("matches").update({ status: "planned", played_at: new Date(Date.now() - 2 * 3600e3).toISOString(), time_tbd: false }).eq("challenge_id", lA.challenge_id);
   await capP.goto(`${BASE}/g/${A}/m/${lA.id}`);
   await capP.fill('input[name="scoreA"]', "2"); await capP.fill('input[name="scoreB"]', "1");
   await capP.click('button:has-text("Skoru kaydet")'); await capP.waitForURL(/skor=waiting/);

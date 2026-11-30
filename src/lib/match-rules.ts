@@ -1,10 +1,20 @@
 // Yeni maç yapısının saf kuralları (sunucu/istemci ortak, testli).
+import { istanbulDate } from "./call-rules";
 
 export type MatchKind = "internal" | "external";
 
 /** Kadro sayısı varsayılanı: rakibe karşı bizim taraf (team_size), kendi aramızda iki taraf (2×) */
 export function defaultCapacity(kind: MatchKind, teamSize: number): number {
   return kind === "internal" ? teamSize * 2 : teamSize;
+}
+
+/**
+ * Maç başladı mı (sonuç girilebilir mi): saati belliyse maç saati geldi mi, saat belli değilse maç günü geldi mi
+ * (Türkiye saati). Oynanmamış maç oylatılıp kartlara işlenmesin (inceleme 1.1).
+ */
+export function matchStarted(playedAt: string, timeTbd: boolean, now = Date.now()): boolean {
+  const t = new Date(playedAt).getTime();
+  return timeTbd ? istanbulDate(t) <= istanbulDate(now) : t <= now;
 }
 
 /** "Cum 28 Kas 21:00" veya saat belli değilse "Cum 28 Kas · saat belli değil" */

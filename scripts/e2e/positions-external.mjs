@@ -98,7 +98,10 @@ try {
     await fillSetup(A.page, { time: "21:00", opponent, pick: others });
     await A.page.click('button:has-text("Maçı kesinleştir")');
     await A.page.waitForURL(/ok=kesin/, { timeout: 30000 });
-    await A.page.goto(A.page.url().split("?")[0], { waitUntil: "networkidle" });
+    // Sonuç maç saatinden sonra girilir: maç saati geçmişe alınır
+    const url = A.page.url().split("?")[0];
+    await admin.from("matches").update({ played_at: new Date(Date.now() - 2 * 3600e3).toISOString() }).eq("id", url.split("/m/")[1]);
+    await A.page.goto(url, { waitUntil: "networkidle" });
   };
 
   // 1) Kendi aramızda maç: taraflar mevkiye göre dengelenir

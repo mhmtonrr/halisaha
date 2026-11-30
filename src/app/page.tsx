@@ -1,4 +1,4 @@
-import { matchWhen, feeText, opponentLabel } from "@/lib/match-rules";
+import { matchWhen, feeText, matchStarted, opponentLabel } from "@/lib/match-rules";
 import { matchExtras } from "@/lib/listings-data";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -165,10 +165,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   };
 
   const toVote = matches.filter((m) => m.status === "voting" && m.inRoster && !voted.has(m.id));
-  const upcoming = matches.filter((m) => !toVote.includes(m));
+  // Oynanmış, skoru bekleyen kesin maç: giren (açan/kaptan/yönetici) Yapılacaklar'da görür, diğerleri kartta "Skor bekleniyor" (1.2)
+  const scoreDue = (m: { status: string; played_at: string; time_tbd: boolean }) => m.status === "planned" && matchStarted(m.played_at, m.time_tbd, nowMs);
+  const toScore = matches.filter((m) => scoreDue(m) && isManager(m));
+  const upcoming = matches.filter((m) => !toVote.includes(m) && !toScore.includes(m));
   // Grup satırında "sıradaki maç": grubun ilk planlı maçı
   const nextByGroup = new Map<string, string>();
-  for (const m of upcoming) if (m.status === "planned" && !nextByGroup.has(m.group_id)) nextByGroup.set(m.group_id, m.played_at);
+  for (const m of upcoming) if (m.status === "planned" && !scoreDue(m) && !nextByGroup.has(m.group_id)) nextByGroup.set(m.group_id, m.played_at);
 
   // Geçici ve dağıtılmış takımlar ayrı, kapalı bölümde (Takımlarım kalabalıklaşmasın)
   const teams = memberships.filter((m) => m.group.kind === "team" && !m.group.temporary && !m.group.archived);
@@ -201,12 +204,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         ? { label: "Oylama", icon: "how_to_vote", tone: "warn" }
         : m.status === "played"
           ? { label: "Skor onayı", icon: "scoreboard", tone: "warn" }
+          : scoreDue(m)
+            ? { label: "Skor bekleniyor", icon: "scoreboard", tone: "warn" }
           : m.inRoster
             ? { label: "Kadrodasın", icon: "check_circle", tone: "on" }
             : m.status === "gathering"
               ? { label: "Toplanıyor", icon: "group_add", tone: "warn" }
               : { label: "Planlandı", icon: null, tone: "neutral" };
-    const past = m.status === "voting" || m.status === "played";
+    const past = m.status === "voting" || m.status === "played" || scoreDue(m);
     return {
       id: m.id,
       href: `/g/${m.group_id}/m/${m.id}`,
@@ -223,12 +228,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     };
   });
 
-  // Yapılacaklar: önem sırasıyla (oy > kesinleştir > teklif > bekleyen istekler > çağrıldın > geliyor musun > adam aranıyor > bekleyiş)
+  // Yapılacaklar: önem sırasıyla (oy > skor gir > kesinleştir > teklif > bekleyen istekler > çağrıldın > geliyor musun > adam aranıyor > bekleyiş)
   const actions: { key: string; node: ReactNode }[] = [
     ...[...loanToVote.map((m) => ({ ...m, groupName: m.teamName })), ...toVote.map((m) => ({ ...m, groupName: m.group.name }))].map((m) => ({
       key: `v${m.id}`,
       node: (
         <ActionItem href={`/g/${m.group_id}/m/${m.id}`} icon="how_to_vote" tone="amber" cta="Oy ver" title="Oyunu bekliyorlar!" sub={`${m.groupName} · ${vsText(m)} · ${formatDate(m.played_at)}`} />
+      ),
+    })),
+    ...toScore.map((m) => ({
+      key: `s${m.id}`,
+      node: (
+        <ActionItem href={`/g/${m.group_id}/m/${m.id}`} icon="scoreboard" tone="amber" cta="Skoru gir" title="Maç bitti, skoru gir" sub={`${m.group.name} · ${vsText(m)} · ${matchWhen(m.played_at, m.time_tbd)}`} />
       ),
     })),
     ...dueConfirm.map((m) => ({

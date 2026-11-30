@@ -24,6 +24,7 @@ import { balanceTeams, pickVariant, type TeamCandidate } from "@/lib/teams";
 import { formatDate, getGroupPlayers, POSITIONS, type Position } from "@/lib/data";
 import { canonicalDistrict, isProvince } from "@/lib/regions";
 import { getFormation, inferSize, validAssignment, type Role } from "@/lib/formations";
+import { matchStarted } from "@/lib/match-rules";
 
 const VOTING_HOURS = 24;
 
@@ -821,11 +822,12 @@ export async function submitResult(fd: FormData) {
 
   const [roster, { data: cur }, { data: allowed }] = await Promise.all([
     loadRoster(supabase, matchId),
-    supabase.from("matches").select("challenge_id, status").eq("id", matchId).single(),
+    supabase.from("matches").select("challenge_id, status, played_at, time_tbd").eq("id", matchId).single(),
     supabase.rpc("can_manage_match", { p_match_id: matchId }),
   ]);
   if (!cur) fail(back, "Maç bulunamadı");
   if (!allowed) fail(back, "Sonucu sadece maçı oluşturan veya yetkililer girer");
+  if (cur.status === "planned" && !matchStarted(cur.played_at, cur.time_tbd)) fail(back, "Sonuç maç saatinden sonra girilir");
   const linked = !!cur.challenge_id;
 
   // Geri alınamayan işlemlerden ÖNCE her şey doğrulanır. Gelmeyenler (kadrodan çıkar, güvenilirlik kaydı yazılır)

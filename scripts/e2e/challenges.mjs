@@ -210,7 +210,10 @@ try {
   check("yabancı açık maça giremez (0058)", (await X.locator("text=Bu maça erişimin yok").count()) === 1 && (await X.locator("#dizilis").count()) === 0);
   await shot(X, "40b-dizilisler-gorunum");
 
-  // 6) Ortak ekran
+  // 6) Ortak ekran (sonuç formu maç saatinden sonra açılır: iki tarafın maç saati geçmişe alınır)
+  await A1.goto(`${BASE}/g/${teamA}/m/${mA}`);
+  check("maç saatinden önce sonuç formu yok", (await A1.locator('input[name="scoreA"]').count()) === 0);
+  await admin.from("matches").update({ played_at: new Date(Date.now() - 2 * 3600e3).toISOString(), time_tbd: false }).in("id", [mA, mB]);
   await A1.goto(`${BASE}/g/${teamA}/m/${mA}`);
   check("planlanmış maçta sonuç formunda 'gelmedi' kutusu var", (await A1.locator('input[name="noshow"]').count()) > 0);
   await shot(A1, "35-ortak-mac-planli");

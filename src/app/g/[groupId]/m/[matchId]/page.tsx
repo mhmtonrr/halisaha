@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { GatheringPanel, type EntryStatus } from "./GatheringPanel";
-import { matchWhen, feeText } from "@/lib/match-rules";
+import { matchWhen, feeText, matchStarted } from "@/lib/match-rules";
 import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { NoMatchAccess } from "@/components/NoMatchAccess";
@@ -235,7 +235,7 @@ export default async function MatchPage({
   const [{ data: match }, roster, players, { data: canManage }, { data: myTeam }, { data: isAdmin }, { data: myEntry }, { data: isMember }] = await Promise.all([
     supabase
       .from("matches")
-      .select("id, played_at, venue, status, score_a, score_b, voting_deadline, kind, opponent_name, challenge_id, opponent_group_id, team_size, formation_a, formation_b, time_tbd, capacity, roster_count, reserve_count, open_to_members, cancel_reason, fee_per_person, confirmed_at")
+      .select("id, played_at, venue, status, score_a, score_b, voting_deadline, kind, opponent_name, challenge_id, opponent_group_id, team_size, formation_a, formation_b, time_tbd, capacity, roster_count, reserve_count, open_to_members, cancel_reason, fee_per_person, confirmed_at, created_by")
       .eq("id", matchId)
       .single(),
     fetchRoster(supabase, matchId, groupId),
@@ -253,6 +253,12 @@ export default async function MatchPage({
   const planned = match.status === "planned";
   const open = match.status === "gathering" || planned;
   const manage = open && !!canManage;
+  // Kesin maçta sonuç maç saatinden sonra girilir (1.1); bekleyen skoru giremeyene kimin gireceği söylenir (1.2)
+  const scoreDue = planned && matchStarted(match.played_at, match.time_tbd);
+  const { data: creator } =
+    scoreDue && !canManage && match.created_by
+      ? await supabase.from("profiles").select("display_name").eq("id", match.created_by).maybeSingle()
+      : { data: null };
   // Yönetim verisi (yeniden tasarım 4b): kayıtlar, ilanlar, bağlantı kodu, hedef gruplar, rakip teklifi
   const [entryRows, listingRows, code, targetRows, offerRows, applyListing] = await Promise.all([
     open
@@ -697,11 +703,26 @@ export default async function MatchPage({
         </AutoOpenDetails>
       )}
 
-      {planned && canManage && (
+      {scoreDue && canManage && (
         <>
           <SectionTitle>Maç bitti mi? Sonucu gir</SectionTitle>
           <ResultForm groupId={groupId} matchId={matchId} all={roster} external={external} labels={labels} linked={linked} allowNoShow />
         </>
+      )}
+      {planned && canManage && !scoreDue && (
+        <p className="mt-6 flex items-center gap-2 rounded-xl border border-line bg-surface-container p-3 text-sm text-on-surface-variant">
+          <Icon name="scoreboard" className="text-[18px]" />
+          Sonuç formu maç {match.time_tbd ? "günü" : "saati"} gelince burada açılır.
+        </p>
+      )}
+      {scoreDue && !canManage && (
+        <p className="mt-6 flex items-center gap-2 rounded-xl border border-line bg-surface-container p-3 text-sm text-on-surface-variant">
+          <Icon name="hourglass_top" className="text-[18px]" />
+          <span>
+            Skor bekleniyor: maçı açan {creator?.display_name ? <strong className="text-on-surface">{creator.display_name}</strong> : "kişi"} ya da
+            yetkililer girecek, sonra oylama açılır.
+          </span>
+        </p>
       )}
 
       {match.status === "played" && (
