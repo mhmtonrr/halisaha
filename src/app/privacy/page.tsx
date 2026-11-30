@@ -4,7 +4,8 @@ import { MIN_AGE } from "@/lib/data";
 
 export const metadata: Metadata = { title: "KVKK Aydınlatma Metni ve Gizlilik Politikası · Halısaha" };
 
-const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+// Ortam değişkeni verilmezse veri sorumlusunun adresi (KVKK: metinde iletişim bilgisi olmalı)
+const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "mhmtonr01@gmail.com";
 const CONTROLLER = "Mehmet Onur Duman";
 
 /** 6698 sayılı KVKK m.10 aydınlatma yükümlülüğü + gizlilik politikası (tek sayfa) */
