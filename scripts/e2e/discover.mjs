@@ -1,5 +1,5 @@
 // Keşfet oyuncu araması (bölge/mevki/rating/yetenek/takımsız filtreleri), "aramada görün" ayarı ve ana sayfa öne çıkanlar.
-// Canlı Supabase'e karşı çalışır; test verisini sonunda siler. Benzersiz bir il kullanır (Edirne) ki gerçek verilerle karışmasın.
+// Canlı Supabase'e karşı çalışır; test verisini sonunda siler. Benzersiz bir il kullanır (Bayburt) ki gerçek verilerle karışmasın.
 import { createRequire } from "module";
 import fs from "fs";
 import { removeTestUsers } from "./cleanup.mjs";
@@ -27,11 +27,11 @@ try {
     const email = `e2e-discover-${Date.now()}-${i}@example.com`, password = "Sifre-" + Math.random().toString(36).slice(2, 8) + "9";
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: s.n } });
     if (error) throw error;
-    await admin.from("profiles").update({ city: "Edirne", district: "Merkez", preferred_position: s.pos, onboarded_at: new Date().toISOString(), discoverable: !s.hidden }).eq("id", data.user.id);
+    await admin.from("profiles").update({ city: "Bayburt", district: "Merkez", preferred_position: s.pos, onboarded_at: new Date().toISOString(), discoverable: !s.hidden }).eq("id", data.user.id);
     users.push({ ...s, id: data.user.id, email, password });
   }
   // Takım ve oyuncu kayıtları (rating/yetenek global olarak her satıra yazılır; burada her oyuncunun kendi özel grubu)
-  const team = (await admin.from("groups").insert({ name: "E2E Keşfet FK", kind: "team", city: "Edirne", color: "#0ea5e9", created_by: users[0].id }).select("id").single()).data.id;
+  const team = (await admin.from("groups").insert({ name: "E2E Keşfet FK", kind: "team", city: "Bayburt", color: "#0ea5e9", created_by: users[0].id }).select("id").single()).data.id;
   groupIds.push(team);
   for (const u of users) {
     let gpId = (await admin.from("group_players").select("id").eq("group_id", team).eq("user_id", u.id).maybeSingle()).data?.id;
@@ -55,7 +55,7 @@ try {
     return page;
   };
   const body = async (p) => (await p.locator("body").innerText()).toLocaleLowerCase("tr");
-  const search = async (p, qs) => { await p.goto(`${BASE}/kesfet?sekme=oyuncu&il=Edirne&q=Zeki&${qs}`); return body(p); };
+  const search = async (p, qs) => { await p.goto(`${BASE}/kesfet?sekme=oyuncu&il=Bayburt&q=Zeki&${qs}`); return body(p); };
   // Sayfadaki sıraya göre (ilk geçtiği yere göre) bulunan test oyuncuları
   const found = (t) => spec.map((s) => [s.n.split(" ")[1], t.indexOf(s.n.toLocaleLowerCase("tr"))]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]).map(([n]) => n);
 
@@ -76,16 +76,16 @@ try {
   t = await search(p, "");
   check("takım adı ve 'Takımsız' etiketi", t.includes("e2e keşfet fk") && t.includes("takımsız"));
   check("özel grup adı sızmaz", !t.includes("e2e özel"));
-  const il = await search(p, "il=Edirne&ilce=Merkez");
+  const il = await search(p, "il=Bayburt&ilce=Merkez");
   check("ilçe filtresi çalışır", found(il).length === 3);
-  await p.goto(`${BASE}/kesfet?sekme=oyuncu&il=Edirne&q=Zeki&min=70`);
+  await p.goto(`${BASE}/kesfet?sekme=oyuncu&il=Bayburt&q=Zeki&min=70`);
   check("filtre açıkken panel açık gelir", await p.locator("[data-filtre-paneli]").isVisible());
   await p.locator("a", { hasText: "Zeki Forvet" }).first().click();
   await p.waitForURL(/\/oyuncu\//);
   check("sonuç satırı oyuncu profiline gider", (await body(p)).includes("zeki forvet"));
 
   console.log("Sekmeler ve sıralama");
-  await p.goto(`${BASE}/kesfet?il=Edirne`);
+  await p.goto(`${BASE}/kesfet?il=Bayburt`);
   t = await body(p);
   check("1 üyeli takım 'Yeni takımlar' listesinde", t.includes("yeni takımlar") && t.includes("e2e keşfet fk"));
   await p.screenshot({ path: `${SHOTS}/discover-teams.png`, fullPage: true });
@@ -100,7 +100,7 @@ try {
   check("Filtreler düğmesi paneli açar", await p.locator("[data-filtre-paneli]").isVisible());
   await p.screenshot({ path: `${SHOTS}/discover-filters.png`, fullPage: true });
   for (const [tab, value] of [["mac", "cok"], ["grup", "uye"]]) {
-    await p.goto(`${BASE}/kesfet?sekme=${tab}&il=Edirne`);
+    await p.goto(`${BASE}/kesfet?sekme=${tab}&il=Bayburt`);
     await p.selectOption('select[aria-label="Sırala"]', value);
     await p.waitForURL(new RegExp(`sirala=${value}`));
     check(`${tab}: sıralama uygulanır, sekmede kalır`, new URL(p.url()).searchParams.get("sekme") === tab);
@@ -127,15 +127,18 @@ try {
   check("öne çıkanlarda yüksek ratingli oyuncu", t.includes("zeki forvet"));
   check("gizlenen (kaleci, defans) öne çıkanlarda yok", !t.includes("zeki kaleci") && !t.includes("zeki defans"));
   const filter = other.locator('button[aria-label="Öne çıkanların bölgesi"]');
-  check("bölge düğmesi profildeki ilçe ve il ile gelir", (await filter.innerText()).includes("Merkez, Edirne"));
-  check("ilçede takım yoksa boş durum ilçe adıyla", (await body(other)).includes("merkez, edirne için henüz sıralanacak takım yok"));
+  check("bölge düğmesi profildeki ilçe ve il ile gelir", (await filter.innerText()).includes("Merkez, Bayburt"));
+  check("ilçede takım yoksa boş durum ilçe adıyla", (await body(other)).includes("merkez, bayburt için henüz puanlı maç oynamış takım yok"));
   for (const tab of ["Galibiyet serisi", "En aktif", "Haftanın MVP'leri", "Yükselenler"]) {
     await other.locator(`[role="tab"]:has-text("${tab}")`).click();
-    check(`${tab}: seçili bölgede kalır`, (await body(other)).includes("merkez, edirne için"));
+    const ok = (await body(other)).includes("merkez, bayburt için");
+    check(`${tab}: seçili bölgede kalır`, ok);
+    if (!ok) console.log("   [ayrıntı]", (await other.locator('[role="tabpanel"]:visible').allInnerTexts()).join(" / ").slice(0, 300));
   }
   await other.locator('[role="tab"]:has-text("En yüksek")').click();
   const cards = other.locator('[role="tabpanel"]:visible a[href^="/oyuncu/"]');
   const names = (await cards.allInnerTexts()).map((x) => x.toLowerCase());
+  console.log("   [ayrıntı] kartlar:", JSON.stringify(names).slice(0, 300));
   check("öne çıkan oyuncular yan yana kart (Merkez: forvet, orta)", names.length === 2 && names[0].includes("zeki forvet") && names[1].includes("zeki orta"));
   check("kart altında sıra ve maç sayısı", names[0].includes("#1") && names[0].includes("5 maç"));
   await other.screenshot({ path: `${SHOTS}/discover-home.png`, fullPage: true });

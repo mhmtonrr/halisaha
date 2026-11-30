@@ -161,14 +161,15 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
               friends.map((p) => (
                 <PersonRow key={p.id} p={p}>
                   {canInvite && (
-                    <Link href={`/oyuncu/${p.id}#davet`} aria-label={`${p.display_name} kişisini davet et`} className="rounded-lg bg-pitch-800 px-3 py-1.5 text-sm hover:text-accent">
-                      <span className="inline-flex items-center gap-1"><Icon name="group_add" className="text-[16px]" />Davet</span>
+                    // İkon üstte, kısa yazı altta: dar kalır, 390 px'te ad kesilmez (test turu 6.1)
+                    <Link href={`/oyuncu/${p.id}#davet`} aria-label={`${p.display_name} kişisini davet et`} className="flex min-w-12 flex-col items-center rounded-lg bg-pitch-800 px-2 py-1 text-[11px] font-semibold leading-tight hover:text-accent">
+                      <Icon name="group_add" className="text-[18px]" />Davet
                     </Link>
                   )}
                   <form action={openDm}>
                     <input type="hidden" name="userId" value={p.id} />
-                    <button aria-label={`${p.display_name} ile mesajlaş`} className="rounded-lg bg-pitch-800 px-3 py-1.5 text-sm hover:text-accent">
-                      <span className="inline-flex items-center gap-1"><Icon name="chat" className="text-[16px]" />Mesaj</span>
+                    <button aria-label={`${p.display_name} ile mesajlaş`} className="flex min-w-12 flex-col items-center rounded-lg bg-pitch-800 px-2 py-1 text-[11px] font-semibold leading-tight hover:text-accent">
+                      <Icon name="chat" className="text-[18px]" />Mesaj
                     </button>
                   </form>
                 </PersonRow>

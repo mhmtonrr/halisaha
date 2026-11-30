@@ -35,6 +35,9 @@ ok("2 maçtan sonra 4 kişi listelenir (3 üye + misafir)", queue.length === 4);
 ok("misafir 'is_guest' ve kaleci 'keeper' işaretli", queue.find((r) => r.target_player === guest)?.is_guest === true && queue.find((r) => r.target_player === p4)?.keeper === true);
 ok("kendin listede yok", !queue.some((r) => r.target_player === p1));
 ok("limit uygulanır", (await q(`select * from skill_queue(2)`)).length === 2);
+const one3 = await q(`select * from skill_queue(10, $1)`, [U(3)]);
+ok("tek kişiye süzülür, hesap kimliği döner (0070)", one3.length === 1 && one3[0].target_player === p3 && one3[0].target_user === U(3));
+ok("misafirin hesap kimliği boş", queue.find((r) => r.target_player === guest)?.target_user === null);
 
 // --- gönderme kuralları
 await db.query(`select submit_skill_rating($1, $2::jsonb)`, [p2, J({ HIZ: 8, ŞUT: 6, PAS: null, DRİ: 7 })]);

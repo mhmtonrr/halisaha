@@ -5,12 +5,26 @@ import { cache } from "react";
 import { validateRealName } from "@/lib/card-name";
 
 /** İstek başına tek istemci (cache): aynı istekte layout, sayfa ve yardımcılar aynı örneği paylaşır */
-export const createClient = cache(async () => {
+export const createClient = cache(async () => build(false));
+
+/**
+ * Aynı sayfa çiziminde veri değişti ve **yeniden okunacaksa** (ör. süresi dolan oylama az önce kapandı) bu istemci kullanılır.
+ * Next aynı çizimdeki aynı GET isteğini tekrar göndermez, ilk yanıtı verir (request memoization); her isteğe `signal`
+ * eklemek bunu kapatır. Normal okumalarda `createClient` kullan: tekrarlanan sorguların paylaşılması hız kazandırır.
+ */
+export async function createFreshClient() {
+  return build(true);
+}
+
+async function build(fresh: boolean) {
   const cookieStore = await cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      ...(fresh && {
+        global: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, { ...init, signal: init?.signal ?? new AbortController().signal }) },
+      }),
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: (list) => {
@@ -25,7 +39,7 @@ export const createClient = cache(async () => {
       },
     },
   );
-});
+}
 
 export interface AuthUser {
   id: string;

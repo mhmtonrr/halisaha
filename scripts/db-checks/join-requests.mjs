@@ -61,6 +61,7 @@ ok("erişim tek yönlü: başvuran karar vereni inceleyemez", (await sees(6, 1))
 await as(1);
 const jr = (await one(`select pending_requests($1) j`, [C])).j.joins[0];
 ok("katılma kartında puan ve mevki gelir", jr.overall === 72 && jr.position === "GK" && jr.user_id === U(6));
+ok("katılma kartında karta sayılan maç sayısı gelir (0069)", jr.matches === 3);
 await db.exec(`reset role; set role anon`);
 ok("girişsiz kullanıcı fonksiyonu çağıramaz", await fails(`select is_my_applicant($1)`, [U(6)]));
 await as(2);

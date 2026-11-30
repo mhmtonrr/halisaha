@@ -4,7 +4,7 @@ import { matchWhen, feeText, matchStarted } from "@/lib/match-rules";
 import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { NoMatchAccess } from "@/components/NoMatchAccess";
-import { requireUser } from "@/lib/supabase/server";
+import { createFreshClient, requireUser } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { finalizeExpired } from "@/lib/finalize";
 import { cardSkills } from "@/lib/skills";
@@ -229,31 +229,32 @@ export default async function MatchPage({
   const { supabase, user } = await requireUser();
 
   // Hız (inceleme 4): sorgular üç turda gider; 1) maç + temel veri, 2) maça göre gereken her şey, 3) ikinci turun sonuçlarına bağlı iki sorgu
-  const loadCore = () => {
-    const allPlayers = getGroupPlayers(supabase, groupId, { includeLeft: true });
+  const loadCore = (db: typeof supabase = supabase) => {
+    const allPlayers = getGroupPlayers(db, groupId, { includeLeft: true });
     return Promise.all([
-      supabase
+      db
         .from("matches")
         .select("id, played_at, venue, status, score_a, score_b, voting_deadline, kind, opponent_name, challenge_id, opponent_group_id, team_size, formation_a, formation_b, time_tbd, capacity, roster_count, reserve_count, open_to_members, cancel_reason, fee_per_person, confirmed_at, created_by")
         .eq("id", matchId)
         .eq("group_id", groupId)
         .maybeSingle(),
-      fetchRoster(supabase, matchId, allPlayers),
+      fetchRoster(db, matchId, allPlayers),
       allPlayers,
-      supabase.rpc("can_manage_match", { p_match_id: matchId }),
-      supabase.from("groups").select("name, color, logo, kind, city").eq("id", groupId).single(),
+      db.rpc("can_manage_match", { p_match_id: matchId }),
+      db.from("groups").select("name, color, logo, kind, city").eq("id", groupId).single(),
       // Misafiri sadece kaptan/yetkili ekler (0042)
-      supabase.rpc("is_group_admin", { p_group_id: groupId }),
+      db.rpc("is_group_admin", { p_group_id: groupId }),
       // Yeni maç yapısı (0042): benim kaydım (kadro/yedek/davetli/başvuru) ve üyeliğim
-      supabase.from("match_entries").select("status").eq("match_id", matchId).eq("user_id", user.id).maybeSingle(),
-      supabase.rpc("is_group_member", { p_group_id: groupId }),
+      db.from("match_entries").select("status").eq("match_id", matchId).eq("user_id", user.id).maybeSingle(),
+      db.rpc("is_group_member", { p_group_id: groupId }),
     ]);
   };
   let core = await loadCore();
   // Çıkarılan / daveti iptal edilen kişiye satır dönmez (0056)
   if (!core[0].data) return <NoMatchAccess title="Maç" />;
-  // Süresi dolan oylama kapanınca maç ve kartlar değişir: yalnızca o zaman yeniden okunur
-  if (core[0].data.status === "voting" && (await finalizeExpired(groupId)) > 0) core = await loadCore();
+  // Süresi dolan oylama kapanınca maç ve kartlar değişir: yalnızca o zaman yeniden okunur (önbelleksiz istemciyle,
+  // yoksa Next aynı çizimdeki ilk yanıtı verir ve sayfa "Oylama" gösterir)
+  if (core[0].data.status === "voting" && (await finalizeExpired(groupId)) > 0) core = await loadCore(await createFreshClient());
   const [{ data: match }, roster, allPlayers, { data: canManage }, { data: myTeam }, { data: isAdmin }, { data: myEntry }, { data: isMember }] = core;
   if (!match) notFound();
   const players = allPlayers.filter((p) => !p.left_at);

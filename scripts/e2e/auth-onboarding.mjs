@@ -50,8 +50,11 @@ try {
 
   // 1) Giriş ekranı + yanlış şifre
   const A = await newPage();
-  await A.goto(BASE + "/", { waitUntil: "networkidle" }); await A.waitForURL(/\/login/);
-  check("girişsiz ana sayfa girişe yönlenir", A.url().includes("/login"));
+  // Girişsiz ana sayfa tanıtıma gider (inceleme 3.1); derin linkler yine /login?next=
+  await A.goto(BASE + "/", { waitUntil: "networkidle" }); await A.waitForURL(/\/tanitim/);
+  check("girişsiz ana sayfa tanıtıma yönlenir", A.url().includes("/tanitim"));
+  await A.click('a:has-text("E-posta ile giriş")'); await A.waitForURL(/\/login/);
+  check("tanıtımdan e-posta girişine geçilir", A.url().includes("/login"));
   await shot(A, "10-giris");
   await A.click('button:has-text("Kayıt ol")'); await shot(A, "11-kayit"); await A.click('button:has-text("Giriş yap")');
   await login(A, users[0], "yanlis-sifre-123");
@@ -108,7 +111,8 @@ try {
   // 5) Çıkış → tekrar giriş, karşılama sorulmaz
   // Çıkış düğmesi tembel yüklenen menüde/ayarlarda: aynı uç noktaya form gönderimi gibi POST
   await A.evaluate(() => fetch("/auth/signout", { method: "POST" }));
-  await A.goto(BASE + "/"); await A.waitForURL(/\/login/, { timeout: 20000 });
+  await A.goto(BASE + "/"); await A.waitForURL(/\/tanitim/, { timeout: 20000 });
+  await A.goto(BASE + "/login", { waitUntil: "networkidle" });
   await login(A, users[0]); await A.waitForURL(BASE + "/", { timeout: 30000 });
   check("tekrar girişte karşılama sorulmaz", new URL(A.url()).pathname === "/");
   const { data: profs } = await admin.from("profiles").select("id, city, district, birth_year, preferred_position, onboarded_at").in("id", users.map((u) => u.id));

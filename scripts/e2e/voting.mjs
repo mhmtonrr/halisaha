@@ -123,6 +123,7 @@ try {
   await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').first().waitFor({ timeout: 5000 }).catch(() => {});
   check("eksik puan hatası", await A.locator("text=En az 3 oyuncuyu puanlamalısın").isVisible());
   check("hiç oy yazılmadı", must(await admin.from("votes").select("score").eq("match_id", m1)).length === 0);
+  await expand("Barış Bek");
   check("hatadan sonra taslak duruyor", (await A.locator('[data-vote-row] [role="radio"][aria-checked="true"]').count()) === 1);
 
   console.log("4) Gönder: oy kilitlenir");
@@ -133,6 +134,11 @@ try {
       for (const r of await page.locator("[data-vote-row]:visible").all()) {
         if ((await r.locator('[role="radio"][aria-checked="true"]').count()) > 0) continue;
         const label = await r.innerText();
+        // Katlı satır: "Puan ver" yazıyorsa yanıtsız (açılır), yazmıyorsa puanlanmış (geçilir)
+        if (!(await r.locator('[role="radio"]').count())) {
+          if (!label.includes("Puan ver")) continue;
+          await r.locator("button").first().evaluate((el) => el.click());
+        }
         const score = Object.entries(byName).find(([name]) => label.includes(name))?.[1] ?? n;
         await r.locator('[role="radio"]').nth(score - 1).click();
       }
@@ -228,6 +234,8 @@ try {
   await seedVotes(t2, [p.a, p.b, p.c, p.d], [p.a, p.b, p.c, p.d], (t) => (t === p.b ? 10 : t === p.a ? 4 : 7), p.b);
   await close(t2);
   check("iki takım maçı da kapandı", must(await admin.from("matches").select("status").in("id", [t1, t2])).every((m) => m.status === "closed"));
+  // Oylamayı kapatan ziyaret sonucu hemen göstermeli (yeniden okuma Next istek önbelleğine takılıyordu, test turu 6.8)
+  check("kapatan ziyarette sonuç hemen görünür (Oylama değil)", (await A.locator('section[aria-label="Oylama"]').count()) === 0);
   const tres = A.locator('section[aria-label="Maç sonuçları"]').first();
   check("takımda sekmeler: Bu maç / Puan tablosu", (await tres.locator('[role="tab"]').count()) === 2);
   check("tek takımlı rakip maçı özeti: rakip adı", (await text(summary)).includes("yıldızspor"));

@@ -2,7 +2,7 @@ import { matchWhen, feeText, matchStarted, opponentLabel } from "@/lib/match-rul
 import { matchExtras } from "@/lib/listings-data";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { requireUser } from "@/lib/supabase/server";
+import { createFreshClient, requireUser } from "@/lib/supabase/server";
 import { finalizeExpired } from "@/lib/finalize";
 import { respondMatch } from "@/lib/match-actions";
 import { formatDate, POSITION_NAME, type Position } from "@/lib/data";
@@ -48,9 +48,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const managedIds = memberships.filter((m) => m.role !== "member").map((m) => m.group.id);
   const loanIds = loans.map((l) => l.id);
   // Hız (2026-11-30): üyeliklere bağlı her şey tek turda
-  const loadMain = () => Promise.all([
+  const loadMain = (db: typeof supabase = supabase) => Promise.all([
     groupIds.length
-      ? supabase
+      ? db
           .from("matches")
           .select("id, group_id, played_at, status, kind, opponent_name, venue, team_size, voting_deadline, capacity, time_tbd, open_to_members, created_by, roster_count, challenge_id, confirmed_at, match_players(player_id)")
           .in("group_id", groupIds)
@@ -58,13 +58,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           .order("played_at")
           .limit(20)
       : Promise.resolve({ data: [] as never[] }),
-    supabase
+    db
       .from("votes")
       .select("match_id")
       .in("voter_id", memberships.map((m) => m.playerId)),
-    supabase.rpc("unread_counts"),
+    db.rpc("unread_counts"),
     // Maç kayıtlarım (yeni yapı): yedek, başvuru, davet; açık maçlarda
-    supabase
+    db
       .from("match_entries")
       .select("match_id, status, matches!inner(id, group_id, played_at, time_tbd, status, groups!matches_group_id_fkey(name))")
       .eq("user_id", user.id)
@@ -72,28 +72,29 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       .limit(40),
     // Üyesi olduğum gruplara açılmış ilanlar (Keşfet ilanları ana sayfada yok: kullanıcı kararı 2026-11-25)
     groupIds.length
-      ? supabase.from("match_listings").select("id, match_id, positions").in("target_group_id", groupIds).eq("status", "active").limit(10)
+      ? db.from("match_listings").select("id, match_id, positions").in("target_group_id", groupIds).eq("status", "active").limit(10)
       : Promise.resolve({ data: [] as never[] }),
-    countIncoming(supabase, adminTeamIds),
-    managedIds.length ? supabase.rpc("my_pending_counts") : Promise.resolve({ data: [] }),
+    countIncoming(db, adminTeamIds),
+    managedIds.length ? db.rpc("my_pending_counts") : Promise.resolve({ data: [] }),
     // Ödünç oynadığım ve oylamadaki maçlar, ve o kimliklerle verdiğim oylar
     loanIds.length
-      ? supabase
+      ? db
           .from("match_players")
           .select("player_id, matches!inner(id, group_id, played_at, kind, opponent_name, status)")
           .in("player_id", loanIds)
           .eq("matches.status", "voting")
       : Promise.resolve({ data: [] as never[] }),
-    loanIds.length ? supabase.from("votes").select("match_id").in("voter_id", loanIds) : Promise.resolve({ data: [] as never[] }),
+    loanIds.length ? db.from("votes").select("match_id").in("voter_id", loanIds) : Promise.resolve({ data: [] as never[] }),
   ]);
   // Süresi dolan oylamalar (üyesi olduğum ve ödünç oynadığım gruplar, tek sorgu) okumayla aynı anda kontrol edilir;
-  // bir maç kapandıysa (seyrek) maç durumları değiştiği için ana veri yeniden okunur
+  // bir maç kapandıysa (seyrek) maç durumları değiştiği için ana veri önbelleksiz istemciyle yeniden okunur
+  // (normal istemciyle Next aynı çizimdeki ilk yanıtı verir, kapanan maç "oy ver" olarak kalırdı)
   const [closedNow, firstMain] = await Promise.all([
     finalizeExpired([...new Set([...groupIds, ...loans.map((l) => l.group_id as string)])]),
     loadMain(),
   ]);
   const [{ data: active }, { data: myVotes }, { data: unreadRows }, { data: myEntryRows }, { data: listingRows }, incoming, { data: pendingRows }, { data: loanMatchRows }, { data: loanVoteRows }] =
-    closedNow > 0 ? await loadMain() : firstMain;
+    closedNow > 0 ? await loadMain(await createFreshClient()) : firstMain;
   const unread = new Map(((unreadRows ?? []) as { group_id: string; unread: number }[]).map((u) => [u.group_id, u.unread]));
 
   const pendingByGroup = ((pendingRows ?? []) as { group_id: string; group_name: string; joins: number; listings: number; proposals: number; applications: number }[])

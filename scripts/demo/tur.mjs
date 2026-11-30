@@ -109,6 +109,14 @@ if (MODE === "tur") {
   const anon = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const ap = await anon.newPage();
   await visit(ap, "70-girissiz", "/");
+  // İnceleme 3.1 / 3.5: tanıtım, davet bağlantısının girişsiz önizlemesi, paylaşım görseli
+  const codes = await one(admin.from("groups").select("name, invite_code").in("id", [k("Lüleburgaz Kartalları"), k("Salı Akşamı Tayfası")]));
+  for (const c of codes) await visit(ap, `71-girissiz-davet-${c.name.split(" ")[0]}`, `/join/${c.invite_code}`);
+  await visit(ap, "73-og-gorsel", "/opengraph-image", { full: false });
+  const og = await ap.evaluate(async (u) => { const h = await (await fetch(u)).text(); return [...h.matchAll(/<meta (?:property|name)="(og:[a-z:]+|twitter:[a-z]+)" content="([^"]*)"/g)].map((m) => m[1] + "=" + m[2]).join(" | "); }, `${BASE}/login?next=/join/${codes[0].invite_code}`);
+  log.push(`[og] ${og}`);
+  // 2.3: yetenek formu (ilk bekleyen oyuncuyu aç)
+  await visit(mine, "40-yetenek-form", "/yetenek", { after: async (p) => { await p.locator('main a[href^="/yetenek?oyuncu="]').first().click(); await p.waitForLoadState("networkidle"); } });
 }
 if (MODE === "is") {
   const p = mine; p.on("dialog", (d) => d.accept());

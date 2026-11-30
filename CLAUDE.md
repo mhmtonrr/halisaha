@@ -107,6 +107,7 @@ Uçtan uca (e2e) çalıştırma, senaryo listesi ve bilinen bozuk senaryolar: `d
 - Tailwind v4: seçili radio/checkbox stili için `has-checked:` kullan. Çakışan sınıflarda sıra CSS'e göre belirlenir; `cx` (ui.tsx) tailwind-merge ile sonradan vereni kazandırır, sınıf birleştirirken hep `cx` kullan.
 - Güvenlik tanımlayıcı (security definer) fonksiyonlarda `search_path = public`; pgcrypto orada görünmez
   (rastgele kod için `md5(random()...)`).
+- Aynı sayfa çiziminde veri değiştirip (ör. `finalizeExpired`) aynı sorguyu yeniden okumak eski yanıtı verir (Next istek önbelleği); yeniden okumada `createFreshClient()` kullan.
 - Service role anahtarı sadece `src/lib/supabase/admin.ts` (server-only) içinde.
 
 ## Kullanıcıda bekleyen işler
