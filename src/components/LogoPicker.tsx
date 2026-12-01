@@ -67,11 +67,12 @@ export function LogoPicker({ id, logo, name, color }: { id?: string; logo: strin
   // Yüklenmiş görsel seçiliyken değer aynen geri gider; sunucu o durumda alanı değiştirmez
   const value =
     mode === "auto" ? "" : mode === "crest" ? encodeCrest(spec) : mode === "preset" ? (preset ? `preset:${preset}` : "") : (logo ?? "");
-  const tabs: { key: Mode; label: string }[] = [
+  // Kurulum formunda görsel yükleme şimdilik kapalı ("Yakında"); düzenlemede açık
+  const tabs: { key: Mode; label: string; soon?: boolean }[] = [
     { key: "auto", label: "Otomatik" },
     { key: "crest", label: "Arma yap" },
     ...(PRESET_LOGOS.length ? [{ key: "preset" as const, label: "Hazır logolar" }] : []),
-    { key: "upload", label: "Yükle" },
+    { key: "upload", label: "Yükle", soon: !id },
   ];
 
   const row = <K extends "shape" | "emblem" | "pattern">(
@@ -110,10 +111,16 @@ export function LogoPicker({ id, logo, name, color }: { id?: string; logo: strin
             key={t.key}
             type="button"
             onClick={() => setMode(t.key)}
+            disabled={t.soon}
             aria-pressed={mode === t.key}
-            className={cx("flex-1 rounded-full px-2 py-1.5 text-xs font-bold", mode === t.key ? "bg-accent text-pitch-950" : "text-muted")}
+            className={cx(
+              "flex-1 rounded-full px-2 py-1.5 text-xs font-bold",
+              mode === t.key ? "bg-accent text-pitch-950" : "text-muted",
+              t.soon && "cursor-not-allowed opacity-50",
+            )}
           >
             {t.label}
+            {t.soon && <span className="ml-1 text-[10px] font-semibold">· Yakında</span>}
           </button>
         ))}
       </div>
@@ -133,12 +140,7 @@ export function LogoPicker({ id, logo, name, color }: { id?: string; logo: strin
         </div>
       )}
 
-      {mode === "upload" &&
-        (id ? (
-          <LogoUploader groupId={id} uploaded={modeOf(logo) === "upload"} />
-        ) : (
-          <p className="text-center text-xs text-muted">Kendi görselini kurduktan sonra bilgileri düzenleme bölümünden yükleyebilirsin.</p>
-        ))}
+      {mode === "upload" && id && <LogoUploader groupId={id} uploaded={modeOf(logo) === "upload"} />}
 
       {mode === "preset" && (
         <div className="grid grid-cols-4 gap-2">
