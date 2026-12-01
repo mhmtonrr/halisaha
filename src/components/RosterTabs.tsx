@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cx } from "./ui";
+import { useUrlTab } from "./useUrlTab";
 
 type Tab = "kadro" | "misafir";
 
@@ -31,15 +32,7 @@ export function RosterTabs({
   memberPanel: ReactNode;
   guestPanel: ReactNode;
 }) {
-  const [active, setActive] = useState<Tab>(guests > 0 ? initial : "kadro");
-
-  const select = (t: Tab) => {
-    setActive(t);
-    const url = new URL(window.location.href);
-    if (t === "misafir") url.searchParams.set("sekme", "misafir");
-    else url.searchParams.delete("sekme");
-    window.history.replaceState(null, "", url);
-  };
+  const [active, select] = useUrlTab<Tab>(guests > 0 ? initial : "kadro", "kadro");
 
   const tabs = [
     { key: "kadro" as const, label: `${memberLabel} · ${members}` },

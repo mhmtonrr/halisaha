@@ -14,11 +14,14 @@ import type { Person, UpcomingMatch } from "@/lib/profile-data";
 import { FlipCard } from "./FlipCard";
 import { MatchesList } from "./MatchesList";
 import { RadarChart } from "./RadarChart";
+import { ProfileTabs } from "./ProfileTabs";
 import { ShareButton } from "./ShareButton";
 
 export type ProfileTab = "genel" | "istatistik" | "maclar" | "ayarlar";
 
 const TAB_LABEL: Record<ProfileTab, string> = { genel: "Genel", istatistik: "İstatistik", maclar: "Maçlar", ayarlar: "Ayarlar" };
+const TABS_ME: ProfileTab[] = ["genel", "istatistik", "maclar", "ayarlar"];
+const TABS_OTHER: ProfileTab[] = ["genel", "istatistik", "maclar"];
 
 export function parseTab(raw: string | undefined, isMe: boolean): ProfileTab {
   const t = (raw ?? "genel") as ProfileTab;
@@ -44,32 +47,6 @@ function Heading({ children, action }: { children: ReactNode; action?: ReactNode
 // ---------------------------------------------------------------------------
 // Sekmeler
 // ---------------------------------------------------------------------------
-
-/** Dört sekmede de aynı çubuk: eşit genişlikli hap sekmeler, sayfa değişince yer değiştirmez */
-function Tabs({ base, active, isMe }: { base: string; active: ProfileTab; isMe: boolean }) {
-  const tabs: ProfileTab[] = isMe ? ["genel", "istatistik", "maclar", "ayarlar"] : ["genel", "istatistik", "maclar"];
-  return (
-    <div className="py-2">
-      <div className="flex items-center gap-1" role="tablist">
-        {tabs.map((t) => (
-          <Link
-            key={t}
-            href={t === "genel" ? base : `${base}?sekme=${t}`}
-            replace
-            role="tab"
-            aria-selected={active === t}
-            className={cx(
-              "t-body-md min-w-0 flex-1 truncate rounded-full border border-transparent px-2 py-2 text-center transition-colors",
-              active === t ? "t-headline-sm !text-[14px] bg-primary text-on-primary" : "border-line text-on-surface-variant hover:border-primary/50 hover:text-on-surface",
-            )}
-          >
-            {TAB_LABEL[t]}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Genel
@@ -704,19 +681,28 @@ export function ProfileView({
   const last5 = (matches ?? []).slice(0, 5).reverse();
   return (
     <>
-      <Tabs base={base} active={tab} isMe={isMe} />
-      {tab === "genel" && <GeneralPanel person={person} isMe={isMe} stats={stats} last5={last5} upcoming={upcoming} rateSkillsHref={rateSkillsHref} />}
-      {tab === "istatistik" &&
-        (locked ? <LockedCard name={person.profile.displayName} /> : <StatsPanel person={person} stats={stats} noShows={noShows ?? 0} isMe={isMe} allMatches={matches ?? []} />)}
-      {tab === "maclar" &&
-        (locked ? (
-          <LockedCard name={person.profile.displayName} />
-        ) : (
-          <div className="pt-1">
-            <MatchesList matches={matches} isMe={isMe} viewerGroups={[...viewerGroups]} between={isMe ? <UpcomingSection upcoming={upcoming} /> : undefined} />
-          </div>
-        ))}
-      {tab === "ayarlar" && isMe && settings}
+      <ProfileTabs
+        base={base}
+        initial={tab}
+        tabs={(isMe ? TABS_ME : TABS_OTHER).map((key) => ({ key, label: TAB_LABEL[key] }))}
+        panels={{
+          genel: <GeneralPanel person={person} isMe={isMe} stats={stats} last5={last5} upcoming={upcoming} rateSkillsHref={rateSkillsHref} />,
+          istatistik: locked ? (
+            <LockedCard name={person.profile.displayName} />
+          ) : (
+            <StatsPanel person={person} stats={stats} noShows={noShows ?? 0} isMe={isMe} allMatches={matches ?? []} />
+          ),
+          maclar: locked ? (
+            <LockedCard name={person.profile.displayName} />
+          ) : (
+            <div className="pt-1">
+              <MatchesList matches={matches} isMe={isMe} viewerGroups={[...viewerGroups]} between={isMe ? <UpcomingSection upcoming={upcoming} /> : undefined} />
+            </div>
+          ),
+          // Ayarlar ek sorgu ister: yalnızca o sekmeyle açılan sayfada gelir, yoksa bağlantıyla açılır
+          ...(isMe && settings ? { ayarlar: settings } : {}),
+        }}
+      />
     </>
   );
 }

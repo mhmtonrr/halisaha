@@ -54,6 +54,7 @@ src/lib/profile-data.ts  Kişi bazlı veri (service role): loadPerson, loadPerso
 src/lib/invite.ts        Davet kodu: linkten/yazıdan kodu çıkarma, XXXXX-XXXXX biçimi, tür eşleşmesi (saf, testli)
 src/lib/fetch-in.ts      Büyük `in (...)` sorgularını parçalayıp sayfalayan yardımcı
 src/components/profile/ProfileView.tsx  Sekmeli profil (Genel/İstatistik/Maçlar/Ayarlar); /profil ve /oyuncu/[id] aynı bileşeni kullanır
+src/components/profile/ProfileTabs.tsx  Profil sekme çubuğu (istemci): Genel/İstatistik/Maçlar sayfa yüklemeden, Ayarlar bağlantıyla
 src/lib/group-stats.ts   Grup istatistikleri: dönem, özet, 3-1-0 oyuncu sıralaması, rekorlar, katılım, ikililer (saf); group-stats-data.ts maç+kadro okuması
 src/lib/team-stats.ts    Takım karnesi, form, seri, rakip geçmişi, takım rekorları, puan tablosu (saf, testli); team-stats-data.ts skoru açıklanan rakip maçları
 src/components/group/RecordsPanel.tsx  Grup rekorları sekmesi; AttendanceList.tsx katılım sekmesi; PairsPanel.tsx ikililer sekmesi
@@ -95,7 +96,8 @@ src/lib/home.ts  Ana sayfa yardımcıları: seviye ilerlemesi, maça kalan gün,
 src/components/AutoOpenDetails.tsx  İlk yüklemede bir kez açılan açılır bölüm
 src/app/hosgeldin/WelcomeWizard.tsx  İlk giriş sihirbazı (4 adım, canlı kart önizlemesi); components/RegionSelect.tsx bağlı il/ilçe seçimi
 src/components/TeamFields.tsx  Takım kurma ve takım/grup bilgileri düzenleme form alanları; TeamBadge.tsx takım/grup logosu (görsel veya arma); Crest.tsx birleştirmeli arma SVG çizimi; LogoPicker.tsx logo seçimi (canlı önizleme); LogoUploader.tsx logo görseli kırpıp yükleme; ColorField.tsx renk seçici (açıklık alanı + ton şeridi + hex kodu; dönüşümler src/lib/color.ts)
-src/components/RosterTabs.tsx  Kadro / Misafirler sekmesi
+src/components/RosterTabs.tsx  Kadro / Misafirler sekmesi (istemci, sayfa yüklemeden)
+src/components/useUrlTab.ts  Sayfa yüklemeden sekme: durum istemcide, adres ?sekme= ile replaceState
 src/components/ShareLink.tsx  Sayfa linkini paylaş (paylaşım menüsü ya da panoya kopyala); profile/ShareButton.tsx profil için
 src/components/SkillBars.tsx  Kartın 6 yeteneği çubuk olarak; SkillQueueBanner.tsx değerlendirme bekleyen varsa /yetenek kartı
 src/components/profile/  FlipCard (kart çevirme), MatchesList (geçmiş maçlar + filtre), ProfileBars (başlık), RadarChart (yetenek altıgeni)
