@@ -48,18 +48,19 @@ export function TeamStateBanner({ groupId, archived, temporary, isCaptain }: { g
   );
 }
 
-/** Grubu kendi için sessize al: toplu duyurular gelmez, sana özel bildirimler gelir */
+/** Grubu kendi için sessize al (başlıktaki zil ikonu): toplu duyurular gelmez, sana özel bildirimler gelir */
 export function MuteToggle({ groupId, muted }: { groupId: string; muted: boolean }) {
+  const label = muted ? "Sessizde · sesi aç" : "Sessize al";
   return (
-    <form action={setGroupMuted} className="mb-2 text-right">
+    <form action={setGroupMuted}>
       <Hidden groupId={groupId} />
       <input type="hidden" name="muted" value={muted ? "0" : "1"} />
       <button
-        className="inline-flex min-h-8 items-center gap-1 text-xs text-on-surface-variant hover:text-on-surface"
-        title={muted ? "Yeni çağrı ve sohbet bildirimleri tekrar gelsin" : "Yeni çağrı ve sohbet bildirimleri gelmesin; sana özel bildirimler (kadro, oylama) yine gelir"}
+        aria-label={label}
+        title={muted ? "Sessizde: yeni çağrı ve sohbet bildirimleri tekrar gelsin" : "Sessize al: yeni çağrı ve sohbet bildirimleri gelmesin; sana özel bildirimler (kadro, oylama) yine gelir"}
+        className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-surface-high hover:text-on-surface"
       >
-        <Icon name={muted ? "notifications_off" : "notifications_active"} className="text-[16px]" />
-        {muted ? "Sessizde · sesi aç" : "Sessize al"}
+        <Icon name={muted ? "notifications_off" : "notifications_active"} className="text-[22px]" />
       </button>
     </form>
   );

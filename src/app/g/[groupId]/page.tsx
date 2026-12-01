@@ -147,8 +147,9 @@ export default async function GroupPage({
       <Header
         title=""
         back="/"
-        right={
-          canManage ? (
+        right={<>
+          {me && <MuteToggle groupId={groupId} muted={!!myRow?.muted} />}
+          {canManage ? (
             // Başlık boş olduğu için yazılı düğme ortada yalnız kalıyordu: sağdaki ikonlarla aynı yuvarlak ikon
             <LinkButton href={`/g/${groupId}/players`} variant="ghost" aria-label="Yönet" title="Yönet" className="h-10 min-h-10 w-10 px-0">
               <Icon name="settings" className="text-[22px]" />
@@ -163,8 +164,8 @@ export default async function GroupPage({
             >
               <Icon name="group" className="text-[22px]" />
             </LinkButton>
-          ) : undefined
-        }
+          ) : null}
+        </>}
       />
 
       {isTeam && (
@@ -297,7 +298,6 @@ export default async function GroupPage({
         {!isTeam && me && <Tile href={`/g/${groupId}/istatistik`} icon="query_stats" label="İstatistikler" />}
       </div>
 
-      {me && <MuteToggle groupId={groupId} muted={!!myRow?.muted} />}
       <Proposals
         groupId={groupId}
         canCreate={canCreate}
