@@ -20,6 +20,7 @@ import { countIncoming } from "@/lib/challenges-data";
 import { recordOf } from "@/lib/team-stats";
 import { loadTeamMatches } from "@/lib/team-stats-data";
 import { LiveRefresh } from "@/components/LiveRefresh";
+import { ShowMoreList } from "@/components/ShowMoreList";
 import { MuteToggle, Proposals, TeamStateBanner, type Proposal } from "./GroupExtras";
 
 const STATUS: Record<string, { label: string; tone: "default" | "accent" | "warn" }> = {
@@ -111,7 +112,7 @@ export default async function GroupPage({
   const ranked = [...members].sort(byRanking);
   const guestRanked = [...guests].sort(byRanking);
   const pendingRivals = new Map(pendingRivalRows.map((r) => [r.match_id, r.name]));
-  const recent = (matches ?? []).filter((m) => m.status === "closed").slice(0, 8);
+  const recent = (matches ?? []).filter((m) => m.status === "closed").slice(0, 20);
   const rating = teamRating(members.map((p) => p.overall));
   const record = recordOf(teamMatches);
   const staff = players.filter((p) => p.role !== "member").sort((a, b) => (a.role === "captain" ? -1 : b.role === "captain" ? 1 : 0));
@@ -451,8 +452,9 @@ export default async function GroupPage({
       {recent.length > 0 && (
         <>
           <SectionTitle>Son maçlar</SectionTitle>
-          <ul className="space-y-2">
-            {recent.map((m) => (
+          <ShowMoreList
+            className="space-y-2"
+            items={recent.map((m) => (
               <li key={m.id}>
                 <Link href={`/g/${groupId}/m/${m.id}`} className="flex items-center justify-between rounded-xl border border-line bg-surface-container px-4 py-3 transition hover:border-primary/50">
                   <div className="min-w-0 text-sm">
@@ -490,7 +492,7 @@ export default async function GroupPage({
                 </Link>
               </li>
             ))}
-          </ul>
+          />
         </>
       )}
 
