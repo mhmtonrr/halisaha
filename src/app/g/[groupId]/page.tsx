@@ -60,6 +60,25 @@ export default async function GroupPage({
     if (preview) return <GroupPreview supabase={supabase} userId={user.id} group={preview} istek={istek} error={error} />;
   }
   if (!group) notFound();
+  // Keşfet'e kapalı topluluk: adı görülebilir (ör. ilan, rakip) ama içerik sadece üyelere
+  if (!isMember && group.kind === "community") {
+    return (
+      <main>
+        <Header title="" back="/" />
+        <Card className="space-y-2 text-center">
+          <div className="flex justify-center">
+            <TeamBadge id={group.id} name={group.name} color={group.color} logo={group.logo} size="lg" />
+          </div>
+          <p className="font-display text-lg font-bold">{group.name}</p>
+          <p className="flex items-center justify-center gap-1 font-semibold">
+            <Icon name="lock" className="text-[18px] text-muted" />
+            Bu grup özel
+          </p>
+          <p className="text-sm text-muted">Üyeleri ve maçları sadece grup üyeleri görür. Katılmak için yöneticiden davet linki iste.</p>
+        </Card>
+      </main>
+    );
+  }
   const isTeam = group.kind === "team";
   const labels = ROLE_LABEL[group.kind as GroupKind];
 
@@ -473,7 +492,7 @@ export default async function GroupPage({
           >
             Son maçlar
           </SectionTitle>
-          <ShowMoreList className="space-y-2" items={recent.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} />)} />
+          <ShowMoreList className="space-y-2" items={recent.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} link={!!me} />)} />
         </>
       )}
 

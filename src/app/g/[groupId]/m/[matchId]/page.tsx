@@ -259,6 +259,24 @@ export default async function MatchPage({
   if (core[0].data.status === "voting" && (await finalizeExpired(groupId)) > 0) core = await loadCore(await createFreshClient());
   const [{ data: match }, roster, allPlayers, { data: canManage }, { data: myTeam }, { data: isAdmin }, { data: myEntry }, { data: isMember }] = core;
   if (!match) notFound();
+  const me = roster.find((r) => r.userId === user.id);
+  // Takım maçının detayı takım dışına kapalı (kullanıcı kararı 2026-12-02; skor/istatistik yine herkese açık):
+  // üye, yöneten, kaydı/kadrosu olan ve eşleşmiş rakip takımın üyesi görür. Açık maçlar zaten RLS'te ilgililere
+  // kısıtlı (0058; açık ilandan gelen başvuru yapabilmeli), bu yüzden kontrol oynanmış maçlarda
+  const playedStatus = match.status === "played" || match.status === "voting" || match.status === "closed";
+  if (playedStatus && !isMember && myTeam?.kind === "team" && !canManage && !myEntry && !me) {
+    const { data: rival } = match.opponent_group_id
+      ? await supabase.rpc("is_group_member", { p_group_id: match.opponent_group_id })
+      : { data: false };
+    if (!rival)
+      return (
+        <NoMatchAccess
+          title="Maç"
+          back={`/g/${groupId}`}
+          text={{ head: "Maç detayları takım oyuncularına açık", body: "Skor ve takım istatistikleri takım sayfasında herkese açık; kadro, diziliş ve oylama sadece takımda ve maçta olanlara görünür." }}
+        />
+      );
+  }
   const players = allPlayers.filter((p) => !p.left_at);
   const myTeamName = myTeam?.name ?? "Biz";
   const planned = match.status === "planned";
@@ -266,7 +284,6 @@ export default async function MatchPage({
   const manage = open && !!canManage;
   const external = match.kind === "external";
   const linked = !!match.challenge_id;
-  const me = roster.find((r) => r.userId === user.id);
   // Kesin maçta sonuç maç saatinden sonra girilir (1.1); bekleyen skoru giremeyene kimin gireceği söylenir (1.2)
   const scoreDue = planned && matchStarted(match.played_at, match.time_tbd);
   // Yönetim verisi (yeniden tasarım 4b): kayıtlar, ilanlar, bağlantı kodu, hedef gruplar, rakip teklifi; ve maça göre gereken diğerleri

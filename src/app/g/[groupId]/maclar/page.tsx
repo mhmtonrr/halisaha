@@ -9,7 +9,7 @@ export default async function AllMatchesPage({ params }: { params: Promise<{ gro
   const { groupId } = await params;
   const { supabase } = await requireUser();
 
-  const [{ data: group }, { data: rows }] = await Promise.all([
+  const [{ data: group }, { data: rows }, { data: isMember }] = await Promise.all([
     supabase.from("groups").select("id, name").eq("id", groupId).maybeSingle(),
     supabase
       .from("matches")
@@ -18,6 +18,7 @@ export default async function AllMatchesPage({ params }: { params: Promise<{ gro
       .eq("status", "closed")
       .order("played_at", { ascending: false })
       .limit(500),
+    supabase.rpc("is_group_member", { p_group_id: groupId }),
   ]);
   if (!group) notFound();
   const matches = (rows ?? []) as ClosedMatch[];
@@ -34,7 +35,7 @@ export default async function AllMatchesPage({ params }: { params: Promise<{ gro
             className="space-y-2"
             initial={20}
             step={20}
-            items={matches.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} />)}
+            items={matches.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} link={!!isMember} />)}
           />
         </>
       )}

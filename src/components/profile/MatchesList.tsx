@@ -61,7 +61,8 @@ export function MatchesList({ matches, isMe, viewerGroups, between }: { matches:
         <div className="flex flex-col gap-2">
           {shown.map((h) => {
             const nameOpen = isMe || h.groupKind === "team" || open.has(h.groupId);
-            const linkable = h.groupKind === "team" || open.has(h.groupId);
+            // Maç detayı sadece o takımın/grubun üyesine açık (2026-12-02); kendi profilimde oynadığım maç hep açılır
+            const linkable = isMe || open.has(h.groupId);
             const us = nameOpen ? h.groupName : "Özel grup";
             const score = (
               <span className={cx("font-bold", scoreText[h.outcome])}>
