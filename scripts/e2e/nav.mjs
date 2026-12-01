@@ -51,7 +51,7 @@ try {
 
   // 5) Ana sayfa → profil (uygulama içi link) → sekme değiştir → geri = ana sayfa; tarayıcı ileri profili açar (gerçek geçmiş)
   await P.goto(BASE + "/"); await P.click('a[href="/profil"]'); await P.waitForURL(BASE + "/profil");
-  await P.click('a[href="/profil?sekme=istatistik"]'); await P.waitForURL(/sekme=istatistik/);
+  await P.click('[role="tab"]:has-text("İstatistik")'); await P.waitForURL(/sekme=istatistik/);
   await back();
   log("profilden geri → ana sayfa:", path(P) === "/" ? "✓" : "HATA " + path(P));
   await P.goForward(); await P.waitForTimeout(800);

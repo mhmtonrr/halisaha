@@ -37,6 +37,8 @@ export function PeriodNav({ period, href }: { period: Period; href: (p: Period) 
           href={href(p.key)}
           replace
           scroll={false}
+          // Dönemler de önden yüklenir (sekmelerle aynı): tıklayınca anında açılır
+          prefetch
           aria-current={period === p.key ? "true" : undefined}
           className={cx(
             "rounded-full border px-3 py-1.5 text-xs font-semibold transition",

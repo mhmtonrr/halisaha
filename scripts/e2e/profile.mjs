@@ -88,7 +88,7 @@ try {
   await aP.screenshot({ path: `${SHOTS}/94-kart-arka.png` });
   await aP.locator('[role="button"][aria-label="Kartı ön yüze çevir"]').click();
 
-  await aP.click('a[role="tab"]:has-text("İstatistik")');
+  await aP.click('[role="tab"]:has-text("İstatistik")');
   await aP.waitForURL(/sekme=istatistik/);
   t = await text(aP);
   check("istatistik: 3 maç (özel grup 2 + takım 1, oylamadaki dahil)", has(t, "Oynanan Maç") && /3\s*\n?\s*maç/.test(t));
@@ -99,7 +99,7 @@ try {
   await overflow(aP, "istatistik");
   await aP.screenshot({ path: `${SHOTS}/96-profil-istatistik.png`, fullPage: true });
 
-  await aP.click('a[role="tab"]:has-text("Maçlar")');
+  await aP.click('[role="tab"]:has-text("Maçlar")');
   await aP.waitForURL(/sekme=maclar/);
   t = await text(aP);
   check("maçlar: üç maç, rakip adı ve skorlar", has(t, "Rakip FK") && has(t, "4 - 1") && has(t, "3 - 2") && has(t, "1 - 2"));
@@ -122,7 +122,7 @@ try {
   await bP.goto(`${BASE}/oyuncu/${a.id}?sekme=maclar`);
   t = await text(bP);
   check("üye olduğu özel grubun adı görünür", has(t, "E2E Özel Grup"));
-  check("başkasının profilinde 'Ayarlar' sekmesi yok", !(await bP.locator('a[role="tab"]:has-text("Ayarlar")').count()));
+  check("başkasının profilinde 'Ayarlar' sekmesi yok", !(await bP.locator('[role="tab"]:has-text("Ayarlar")').count()));
 
   const cP = await open(c);
   await cP.goto(`${BASE}/oyuncu/${a.id}`);
