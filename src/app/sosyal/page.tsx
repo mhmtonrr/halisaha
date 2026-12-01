@@ -6,7 +6,8 @@ import { friendAction, openDm } from "@/lib/actions";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { Avatar } from "@/components/Avatar";
 import { TeamBadge } from "@/components/TeamBadge";
-import { Card, Header, cx } from "@/components/ui";
+import { Card, Header } from "@/components/ui";
+import { UrlTabs } from "@/components/UrlTabs";
 
 const TABS = [
   { key: "arkadaslar", label: "Arkadaşlar" },
@@ -108,92 +109,85 @@ export default async function SocialPage({ searchParams }: { searchParams: Promi
     <main>
       <LiveRefresh watches={[{ table: "friendships", filter: `user_a=eq.${user.id}` }, { table: "friendships", filter: `user_b=eq.${user.id}` }]} />
       <Header title="Sosyal" back="/" />
-      <nav className="mb-4 flex gap-1 rounded-xl bg-pitch-900 p-1" aria-label="Sosyal sekmeler">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={`/sosyal?sekme=${t.key}`}
-            replace
-            className={cx("flex-1 rounded-lg py-2 text-center text-sm font-bold transition", tab === t.key ? "bg-accent text-pitch-950" : "text-muted hover:text-white")}
-          >
-            {t.label}
-            {t.key === "arkadaslar" && incoming.length > 0 && (
-              <span className="ml-1.5 rounded-full bg-amber-400 px-1.5 text-[11px] text-pitch-950">{incoming.length}</span>
-            )}
-          </Link>
-        ))}
-      </nav>
       {error && <p className="mb-3 rounded-xl border border-red-400/40 bg-red-950/40 p-3 text-center text-sm text-red-200">{error}</p>}
 
-      {tab === "arkadaslar" && (
-        <div className="space-y-5">
-          {incoming.length > 0 && (
-            <section className="space-y-2">
-              <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-amber-300">Arkadaşlık istekleri ({incoming.length})</h2>
-              {incoming.map((p) => (
-                <PersonRow key={p.id} p={p}>
-                  <form action={friendAction}>
-                    <HiddenFields op="accept" userId={p.id} />
-                    <button className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-pitch-950">Kabul</button>
-                  </form>
-                  <form action={friendAction}>
-                    <HiddenFields op="decline" userId={p.id} />
-                    <button className="rounded-lg bg-pitch-800 px-3 py-1.5 text-sm">Reddet</button>
-                  </form>
-                </PersonRow>
-              ))}
-            </section>
-          )}
-
-          <section className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <h2 className="text-xs font-bold uppercase tracking-wide text-muted">Arkadaşlarım ({friends.length})</h2>
-              <Link href="/kesfet" className="text-xs text-accent">
-                Oyuncu bul ›
-              </Link>
+      <UrlTabs
+        label="Sosyal sekmeler"
+        initial={tab}
+        fallback="arkadaslar"
+        tabs={TABS.map((t) => ({ ...t, badge: t.key === "arkadaslar" && incoming.length > 0 ? incoming.length : undefined }))}
+        panels={{
+          arkadaslar: (
+            <div className="space-y-5">
+              {incoming.length > 0 && (
+                <section className="space-y-2">
+                  <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-amber-300">Arkadaşlık istekleri ({incoming.length})</h2>
+                  {incoming.map((p) => (
+                    <PersonRow key={p.id} p={p}>
+                      <form action={friendAction}>
+                        <HiddenFields op="accept" userId={p.id} />
+                        <button className="rounded-lg bg-accent px-3 py-1.5 text-sm font-bold text-pitch-950">Kabul</button>
+                      </form>
+                      <form action={friendAction}>
+                        <HiddenFields op="decline" userId={p.id} />
+                        <button className="rounded-lg bg-pitch-800 px-3 py-1.5 text-sm">Reddet</button>
+                      </form>
+                    </PersonRow>
+                  ))}
+                </section>
+              )}
+      
+              <section className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-muted">Arkadaşlarım ({friends.length})</h2>
+                  <Link href="/kesfet" className="text-xs text-accent">
+                    Oyuncu bul ›
+                  </Link>
+                </div>
+                {friends.length === 0 ? (
+                  <Card className="space-y-2 text-center text-sm text-muted">
+                    <Icon name="waving_hand" fill className="text-[36px] text-primary" />
+                    <p>Henüz arkadaşın yok. Keşfet’ten oyuncu bul, profilinden “Arkadaş ekle”ye bas.</p>
+                  </Card>
+                ) : (
+                  friends.map((p) => (
+                    <PersonRow key={p.id} p={p}>
+                      {canInvite && (
+                        // İkon üstte, kısa yazı altta: dar kalır, 390 px'te ad kesilmez (test turu 6.1)
+                        <Link href={`/oyuncu/${p.id}#davet`} aria-label={`${p.display_name} kişisini davet et`} className="flex min-w-12 flex-col items-center rounded-lg bg-pitch-800 px-2 py-1 text-[11px] font-semibold leading-tight hover:text-accent">
+                          <Icon name="group_add" className="text-[18px]" />Davet
+                        </Link>
+                      )}
+                      <form action={openDm}>
+                        <input type="hidden" name="userId" value={p.id} />
+                        <button aria-label={`${p.display_name} ile mesajlaş`} className="flex min-w-12 flex-col items-center rounded-lg bg-pitch-800 px-2 py-1 text-[11px] font-semibold leading-tight hover:text-accent">
+                          <Icon name="chat" className="text-[18px]" />Mesaj
+                        </button>
+                      </form>
+                    </PersonRow>
+                  ))
+                )}
+              </section>
+      
+              {outgoing.length > 0 && (
+                <section className="space-y-2">
+                  <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Gönderilen istekler ({outgoing.length})</h2>
+                  {outgoing.map((p) => (
+                    <PersonRow key={p.id} p={p}>
+                      <form action={friendAction}>
+                        <HiddenFields op="remove" userId={p.id} />
+                        <button className="rounded-lg bg-pitch-800 px-3 py-1.5 text-xs">Geri çek</button>
+                      </form>
+                    </PersonRow>
+                  ))}
+                </section>
+              )}
             </div>
-            {friends.length === 0 ? (
-              <Card className="space-y-2 text-center text-sm text-muted">
-                <Icon name="waving_hand" fill className="text-[36px] text-primary" />
-                <p>Henüz arkadaşın yok. Keşfet’ten oyuncu bul, profilinden “Arkadaş ekle”ye bas.</p>
-              </Card>
-            ) : (
-              friends.map((p) => (
-                <PersonRow key={p.id} p={p}>
-                  {canInvite && (
-                    // İkon üstte, kısa yazı altta: dar kalır, 390 px'te ad kesilmez (test turu 6.1)
-                    <Link href={`/oyuncu/${p.id}#davet`} aria-label={`${p.display_name} kişisini davet et`} className="flex min-w-12 flex-col items-center rounded-lg bg-pitch-800 px-2 py-1 text-[11px] font-semibold leading-tight hover:text-accent">
-                      <Icon name="group_add" className="text-[18px]" />Davet
-                    </Link>
-                  )}
-                  <form action={openDm}>
-                    <input type="hidden" name="userId" value={p.id} />
-                    <button aria-label={`${p.display_name} ile mesajlaş`} className="flex min-w-12 flex-col items-center rounded-lg bg-pitch-800 px-2 py-1 text-[11px] font-semibold leading-tight hover:text-accent">
-                      <Icon name="chat" className="text-[18px]" />Mesaj
-                    </button>
-                  </form>
-                </PersonRow>
-              ))
-            )}
-          </section>
-
-          {outgoing.length > 0 && (
-            <section className="space-y-2">
-              <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Gönderilen istekler ({outgoing.length})</h2>
-              {outgoing.map((p) => (
-                <PersonRow key={p.id} p={p}>
-                  <form action={friendAction}>
-                    <HiddenFields op="remove" userId={p.id} />
-                    <button className="rounded-lg bg-pitch-800 px-3 py-1.5 text-xs">Geri çek</button>
-                  </form>
-                </PersonRow>
-              ))}
-            </section>
-          )}
-        </div>
-      )}
-      {tab === "takimlar" && renderGroups("team")}
-      {tab === "gruplar" && renderGroups("community")}
+          ),
+          takimlar: renderGroups("team"),
+          gruplar: renderGroups("community"),
+        }}
+      />
     </main>
   );
 }

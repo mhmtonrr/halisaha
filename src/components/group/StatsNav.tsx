@@ -11,6 +11,8 @@ export function StatsTabs({ tabs }: { tabs: { key: string; label: string; href: 
           key={t.key}
           href={t.href}
           replace
+          // Her sekme ayrı sorgu ister (katılım, rakipler, rekorlar…): öbürleri arka planda önden yüklenir, tıklayınca anında açılır
+          prefetch
           role="tab"
           aria-selected={t.active}
           className={cx(

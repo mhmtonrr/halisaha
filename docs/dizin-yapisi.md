@@ -97,6 +97,7 @@ src/components/AutoOpenDetails.tsx  İlk yüklemede bir kez açılan açılır b
 src/app/hosgeldin/WelcomeWizard.tsx  İlk giriş sihirbazı (4 adım, canlı kart önizlemesi); components/RegionSelect.tsx bağlı il/ilçe seçimi
 src/components/TeamFields.tsx  Takım kurma ve takım/grup bilgileri düzenleme form alanları; TeamBadge.tsx takım/grup logosu (görsel veya arma); Crest.tsx birleştirmeli arma SVG çizimi; LogoPicker.tsx logo seçimi (canlı önizleme); LogoUploader.tsx logo görseli kırpıp yükleme; ColorField.tsx renk seçici (açıklık alanı + ton şeridi + hex kodu; dönüşümler src/lib/color.ts)
 src/components/RosterTabs.tsx  Kadro / Misafirler sekmesi (istemci, sayfa yüklemeden)
+src/components/UrlTabs.tsx  Genel sayfa yüklemeden sekme çubuğu + paneller (Sosyal, İstekler)
 src/components/useUrlTab.ts  Sayfa yüklemeden sekme: durum istemcide, adres ?sekme= ile replaceState
 src/components/ShareLink.tsx  Sayfa linkini paylaş (paylaşım menüsü ya da panoya kopyala); profile/ShareButton.tsx profil için
 src/components/SkillBars.tsx  Kartın 6 yeteneği çubuk olarak; SkillQueueBanner.tsx değerlendirme bekleyen varsa /yetenek kartı

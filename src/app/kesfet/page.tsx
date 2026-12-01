@@ -172,6 +172,8 @@ function Tabs({ active, city, district }: { active: DiscoverTab; city: string; d
   const tab = (key: DiscoverTab, label: string) => (
     <Link
       href={`/kesfet?${key === "takim" ? "" : `sekme=${key}&`}${region}`}
+      // Sekmelerin verisi ayrı ve ağır: hepsini sayfayla yüklemek yerine öbürleri arka planda önden yüklenir, tıklayınca anında açılır
+      prefetch
       className={cx(
         "flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-1 text-[13px] font-semibold transition",
         active === key ? "bg-accent text-pitch-950" : "text-muted hover:text-white",
