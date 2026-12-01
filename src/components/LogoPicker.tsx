@@ -7,7 +7,6 @@ import {
 } from "@/lib/crest";
 import { ColorField } from "./ColorField";
 import { Crest } from "./Crest";
-import { LogoUploader } from "./LogoUploader";
 import { TeamBadge } from "./TeamBadge";
 import { cx, Label } from "./ui";
 
@@ -39,7 +38,8 @@ function Option({ on, label, onClick, children }: { on: boolean; label: string; 
 
 /**
  * Logo seçimi (formun `logo` alanı): otomatik arma, arma yap veya hazır logo; canlı önizleme.
- * Görsel yükleme formdan bağımsız, hemen kaydedilir (LogoUploader).
+ * Görsel yükleme şimdilik kapalı ("Yakında"); açılınca LogoUploader (formdan bağımsız, hemen kaydeder) geri bağlanır.
+ * Önceden yüklenmiş görsel varsa değeri aynen korunur.
  * Renkler logoların altında seçilir (birinci renk formun `color` alanı); ad aynı formun `name` alanından okunur.
  */
 export function LogoPicker({ id, logo, name, color }: { id?: string; logo: string | null; name: string; color: string }) {
@@ -67,12 +67,12 @@ export function LogoPicker({ id, logo, name, color }: { id?: string; logo: strin
   // Yüklenmiş görsel seçiliyken değer aynen geri gider; sunucu o durumda alanı değiştirmez
   const value =
     mode === "auto" ? "" : mode === "crest" ? encodeCrest(spec) : mode === "preset" ? (preset ? `preset:${preset}` : "") : (logo ?? "");
-  // Kurulum formunda görsel yükleme şimdilik kapalı ("Yakında"); düzenlemede açık
+  // Görsel yükleme şimdilik kapalı ("Yakında")
   const tabs: { key: Mode; label: string; soon?: boolean }[] = [
     { key: "auto", label: "Otomatik" },
     { key: "crest", label: "Arma yap" },
     ...(PRESET_LOGOS.length ? [{ key: "preset" as const, label: "Hazır logolar" }] : []),
-    { key: "upload", label: "Yükle", soon: !id },
+    { key: "upload", label: "Yükle", soon: true },
   ];
 
   const row = <K extends "shape" | "emblem" | "pattern">(
@@ -140,7 +140,7 @@ export function LogoPicker({ id, logo, name, color }: { id?: string; logo: strin
         </div>
       )}
 
-      {mode === "upload" && id && <LogoUploader groupId={id} uploaded={modeOf(logo) === "upload"} />}
+      {mode === "upload" && <p className="text-center text-xs text-muted">Yüklediğin görsel kullanılıyor.</p>}
 
       {mode === "preset" && (
         <div className="grid grid-cols-4 gap-2">
