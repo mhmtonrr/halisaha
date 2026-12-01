@@ -24,7 +24,7 @@ try {
     users.push(data.user.id);
   }
   const [A, B, C] = users;
-  const T = must(await admin.from("groups").insert({ name: "Cron Takimi", kind: "team", created_by: A, city: "Kırklareli" }).select("id").single()).id;
+  const T = must(await admin.from("groups").insert({ name: "Cron Takimi", kind: "team", discoverable: true, created_by: A, city: "Kırklareli" }).select("id").single()).id;
   const gp = {};
   for (const u of [B, C]) must(await admin.from("group_players").insert({ group_id: T, user_id: u, display_name: u === B ? "Cron Oyuncu" : "Cron Yedek" }));
   for (const r of must(await admin.from("group_players").select("id, user_id").eq("group_id", T))) gp[r.user_id] = r.id;

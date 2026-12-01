@@ -146,7 +146,7 @@ try {
   for (const n of names) await mkUser(n);
   const [ua, ub, uc, ud, ul, uz] = users;
 
-  const mkTeam = async (name, owner = ua, extra = {}) => must(await admin.from("groups").insert({ name, kind: "team", created_by: owner.id, city: "İstanbul", district: "Kadıköy", ...extra }).select("id").single()).id;
+  const mkTeam = async (name, owner = ua, extra = {}) => must(await admin.from("groups").insert({ name, kind: "team", discoverable: true, created_by: owner.id, city: "İstanbul", district: "Kadıköy", ...extra }).select("id").single()).id;
   const addPlayer = async (g, u, extra = {}) => {
     if (u) {
       const found = must(await admin.from("group_players").select("id").eq("group_id", g).eq("user_id", u.id).maybeSingle());

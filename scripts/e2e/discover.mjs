@@ -31,7 +31,7 @@ try {
     users.push({ ...s, id: data.user.id, email, password });
   }
   // Takım ve oyuncu kayıtları (rating/yetenek global olarak her satıra yazılır; burada her oyuncunun kendi özel grubu)
-  const team = (await admin.from("groups").insert({ name: "E2E Keşfet FK", kind: "team", city: "Bayburt", color: "#0ea5e9", created_by: users[0].id }).select("id").single()).data.id;
+  const team = (await admin.from("groups").insert({ name: "E2E Keşfet FK", kind: "team", discoverable: true, city: "Bayburt", color: "#0ea5e9", created_by: users[0].id }).select("id").single()).data.id;
   groupIds.push(team);
   for (const u of users) {
     let gpId = (await admin.from("group_players").select("id").eq("group_id", team).eq("user_id", u.id).maybeSingle()).data?.id;

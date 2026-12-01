@@ -31,7 +31,7 @@ try {
   }
   const [K, F, , H, U, X] = users; // 3. kullanıcı: aramayla bulunan yabancı (adıyla aranır)
   await admin.from("profiles").update({ discoverable: false }).eq("id", H.id);
-  const T = must(await admin.from("groups").insert({ name: `Kart Takimi ${stamp % 1000}`, kind: "team", created_by: K.id, city: "Edirne" }).select("id").single()).id;
+  const T = must(await admin.from("groups").insert({ name: `Kart Takimi ${stamp % 1000}`, kind: "team", discoverable: true, created_by: K.id, city: "Edirne" }).select("id").single()).id;
   must(await admin.from("group_players").insert({ group_id: T, user_id: U.id, display_name: U.name, role: "member" }));
   const [a, b] = K.id < F.id ? [K.id, F.id] : [F.id, K.id];
   must(await admin.from("friendships").insert({ user_a: a, user_b: b, status: "accepted", requested_by: K.id }));

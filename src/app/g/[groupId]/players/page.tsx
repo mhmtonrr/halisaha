@@ -358,18 +358,20 @@ export default async function ManagePage({
             <form action={updateTeam} className="space-y-4 p-4">
               <input type="hidden" name="groupId" value={groupId} />
               <TeamFields values={group} kind={kind} />
-              {/* Keşfet ve katılma isteği (0044); takımlar Keşfet'te zaten görünür */}
+              {/* Keşfet ve katılma isteği (0044; takımda Keşfet anahtarı 0072) */}
               <div className="space-y-3 border-t border-line pt-4">
                 <input type="hidden" name="discovery" value="1" />
-                {!isTeam && (
-                  <label className="flex items-start gap-3 text-sm">
-                    <input type="checkbox" name="discoverable" defaultChecked={group.discoverable} className="mt-1 accent-accent" />
-                    <span>
-                      <span className="font-semibold">Keşfet&apos;te görünsün</span>
-                      <span className="block text-xs text-on-surface-variant">Bölgendeki oyuncular grubu Keşfet&apos;te görür (üyeler ve sohbet görünmez).</span>
+                <label className="flex items-start gap-3 text-sm">
+                  <input type="checkbox" name="discoverable" defaultChecked={group.discoverable} className="mt-1 accent-accent" />
+                  <span>
+                    <span className="font-semibold">Keşfet&apos;te görünsün</span>
+                    <span className="block text-xs text-on-surface-variant">
+                      {isTeam
+                        ? "Takım sıralamasında ve rakip aramada çıkar. Kapalıyken takım sayfası bağlantıyla yine açılır."
+                        : "Bölgendeki oyuncular grubu Keşfet'te görür (üyeler ve sohbet görünmez)."}
                     </span>
-                  </label>
-                )}
+                  </span>
+                </label>
                 <label className="flex items-start gap-3 text-sm">
                   <input type="checkbox" name="requestsOpen" defaultChecked={group.join_requests_open ?? !isTeam} className="mt-1 accent-accent" />
                   <span>

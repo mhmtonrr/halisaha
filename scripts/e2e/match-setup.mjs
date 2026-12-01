@@ -27,14 +27,14 @@ try {
     users.push({ id: data.user.id, email, password, name: n });
   }
   const [O, C, B, A, T, F, R] = users;
-  const team = must(await admin.from("groups").insert({ name: "Setup Takimi", kind: "team", created_by: O.id, city: "Kırklareli" }).select("id").single()).id;
+  const team = must(await admin.from("groups").insert({ name: "Setup Takimi", kind: "team", discoverable: true, created_by: O.id, city: "Kırklareli" }).select("id").single()).id;
   for (const u of [C, B, A, T]) must(await admin.from("group_players").insert({ group_id: team, user_id: u.id, display_name: u.name, role: "member" }));
 
   // Faruk takım dışı arkadaş; Rakip Kaptan uygulamadaki rakip takımın kurucusu
   const [ua, ub] = [O.id, F.id].sort();
   must(await admin.from("friendships").insert({ user_a: ua, user_b: ub, requested_by: O.id, status: "accepted" }).select("id"));
   const rivalName = `Rakip İdman Işık ${Date.now()}`;
-  const rivalId = must(await admin.from("groups").insert({ name: rivalName, kind: "team", created_by: R.id, city: "Kırklareli" }).select("id").single()).id;
+  const rivalId = must(await admin.from("groups").insert({ name: rivalName, kind: "team", discoverable: true, created_by: R.id, city: "Kırklareli" }).select("id").single()).id;
 
   browser = await chromium.launch();
   const login = async (u) => {

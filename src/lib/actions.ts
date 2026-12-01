@@ -349,7 +349,7 @@ export async function createGroup(fd: FormData) {
   if (fields.name.length < 2) fail(back, "Grup adı en az 2 karakter olmalı");
   const { data, error } = await supabase
     .from("groups")
-    .insert({ ...fields, kind: "community", created_by: user.id })
+    .insert({ ...fields, kind: "community", created_by: user.id, discoverable: fd.get("discoverable") === "on" })
     .select("id")
     .single();
   if (error) fail(back, "Grup oluşturulamadı");
@@ -378,7 +378,7 @@ export async function createTeam(fd: FormData) {
   if (!fields.city) fail(back, "Takımın ilini seç");
   const { data, error } = await supabase
     .from("groups")
-    .insert({ ...fields, kind: "team", created_by: user.id })
+    .insert({ ...fields, kind: "team", created_by: user.id, discoverable: fd.get("discoverable") === "on" })
     .select("id")
     .single();
   if (error) fail(back, "Takım oluşturulamadı");
@@ -408,6 +408,7 @@ export async function updateTeam(fd: FormData) {
       p_requests_open: fd.get("requestsOpen") === "on",
     });
     if (dErr) fail(back, rpcMessage(dErr, "Keşfet ayarı kaydedilemedi"));
+    if (isTeam) revalidateTag(FEATURED_TAG); // gizlenen takım öne çıkanlardan hemen kalksın
   }
   revalidatePath(`/g/${groupId}`, "layout");
   redirect(`${back}&saved=1`);

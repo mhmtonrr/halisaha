@@ -71,7 +71,7 @@ try {
   log("silinen grubun davet kartı: Artık geçerli değil ✓");
 
   // Takım sayfasından kaptana yazma
-  const { data: team } = await admin.from("groups").insert({ name: "E2E Takım", kind: "team", created_by: users[0].id, city: "İstanbul" }).select("id").single();
+  const { data: team } = await admin.from("groups").insert({ name: "E2E Takım", kind: "team", discoverable: true, created_by: users[0].id, city: "İstanbul" }).select("id").single();
   await Y.goto(`${BASE}/g/${team.id}`);
   await Y.click('button:has-text("Kaptana mesaj yaz")');
   await Y.waitForURL(/\/sohbet\/[0-9a-f-]{36}/);

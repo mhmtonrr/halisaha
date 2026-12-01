@@ -23,7 +23,7 @@ try {
     await admin.from("profiles").update({ city: "İstanbul", onboarded_at: new Date().toISOString(), preferred_position: "MID" }).eq("id", data.user.id);
     users.push({ id: data.user.id, email, password });
   }
-  const { data: g } = await admin.from("groups").insert({ name: "E2E Misafir Takımı", kind: "team", city: "İstanbul", created_by: users[0].id }).select("id").single();
+  const { data: g } = await admin.from("groups").insert({ name: "E2E Misafir Takımı", kind: "team", discoverable: true, city: "İstanbul", created_by: users[0].id }).select("id").single();
   gid = g.id;
   await admin.from("group_players").insert({ group_id: gid, user_id: users[1].id, display_name: "Mert Oyuncu", position: "DEF" });
   const { data: m } = await admin.from("matches").insert({ group_id: gid, played_at: new Date(Date.now() + 86400000).toISOString(), created_by: users[0].id, kind: "external", opponent_name: "Rakip FK", team_size: 7 }).select("id").single();

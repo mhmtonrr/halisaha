@@ -67,6 +67,7 @@ export function RivalPicker({
         .from("groups")
         .select("id, name, city, district, color, logo")
         .eq("kind", "team")
+        .eq("discoverable", true)
         .eq("is_temporary", false)
         .is("archived_at", null)
         .neq("id", groupId);

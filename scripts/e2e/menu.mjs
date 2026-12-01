@@ -22,7 +22,7 @@ try {
   if (error) throw error;
   user = data.user;
   await admin.from("profiles").update({ city: "İstanbul", district: "Kadıköy", preferred_position: "MID", onboarded_at: new Date().toISOString() }).eq("id", user.id);
-  const T = (await admin.from("groups").insert({ name: "E2E Menü Takımı", kind: "team", city: "İstanbul", color: "#e11d48", created_by: user.id }).select("id").single()).data.id;
+  const T = (await admin.from("groups").insert({ name: "E2E Menü Takımı", kind: "team", discoverable: true, city: "İstanbul", color: "#e11d48", created_by: user.id }).select("id").single()).data.id;
   const G = (await admin.from("groups").insert({ name: "E2E Menü Grubu", created_by: user.id }).select("id").single()).data.id;
   groupIds.push(T, G);
 

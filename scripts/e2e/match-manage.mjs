@@ -28,11 +28,11 @@ try {
     users.push({ id: data.user.id, email, password, name: n });
   }
   const [O, B, L, D, M, R] = users;
-  const T = must(await admin.from("groups").insert({ name: `Yonetim Takimi ${stamp % 1000}`, kind: "team", created_by: O.id, city: "Kırklareli", district: "Lüleburgaz" }).select("id").single()).id;
+  const T = must(await admin.from("groups").insert({ name: `Yonetim Takimi ${stamp % 1000}`, kind: "team", discoverable: true, created_by: O.id, city: "Kırklareli", district: "Lüleburgaz" }).select("id").single()).id;
   must(await admin.from("group_players").insert({ group_id: T, user_id: B.id, display_name: B.name, role: "member" }));
   const C = must(await admin.from("groups").insert({ name: `Pazar Grubu ${stamp % 1000}`, kind: "community", created_by: L.id, city: "Kırklareli" }).select("id").single()).id;
   must(await admin.from("group_players").insert({ group_id: C, user_id: O.id, display_name: O.name, role: "member" }));
-  const RT = must(await admin.from("groups").insert({ name: `Rakip Aslanlar ${stamp % 1000}`, kind: "team", created_by: R.id, city: "Kırklareli" }).select("id").single()).id;
+  const RT = must(await admin.from("groups").insert({ name: `Rakip Aslanlar ${stamp % 1000}`, kind: "team", discoverable: true, created_by: R.id, city: "Kırklareli" }).select("id").single()).id;
 
   // Onur maç ayarlar (RPC, kendi oturumuyla): 5v5 kadro 3, saat belli değil, sadece kendisi
   const asUser = async (u) => { const c = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } }); must(await c.auth.signInWithPassword({ email: u.email, password: u.password })); return c; };

@@ -32,7 +32,7 @@ try {
   }
   // Takımları servis anahtarıyla kur (kurucu tetikleyiciyle kaptan olur), oyuncuları ekle
   const mkTeam = async (name, color, captain, member) => {
-    const { data: t, error } = await admin.from("groups").insert({ name, kind: "team", city: "İstanbul", district: "Kadıköy", color, created_by: captain.id }).select("id").single();
+    const { data: t, error } = await admin.from("groups").insert({ name, kind: "team", discoverable: true, city: "İstanbul", district: "Kadıköy", color, created_by: captain.id }).select("id").single();
     if (error) throw error;
     groupIds.push(t.id);
     await admin.from("group_players").insert({ group_id: t.id, user_id: member.id, display_name: member.name, position: "DEF" });

@@ -33,7 +33,7 @@ try {
     users.push({ id: data.user.id, email, password });
   }
   const mkTeam = async (name, captain, member) => {
-    const { data: t, error } = await admin.from("groups").insert({ name, kind: "team", city: "İstanbul", district: "Kadıköy", color: "#0ea5e9", created_by: captain.id }).select("id").single();
+    const { data: t, error } = await admin.from("groups").insert({ name, kind: "team", discoverable: true, city: "İstanbul", district: "Kadıköy", color: "#0ea5e9", created_by: captain.id }).select("id").single();
     if (error) throw error;
     groupIds.push(t.id);
     await admin.from("group_players").insert({ group_id: t.id, user_id: member.id, display_name: member.display ?? "Üye", position: "DEF" });

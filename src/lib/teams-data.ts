@@ -97,7 +97,13 @@ export async function findTeams(
   supabase: SupabaseClient,
   filter: { city?: string; district?: string; q?: string; limit?: number; minMembers?: number },
 ): Promise<TeamSummary[]> {
-  let query = supabase.from("groups").select(TEAM_SELECT).eq("kind", "team").eq("is_temporary", false).is("archived_at", null);
+  let query = supabase
+    .from("groups")
+    .select(TEAM_SELECT)
+    .eq("kind", "team")
+    .eq("discoverable", true) // Keşfet'ten gizlenen takım listelenmez (0072)
+    .eq("is_temporary", false)
+    .is("archived_at", null);
   if (filter.city) query = query.eq("city", filter.city);
   if (filter.district) query = query.filter("district", "imatch", `^${trPattern(filter.district)}$`);
   if (filter.q) query = query.filter("name", "imatch", trPattern(filter.q));

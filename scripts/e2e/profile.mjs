@@ -28,7 +28,7 @@ try {
   const [a, b, c] = users;
   // Özel grup G (Ali kurucu, Barış üye) ve herkese açık takım T (Ali kaptan)
   const G = (await admin.from("groups").insert({ name: "E2E Özel Grup", created_by: a.id }).select("id").single()).data.id;
-  const T = (await admin.from("groups").insert({ name: "E2E Takım", kind: "team", city: "İstanbul", color: "#e11d48", created_by: a.id }).select("id").single()).data.id;
+  const T = (await admin.from("groups").insert({ name: "E2E Takım", kind: "team", discoverable: true, city: "İstanbul", color: "#e11d48", created_by: a.id }).select("id").single()).data.id;
   groupIds.push(G, T);
   await admin.from("group_players").insert({ group_id: G, user_id: b.id, display_name: b.name, position: "MID" });
   const gp = async (g, u) => (await admin.from("group_players").select("id").eq("group_id", g).eq("user_id", u.id).single()).data.id;

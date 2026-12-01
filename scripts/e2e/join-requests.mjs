@@ -130,7 +130,7 @@ try {
   check("sıradan üye istekler sayfasından grup sayfasına döner", new URL(IP.url()).pathname === `/g/${G}`);
 
   // 8) Takım sayfası: istek kapalıyken (takım varsayılanı) düğme yok; açınca üye olmayan istek gönderir
-  const T = (await admin.from("groups").insert({ name: "E2E İstek Takımı", kind: "team", created_by: K.id, city: "İstanbul", district: "Kadıköy" }).select("id").single()).data.id;
+  const T = (await admin.from("groups").insert({ name: "E2E İstek Takımı", kind: "team", discoverable: true, created_by: K.id, city: "İstanbul", district: "Kadıköy" }).select("id").single()).data.id;
   groupIds.push(T);
   const RP = await login(R);
   await RP.goto(`${BASE}/g/${T}`);

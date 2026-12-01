@@ -18,7 +18,7 @@ try {
   user = (await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Perf Test" } })).data.user;
   await admin.from("profiles").update({ city: "İstanbul", district: "Kadıköy", preferred_position: "MID", onboarded_at: new Date().toISOString() }).eq("id", user.id);
   const G = (await admin.from("groups").insert({ name: "Perf Grubu", created_by: user.id }).select("id").single()).data.id;
-  const T = (await admin.from("groups").insert({ name: "Perf Takımı", kind: "team", city: "İstanbul", created_by: user.id }).select("id").single()).data.id;
+  const T = (await admin.from("groups").insert({ name: "Perf Takımı", kind: "team", discoverable: true, city: "İstanbul", created_by: user.id }).select("id").single()).data.id;
   groupIds.push(G, T);
   const gp = (await admin.from("group_players").select("id").eq("group_id", G).eq("user_id", user.id).single()).data.id;
   const M = (await admin.from("matches").insert({ group_id: G, played_at: new Date(Date.now() + 72 * 3600e3).toISOString(), created_by: user.id, kind: "internal", status: "planned", team_size: 5 }).select("id").single()).data.id;

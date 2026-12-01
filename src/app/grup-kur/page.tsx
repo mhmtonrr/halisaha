@@ -17,7 +17,7 @@ export default async function NewGroupPage({ searchParams }: { searchParams: Pro
         <div className="flex items-center gap-1.5 text-base font-semibold"><Icon name="groups" fill className="text-[20px] text-primary" />Grup: topluluk için</div>
         <ul className="list-disc space-y-1 pl-5 text-muted">
           <li>Arkadaş çevreni, iş yerini, mahalleni ya da futbol severleri bir araya getir.</li>
-          <li>Sadece üyelere görünür; davet linkiyle katılınır.</li>
+          <li>İçeriği sadece üyelere görünür; davet linkiyle katılınır. İstersen Keşfet&apos;te listelenir.</li>
           <li>İstediğinde maç çağrısı açıp kendi aranızda oynar, birbirinizi puanlarsınız.</li>
         </ul>
       </Card>
@@ -25,6 +25,13 @@ export default async function NewGroupPage({ searchParams }: { searchParams: Pro
       <form action={createGroup} className="space-y-4">
         <Card className="space-y-4">
           <TeamFields kind="community" values={{ name: "", city: profile?.city ?? null, district: null, color: TEAM_COLORS[6], description: null }} />
+          <label className="flex items-start gap-3 border-t border-line pt-4 text-sm">
+            <input type="checkbox" name="discoverable" className="mt-1 accent-accent" />
+            <span>
+              <span className="font-semibold">Keşfet&apos;te görünsün</span>
+              <span className="block text-xs text-on-surface-variant">Bölgendeki oyuncular grubu görüp katılma isteği gönderebilir (üyeler ve sohbet görünmez). Sonradan değiştirebilirsin.</span>
+            </span>
+          </label>
         </Card>
         <Button className="w-full">Grubu kur</Button>
       </form>

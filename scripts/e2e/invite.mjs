@@ -27,7 +27,7 @@ try {
   }
   const [a, b] = users;
   const G = (await admin.from("groups").insert({ name: "E2E Davet Grubu", created_by: a.id }).select("id").single()).data.id;
-  const T = (await admin.from("groups").insert({ name: "E2E Davet Takımı", kind: "team", city: "İstanbul", color: "#2563eb", created_by: a.id }).select("id").single()).data.id;
+  const T = (await admin.from("groups").insert({ name: "E2E Davet Takımı", kind: "team", discoverable: true, city: "İstanbul", color: "#2563eb", created_by: a.id }).select("id").single()).data.id;
   groupIds.push(G, T);
   const codeOf = async (id) => (await admin.from("groups").select("invite_code").eq("id", id).single()).data.invite_code;
   const isMember = async (g, u) => (await admin.from("group_players").select("id").eq("group_id", g).eq("user_id", u.id).is("left_at", null)).data.length === 1;
