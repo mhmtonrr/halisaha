@@ -45,7 +45,7 @@ silme. **Arşivli takım** yeni maç, çağrı, teklif, davet ve katılım almaz
 öneremez, doğrudan çağrı açar). Öneriyi sadece öneren ve maç açabilenler görür (RLS), topluluğa/sohbete düşmez; maç açabilenlere bildirim. `decide_proposal`:
 onayda öneren adına toplama çağrısı açılır (`match_polls.proposal_id`) ve öneren **rolü olmasa da** o çağrıyı yönetir (`can_manage_poll`), kurduğu maçı da
 (`created_by`); gruba normal çağrı duyurusu gider. Öneren `cancel_proposal` ile geri çeker. UI: öneri formu `g/[groupId]/GroupExtras.tsx` (`Proposals`, `#oneriler`), karar `/g/[id]/istekler?sekme=oneri` (`ProposalDecisions`).
-**Sessize alma (0037)**: üye grubu kendi için sessize alır (`group_players.muted`, `set_group_muted`; grup sayfasında "🔔 Sessize al"). Toplu duyurular
+**Sessize alma (0037)**: üye grubu kendi için sessize alır (`group_players.muted`, `set_group_muted`; grup sayfası başlığındaki zil ikonu, aria-label "Sessize al"). Toplu duyurular
 (`groupMemberIds(..., { broadcast: true })`: yeni çağrı, adam arama, sohbet, öneriden açılan çağrı) gitmez; kişiye özel olanlar (kadrodasın, yedek, oylama,
 çekilme, öneri kararı) gider. Test: `db-checks/proposals-temp-teams.mjs`, `e2e/proposals-teams.mjs`.
 **Güvenilirlik**: maç sonucu girerken kaptan "gelmedi" işaretler (`mark_no_shows`: kadrodan çıkarır, hesabı olanı `match_no_shows`'a yazar; sadece planlanmış maçta,

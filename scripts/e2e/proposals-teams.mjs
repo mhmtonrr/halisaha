@@ -97,7 +97,7 @@ try {
 
   // 3) Sessize alma: Sena sessize alır; yeni maç duyurusu Ali'ye gider, Sena'ya gitmez
   await sP.goto(`${BASE}/g/${C}`);
-  await sP.click('button:has-text("Sessize al")');
+  await sP.click('button[aria-label="Sessize al"]');
   await sP.waitForLoadState("networkidle");
   const { data: m } = await admin.from("group_players").select("muted").eq("group_id", C).eq("user_id", S.id).single();
   check("üye grubu sessize aldı", m.muted === true);
