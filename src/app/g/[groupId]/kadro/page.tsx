@@ -22,11 +22,31 @@ export default async function SquadPage({
   const isTeam = group.kind === "team";
 
   const all = await getGroupSummaries(supabase, groupId);
-  const memberCount = all.filter(isSquadMember).length;
-  const guestCount = all.length - memberCount;
-  const tab = sekme === "misafir" && guestCount > 0 ? "misafir" : "kadro";
-  // Asıl kadro ile misafirler ayrı sekmelerde
-  const players = all.filter((p) => (tab === "misafir" ? isGuestLike(p) : isSquadMember(p)));
+  // Asıl kadro ile misafirler ayrı sekmelerde; ikisi de gelir, sekme istemcide değişir
+  const toCard = (p: (typeof all)[number]) => ({
+    id: p.id,
+    name: p.display_name,
+    cardName: p.card_name,
+    photoUrl: p.photo_url,
+    overall: p.overall,
+    position: p.position,
+    secondary: p.secondary_positions,
+    shirt: p.shirt_number,
+    calibrating: isCalibrating(p.matches_played),
+    hasMatches: p.matches_played > 0,
+    guest: isGuestLike(p),
+    loan: p.is_loan,
+    form: p.form,
+    goals: p.totals.goals,
+    assists: p.totals.assists,
+    mvps: p.totals.mvps,
+    played: p.totals.played,
+    skills: p.skills,
+    city: p.city,
+    district: p.district,
+  });
+  const members = all.filter(isSquadMember).map(toCard);
+  const guests = all.filter(isGuestLike).map(toCard);
 
   return (
     <main>
@@ -37,31 +57,13 @@ export default async function SquadPage({
         ]}
       />
       <Header title={isTeam ? "Kadro" : "Üye kartları"} back={`/g/${groupId}`} />
-      <RosterTabs base={`/g/${groupId}/kadro`} active={tab} members={memberCount} guests={guestCount} memberLabel={isTeam ? "Kadro" : "Üyeler"} />
-      <SquadGrid
-        groupId={groupId}
-        players={players.map((p) => ({
-          id: p.id,
-          name: p.display_name,
-          cardName: p.card_name,
-          photoUrl: p.photo_url,
-          overall: p.overall,
-          position: p.position,
-          secondary: p.secondary_positions,
-          shirt: p.shirt_number,
-          calibrating: isCalibrating(p.matches_played),
-          hasMatches: p.matches_played > 0,
-          guest: isGuestLike(p),
-          loan: p.is_loan,
-          form: p.form,
-          goals: p.totals.goals,
-          assists: p.totals.assists,
-          mvps: p.totals.mvps,
-          played: p.totals.played,
-          skills: p.skills,
-          city: p.city,
-          district: p.district,
-        }))}
+      <RosterTabs
+        initial={sekme === "misafir" ? "misafir" : "kadro"}
+        members={members.length}
+        guests={guests.length}
+        memberLabel={isTeam ? "Kadro" : "Üyeler"}
+        memberPanel={<SquadGrid key="kadro" groupId={groupId} players={members} />}
+        guestPanel={<SquadGrid key="misafir" groupId={groupId} players={guests} />}
       />
     </main>
   );

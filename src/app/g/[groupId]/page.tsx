@@ -108,7 +108,6 @@ export default async function GroupPage({
   // Asıl kadro hesabı olan üyelerdir; misafirler ayrı sekmede (istatistikleri orada görünür)
   const members = players.filter(isSquadMember);
   const guests = players.filter(isGuestLike);
-  const tab = sekme === "misafir" && guests.length > 0 ? "misafir" : "kadro";
   const ranked = [...members].sort(byRanking);
   const guestRanked = [...guests].sort(byRanking);
   const pendingRivals = new Map(pendingRivalRows.map((r) => [r.match_id, r.name]));
@@ -129,6 +128,43 @@ export default async function GroupPage({
   ].filter((l) => l.x);
   const accounts = players.filter((p) => p.user_id);
   const guestCount = players.length - accounts.length;
+
+  // Sıralama listesi: kadro ve misafir panelleri aynı satırı kullanır
+  const rankList = (list: typeof ranked) => (
+    <Card className="p-0">
+      <ol className="divide-y divide-line">
+        {list.map((p, i) => {
+          const s = p.totals;
+          return (
+            <li key={p.id}>
+              <Link href={`/g/${groupId}/p/${p.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-high">
+                <span className={cx("w-5 text-right font-display text-sm font-bold tabular-nums", i < 3 ? "text-gold-1" : "text-on-surface-variant")}>{i + 1}</span>
+                <OvrBadge overall={p.overall} className={p.matches_played === 0 ? "opacity-50" : ""} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">
+                    {p.display_name}
+                    {!isSquadMember(p) && <span className="ml-2 text-xs text-on-surface-variant">{p.is_loan ? "ödünç" : "misafir"}</span>}
+                  </div>
+                  <div className="flex items-center text-xs text-on-surface-variant">
+                    {p.position ? POSITION_LABEL[p.position] + " · " : ""}
+                    {s.played} maç · {s.goals} gol · {s.assists} asist
+                    {s.mvps > 0 && (
+                      <>
+                        {" · "}
+                        {s.mvps}
+                        <Icon name="star" fill className="text-[13px] text-gold-1" />
+                      </>
+                    )}
+                  </div>
+                </div>
+                {isCalibrating(p.matches_played) && <Badge>kalibrasyonda</Badge>}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
 
   return (
     <main>
@@ -361,52 +397,29 @@ export default async function GroupPage({
         </>
       )}
 
-      <SectionTitle
-        action={
-          tab === "kadro" && !isTeam && ranked.length > 5 ? (
-            <Link href={`/g/${groupId}/kadro`} className="flex items-center text-sm font-semibold text-primary">
-              Tümü
-              <Icon name="chevron_right" className="text-[18px]" />
-            </Link>
-          ) : undefined
-        }
-      >
-        {tab === "misafir" ? "Misafir oyuncular" : isTeam ? "Kadro sıralaması" : "Topluluk sıralaması"}
-      </SectionTitle>
-      <RosterTabs base={`/g/${groupId}`} active={tab} members={members.length} guests={guests.length} memberLabel={isTeam ? "Kadro" : "Üyeler"} />
-      <Card className="p-0">
-        <ol className="divide-y divide-line">
-          {(tab === "misafir" ? guestRanked : isTeam ? ranked : ranked.slice(0, 5)).map((p, i) => {
-            const s = p.totals;
-            return (
-              <li key={p.id}>
-                <Link href={`/g/${groupId}/p/${p.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-high">
-                  <span className={cx("w-5 text-right font-display text-sm font-bold tabular-nums", i < 3 ? "text-gold-1" : "text-on-surface-variant")}>{i + 1}</span>
-                  <OvrBadge overall={p.overall} className={p.matches_played === 0 ? "opacity-50" : ""} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">
-                      {p.display_name}
-                      {!isSquadMember(p) && <span className="ml-2 text-xs text-on-surface-variant">{p.is_loan ? "ödünç" : "misafir"}</span>}
-                    </div>
-                    <div className="flex items-center text-xs text-on-surface-variant">
-                      {p.position ? POSITION_LABEL[p.position] + " · " : ""}
-                      {s.played} maç · {s.goals} gol · {s.assists} asist
-                      {s.mvps > 0 && (
-                        <>
-                          {" · "}
-                          {s.mvps}
-                          <Icon name="star" fill className="text-[13px] text-gold-1" />
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  {isCalibrating(p.matches_played) && <Badge>kalibrasyonda</Badge>}
+      <RosterTabs
+        initial={sekme === "misafir" ? "misafir" : "kadro"}
+        members={members.length}
+        guests={guests.length}
+        memberLabel={isTeam ? "Kadro" : "Üyeler"}
+        memberHead={
+          <SectionTitle
+            action={
+              !isTeam && ranked.length > 5 ? (
+                <Link href={`/g/${groupId}/kadro`} className="flex items-center text-sm font-semibold text-primary">
+                  Tümü
+                  <Icon name="chevron_right" className="text-[18px]" />
                 </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
+              ) : undefined
+            }
+          >
+            {isTeam ? "Kadro sıralaması" : "Topluluk sıralaması"}
+          </SectionTitle>
+        }
+        guestHead={<SectionTitle>Misafir oyuncular</SectionTitle>}
+        memberPanel={rankList(isTeam ? ranked : ranked.slice(0, 5))}
+        guestPanel={rankList(guestRanked)}
+      />
 
       {leaders.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">
