@@ -1,0 +1,43 @@
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/supabase/server";
+import { ClosedMatchRow, type ClosedMatch } from "@/components/group/ClosedMatchRow";
+import { ShowMoreList } from "@/components/ShowMoreList";
+import { Header } from "@/components/ui";
+
+// Grup/takımın tamamlanmış tüm maçları (en yeni önce); görünürlük RLS'te (grup sayfasıyla aynı)
+export default async function AllMatchesPage({ params }: { params: Promise<{ groupId: string }> }) {
+  const { groupId } = await params;
+  const { supabase } = await requireUser();
+
+  const [{ data: group }, { data: rows }] = await Promise.all([
+    supabase.from("groups").select("id, name").eq("id", groupId).maybeSingle(),
+    supabase
+      .from("matches")
+      .select("id, played_at, venue, score_a, score_b, kind, opponent_name")
+      .eq("group_id", groupId)
+      .eq("status", "closed")
+      .order("played_at", { ascending: false })
+      .limit(500),
+  ]);
+  if (!group) notFound();
+  const matches = (rows ?? []) as ClosedMatch[];
+
+  return (
+    <main>
+      <Header title={`Tüm maçlar · ${group.name}`} back={`/g/${groupId}`} />
+      {matches.length === 0 ? (
+        <p className="mt-8 text-center text-sm text-on-surface-variant">Henüz tamamlanmış maç yok.</p>
+      ) : (
+        <>
+          <p className="mb-3 text-xs text-on-surface-variant">{matches.length} tamamlanmış maç</p>
+          <ShowMoreList
+            className="space-y-2"
+            initial={20}
+            step={20}
+            items={matches.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} />)}
+          />
+        </>
+      )}
+    </main>
+  );
+}

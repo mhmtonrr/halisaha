@@ -21,6 +21,7 @@ import { recordOf } from "@/lib/team-stats";
 import { loadTeamMatches } from "@/lib/team-stats-data";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { ShowMoreList } from "@/components/ShowMoreList";
+import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
 import { MuteToggle, Proposals, TeamStateBanner, type Proposal } from "./GroupExtras";
 
 const STATUS: Record<string, { label: string; tone: "default" | "accent" | "warn" }> = {
@@ -112,7 +113,10 @@ export default async function GroupPage({
   const ranked = [...members].sort(byRanking);
   const guestRanked = [...guests].sort(byRanking);
   const pendingRivals = new Map(pendingRivalRows.map((r) => [r.match_id, r.name]));
-  const recent = (matches ?? []).filter((m) => m.status === "closed").slice(0, 20);
+  const closed = (matches ?? []).filter((m) => m.status === "closed");
+  const recent = closed.slice(0, 20);
+  // 20'den fazla tamamlanmış maç varsa "Tüm maçlar" sayfasına bağlantı (sorgu son 50 maçı okur)
+  const hasMoreClosed = closed.length > recent.length;
   const rating = teamRating(members.map((p) => p.overall));
   const record = recordOf(teamMatches);
   const staff = players.filter((p) => p.role !== "member").sort((a, b) => (a.role === "captain" ? -1 : b.role === "captain" ? 1 : 0));
@@ -451,48 +455,18 @@ export default async function GroupPage({
 
       {recent.length > 0 && (
         <>
-          <SectionTitle>Son maçlar</SectionTitle>
-          <ShowMoreList
-            className="space-y-2"
-            items={recent.map((m) => (
-              <li key={m.id}>
-                <Link href={`/g/${groupId}/m/${m.id}`} className="flex items-center justify-between rounded-xl border border-line bg-surface-container px-4 py-3 transition hover:border-primary/50">
-                  <div className="min-w-0 text-sm">
-                    <div className="truncate">{m.kind === "external" ? `vs ${m.opponent_name}` : "Kendi aramızda"}</div>
-                    <div className="truncate text-xs text-on-surface-variant">
-                      {formatDate(m.played_at)}
-                      {m.venue ? ` · ${m.venue}` : ""}
-                    </div>
-                  </div>
-                  {m.kind === "external" ? (
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span
-                        className={cx(
-                          "rounded-md px-1.5 py-0.5 font-display text-xs font-bold",
-                          (m.score_a ?? 0) > (m.score_b ?? 0)
-                            ? "bg-primary/20 text-primary"
-                            : (m.score_a ?? 0) < (m.score_b ?? 0)
-                              ? "bg-error/20 text-error"
-                              : "bg-surface-highest text-on-surface-variant",
-                        )}
-                      >
-                        {(m.score_a ?? 0) > (m.score_b ?? 0) ? "G" : (m.score_a ?? 0) < (m.score_b ?? 0) ? "M" : "B"}
-                      </span>
-                      <span className="font-display text-lg font-bold tabular-nums">
-                        {m.score_a} - {m.score_b}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="shrink-0 font-display text-lg font-bold tabular-nums">
-                      <span className="text-team-a">{m.score_a}</span>
-                      <span className="mx-1 text-on-surface-variant">-</span>
-                      <span className="text-team-b">{m.score_b}</span>
-                    </div>
-                  )}
+          <SectionTitle
+            action={
+              hasMoreClosed && (
+                <Link href={`/g/${groupId}/maclar`} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+                  Tüm maçlar
                 </Link>
-              </li>
-            ))}
-          />
+              )
+            }
+          >
+            Son maçlar
+          </SectionTitle>
+          <ShowMoreList className="space-y-2" items={recent.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} />)} />
         </>
       )}
 
