@@ -17,8 +17,9 @@ export default async function SquadPage({
   const { groupId } = await params;
   const { sekme } = await searchParams;
   const { supabase } = await requireUser();
-  const { data: group } = await supabase.from("groups").select("id, name").eq("id", groupId).maybeSingle();
+  const { data: group } = await supabase.from("groups").select("id, name, kind").eq("id", groupId).maybeSingle();
   if (!group) notFound();
+  const isTeam = group.kind === "team";
 
   const all = await getGroupSummaries(supabase, groupId);
   const memberCount = all.filter(isSquadMember).length;
@@ -35,8 +36,8 @@ export default async function SquadPage({
           { table: "matches", filter: `group_id=eq.${groupId}` },
         ]}
       />
-      <Header title="Kadro" back={`/g/${groupId}`} />
-      <RosterTabs base={`/g/${groupId}/kadro`} active={tab} members={memberCount} guests={guestCount} memberLabel="Kadro" />
+      <Header title={isTeam ? "Kadro" : "Üye kartları"} back={`/g/${groupId}`} />
+      <RosterTabs base={`/g/${groupId}/kadro`} active={tab} members={memberCount} guests={guestCount} memberLabel={isTeam ? "Kadro" : "Üyeler"} />
       <SquadGrid
         groupId={groupId}
         players={players.map((p) => ({
@@ -54,6 +55,8 @@ export default async function SquadPage({
           loan: p.is_loan,
           form: p.form,
           goals: p.totals.goals,
+          assists: p.totals.assists,
+          mvps: p.totals.mvps,
           played: p.totals.played,
           skills: p.skills,
           city: p.city,

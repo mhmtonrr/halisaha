@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PlayerCard } from "@/components/PlayerCard";
+import { Icon } from "@/components/Icon";
 import { cx } from "@/components/ui";
-import { POSITION_NAME, POSITIONS, type Position } from "@/lib/data";
+import { POSITION_LABEL, POSITION_NAME, POSITIONS, type Position } from "@/lib/data";
 
 interface SquadPlayer {
   id: string;
@@ -22,19 +23,38 @@ interface SquadPlayer {
   district: string | null;
   /** Ödünç oyuncu (misafirler sekmesinde "ödünç" olarak görünür) */
   loan?: boolean;
+  /** Son 5 maçın puan ortalaması */
   form: number | null;
   goals: number;
+  assists: number;
+  mvps: number;
   played: number;
   skills: { key: string; value: number | null }[];
 }
 
-type SortKey = "overall" | "form" | "goals" | "name";
+type SortKey = "overall" | "form" | "goals" | "assists" | "mvps" | "played" | "name";
 const SORTS: { key: SortKey; label: string }[] = [
   { key: "overall", label: "Rating" },
-  { key: "form", label: "Form" },
+  { key: "form", label: "Form (son 5 maç)" },
   { key: "goals", label: "Gol" },
+  { key: "assists", label: "Asist" },
+  { key: "mvps", label: "Maçın oyuncusu" },
+  { key: "played", label: "Maç sayısı" },
   { key: "name", label: "İsim" },
 ];
+
+/** Kart altındaki üç değer; sıralamada asist/MVP seçilince orta değer ona döner */
+function statsOf(p: SquadPlayer, sort: SortKey) {
+  const mid =
+    sort === "assists" ? { key: "assists", label: "asist", value: String(p.assists) }
+    : sort === "mvps" ? { key: "mvps", label: "mvp", value: String(p.mvps) }
+    : { key: "goals", label: "gol", value: String(p.goals) };
+  return [
+    { key: "played", label: "maç", value: String(p.played) },
+    mid,
+    { key: "form", label: "form", value: p.form == null ? "–" : p.form.toFixed(1) },
+  ];
+}
 
 export function SquadGrid({ groupId, players }: { groupId: string; players: SquadPlayer[] }) {
   const [filter, setFilter] = useState<Position | "ALL">("ALL");
@@ -48,78 +68,108 @@ export function SquadGrid({ groupId, players }: { groupId: string; players: Squa
       overall: (a, b) => Number(b.hasMatches) - Number(a.hasMatches) || b.overall - a.overall,
       form: (a, b) => (b.form ?? -1) - (a.form ?? -1),
       goals: (a, b) => b.goals - a.goals,
+      assists: (a, b) => b.assists - a.assists,
+      mvps: (a, b) => b.mvps - a.mvps,
+      played: (a, b) => b.played - a.played,
       name: (a, b) => a.name.localeCompare(b.name, "tr"),
     };
     return list.sort((a, b) => cmp[sort](a, b) || a.name.localeCompare(b.name, "tr"));
   }, [players, filter, sort]);
 
   const counts = Object.fromEntries(
-    POSITIONS.map((pos) => [pos, players.filter((p) => p.position === pos).length]),
+    POSITIONS.map((pos) => [pos, players.filter((p) => p.position === pos || p.secondary.includes(pos)).length]),
   ) as Record<Position, number>;
 
-  const pill = (active: boolean) =>
-    cx(
-      "shrink-0 rounded-full px-3 py-1.5 text-sm transition",
-      active ? "bg-accent text-pitch-950 font-semibold" : "bg-pitch-800 text-muted hover:bg-pitch-700",
-    );
+  const tabs: { key: Position | "ALL"; label: string; count: number }[] = [
+    { key: "ALL", label: "Tümü", count: players.length },
+    ...POSITIONS.map((pos) => ({ key: pos, label: POSITION_LABEL[pos], count: counts[pos] })),
+  ];
 
   return (
     <>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        <button className={pill(filter === "ALL")} onClick={() => setFilter("ALL")}>
-          Tümü · {players.length}
-        </button>
-        {POSITIONS.map((pos) => (
-          <button key={pos} className={pill(filter === pos)} onClick={() => setFilter(pos)}>
-            {POSITION_NAME[pos]} · {counts[pos]}
-          </button>
-        ))}
-      </div>
-      <div className="mt-3 flex items-center gap-2 text-sm text-muted">
-        Sırala:
-        {SORTS.map((s) => (
+      {/* Mevki süzgeci: kısa etiketlerle tek satır */}
+      <div className="grid grid-cols-5 gap-1 rounded-xl border border-line bg-pitch-900/80 p-1" role="tablist" aria-label="Mevki">
+        {tabs.map((t) => (
           <button
-            key={s.key}
-            onClick={() => setSort(s.key)}
-            className={cx("rounded-lg px-2 py-1", sort === s.key ? "bg-pitch-700 text-white" : "hover:bg-pitch-800")}
+            key={t.key}
+            role="tab"
+            aria-selected={filter === t.key}
+            title={t.key === "ALL" ? "Tüm oyuncular" : POSITION_NAME[t.key]}
+            onClick={() => setFilter(t.key)}
+            className={cx(
+              "flex flex-col items-center rounded-lg py-1.5 leading-tight transition",
+              filter === t.key ? "bg-accent text-pitch-950" : "text-muted hover:bg-pitch-800",
+            )}
           >
-            {s.label}
+            <span className="text-sm font-bold">{t.label}</span>
+            <span className={cx("text-[11px] tabular-nums", filter === t.key ? "text-pitch-950/70" : "text-muted/70")}>{t.count}</span>
           </button>
         ))}
       </div>
 
-      {filter !== "ALL" && (
-        <p className="mt-2 text-xs text-muted">Ana mevkisi veya oynayabildiği mevkiler arasında {POSITION_NAME[filter].toLocaleLowerCase("tr")} olanlar.</p>
-      )}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="min-w-0 text-xs text-muted">
+          {filter === "ALL"
+            ? `${shown.length} oyuncu`
+            : `${POSITION_NAME[filter]} oynayabilen ${shown.length} oyuncu`}
+        </p>
+        <label className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-pitch-900/80 pl-2.5 focus-within:border-accent">
+          <Icon name="swap_vert" className="text-[18px] text-muted" />
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            aria-label="Sırala"
+            className="min-h-8 rounded-xl bg-transparent pr-2 text-sm font-semibold outline-none [&_option]:bg-pitch-950"
+          >
+            {SORTS.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {shown.length === 0 ? (
         <p className="mt-10 text-center text-muted">Bu mevkide oyuncu yok.</p>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5">
-          {shown.map((p) => (
-            <Link key={p.id} href={`/g/${groupId}/p/${p.id}`} className="transition hover:scale-[1.02]">
-              <PlayerCard
-                size="sm"
-                name={p.name}
-                cardName={p.cardName}
-                photoUrl={p.photoUrl}
-                overall={p.overall}
-                position={p.position}
-                skills={p.skills}
-                city={p.city}
-                district={p.district}
-                unrated={!p.hasMatches}
-              />
-              <div className="mt-1 text-center text-[11px] text-muted">
-                {p.played} maç{p.loan ? " · ödünç" : p.guest ? " · misafir" : ""}
-                {p.calibrating && <span className="block text-amber-300">kalibrasyonda</span>}
-              </div>
-            </Link>
-          ))}
+        <div className="mt-3 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
+          {shown.map((p) => {
+            const tag = p.loan ? "ödünç" : p.guest ? "misafir" : p.calibrating ? "kalibrasyonda" : null;
+            return (
+              <Link key={p.id} href={`/g/${groupId}/p/${p.id}`} className="min-w-0 transition hover:scale-[1.03]">
+                <PlayerCard
+                  size="sm"
+                  name={p.name}
+                  cardName={p.cardName}
+                  photoUrl={p.photoUrl}
+                  overall={p.overall}
+                  position={p.position}
+                  skills={p.skills}
+                  city={p.city}
+                  district={p.district}
+                  unrated={!p.hasMatches}
+                />
+                <div className="mt-1 grid grid-cols-3 rounded-lg bg-pitch-900/80 py-0.5 text-center leading-tight">
+                  {statsOf(p, sort).map((s) => (
+                    <div key={s.key} className="min-w-0">
+                      <div className={cx("text-xs font-bold tabular-nums", sort === s.key ? "text-accent" : "text-white")}>{s.value}</div>
+                      <div className="text-[9px] text-muted">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+                {tag && (
+                  <div className={cx("mt-0.5 truncate text-center text-[10px]", tag === "kalibrasyonda" ? "text-amber-300" : "text-muted")}>
+                    {tag}
+                  </div>
+                )}
+              </Link>
+            );
+          })}
         </div>
       )}
       <p className="mt-6 text-center text-xs text-muted">
-        HIZ hız · ŞUT şut · PAS pas · DRİ top sürme · DEF savunma · FİZ fizik (kalecide REF refleks · ATL atılma · HAV havadan top · YER yer tutma · DAĞ dağıtım · İLT iletişim). Değerler, birlikte oynayanların 1-10 puanlarından oluşur; “–” henüz yeterli puan yok demek.
+        Kart altı: maç · gol · form (son 5 maçın puan ortalaması). Yetenekler: HIZ hız · ŞUT şut · PAS pas · DRİ top sürme · DEF savunma · FİZ fizik (kalecide REF refleks · ATL atılma · HAV havadan top · YER yer tutma · DAĞ dağıtım · İLT iletişim); “–” henüz yeterli puan yok demek.
       </p>
     </>
   );
