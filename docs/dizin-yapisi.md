@@ -34,6 +34,7 @@ src/lib/match-notify.ts  Kadroda yer açılınca (yedek varsa) maçı yönetenle
 src/lib/membership-notify.ts  Üye katıldı (yetkililere) ve rol değişti (kişiye) bildirimleri
 src/app/g/[groupId]/GroupExtras.tsx  Grup sayfası ekleri: geçici/dağıtılmış takım şeridi, sessize al, maç önerisi formu, öneri kararları (ProposalDecisions)
 src/app/g/[groupId]/GroupPreview.tsx  Üye olmayana Keşfet'e açık topluluk önizlemesi (servis anahtarı; üyeler + son maçlar, detay bağlantısız, katılma isteği)
+src/components/MembersOnly.tsx  Takım/grup dışındakine iç bölüm kilidi (kadro, istatistik, oyuncular, misafir sayfası)
 src/app/g/[groupId]/maclar/page.tsx  Tüm tamamlanmış maçlar (grup sayfasında 20'den fazla maç olunca "Tüm maçlar"); satır: components/group/ClosedMatchRow.tsx
 src/app/g/[groupId]/istekler/page.tsx  Bekleyen istekler (6a): katılma, ilan onayı, öneri, başvuru sekmeleri (pending_requests)
 src/lib/reliability.ts   Güvenilirlik: oynadığı / (oynadığı + gelmediği) (saf, testli)

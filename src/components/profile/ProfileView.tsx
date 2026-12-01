@@ -696,7 +696,8 @@ export function ProfileView({
             <LockedCard name={person.profile.displayName} />
           ) : (
             <div className="pt-1">
-              <MatchesList matches={matches} isMe={isMe} viewerGroups={[...viewerGroups]} between={isMe ? <UpcomingSection upcoming={upcoming} /> : undefined} />
+              {/* Başkasının profilinde takım maçları sadece o takımın üyesine (rakip gözlemesin, 2026-12-02) */}
+              <MatchesList matches={isMe ? matches : matches.filter((m) => m.groupKind !== "team" || viewerGroups.has(m.groupId))} isMe={isMe} viewerGroups={[...viewerGroups]} between={isMe ? <UpcomingSection upcoming={upcoming} /> : undefined} />
             </div>
           ),
           // Ayarlar ek sorgu ister: yalnızca o sekmeyle açılan sayfada gelir, yoksa bağlantıyla açılır

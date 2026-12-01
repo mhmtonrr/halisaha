@@ -2,6 +2,7 @@ import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { MembersOnly } from "@/components/MembersOnly";
 import { FOOT_NAME, POSITION_NAME, byRanking, formatDate, getGroupSummaries, type Position } from "@/lib/data";
 import { Badge, Card, Header, LinkButton, SectionTitle, cx } from "@/components/ui";
 import { PlayerCard, PositionChip } from "@/components/PlayerCard";
@@ -26,15 +27,18 @@ export default async function PlayerPage({
   const { groupId, playerId } = await params;
   const { supabase, user } = await requireUser();
 
-  const [players, { data: group }] = await Promise.all([
+  const [players, { data: group }, { data: isMember }] = await Promise.all([
     getGroupSummaries(supabase, groupId, { includeLeft: true }),
     supabase.from("groups").select("kind").eq("id", groupId).maybeSingle(),
+    supabase.rpc("is_group_member", { p_group_id: groupId }),
   ]);
   const roleLabels = ROLE_LABEL[(group?.kind ?? "community") as GroupKind];
   const player = players.find((p) => p.id === playerId);
   if (!player) notFound();
   // Hesabı olan oyuncunun tek, genel profili var (kart/istatistik tüm gruplardan); bu sayfa sadece hesapsız misafirler için
   if (player.user_id) redirect(player.user_id === user.id ? "/profil" : `/oyuncu/${player.user_id}`);
+  // Misafirin bu takımdaki maç geçmişi sadece üyelere
+  if (!isMember) return <MembersOnly groupId={groupId} isTeam={group?.kind === "team"} title={player.display_name} />;
 
   const t = player.totals;
   const ranked = players.filter((p) => p.matches_played > 0).sort(byRanking);

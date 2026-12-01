@@ -2,6 +2,7 @@ import { Icon } from "@/components/Icon";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { MembersOnly } from "@/components/MembersOnly";
 import { claimGuest, deleteGroup, disbandTeam, inviteToGroup, leaveGroup, openDm, removePlayer, setMemberRole, setPosition, updateTeam } from "@/lib/actions";
 import { getGroupSummaries, isGuestLike, isSquadMember, type Position } from "@/lib/data";
 import { ROLE_LABEL, type GroupKind, type Role } from "@/lib/teams-data";
@@ -137,6 +138,8 @@ export default async function ManagePage({
   const players = await getGroupSummaries(supabase, groupId);
   const me = players.find((p) => p.user_id === user.id && !p.is_loan);
   const myRole = me?.role as Role | undefined;
+  // Oyuncu listesi/yönetim sadece üyelere; dışarıdan bakan takım sayfasındaki vitrini görür
+  if (!me) return <MembersOnly groupId={groupId} isTeam={isTeam} title={isTeam ? "Oyuncular" : "Üyeler"} />;
   const isCaptain = myRole === "captain";
   const canManage = isCaptain || myRole === "admin";
   const guests = players.filter(isGuestLike);

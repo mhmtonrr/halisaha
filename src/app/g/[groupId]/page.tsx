@@ -282,8 +282,9 @@ export default async function GroupPage({
         )}
       </section>
 
-      {isTeam && (
-        <Link href={`/g/${groupId}/istatistik`} className="mb-4 block">
+      {/* G/B/M herkese açık (vitrin); istatistik sayfası sadece üyelere */}
+      {isTeam && (() => {
+        const grid = (
           <div className="grid grid-cols-4 gap-2 text-center">
             {[
               { v: record.played, l: "Maç" },
@@ -297,12 +298,19 @@ export default async function GroupPage({
               </div>
             ))}
           </div>
-          <div className="mt-1 flex items-center justify-end text-[11px] font-semibold text-primary">
-            Tüm istatistikler
-            <Icon name="chevron_right" className="text-[16px]" />
-          </div>
-        </Link>
-      )}
+        );
+        return me ? (
+          <Link href={`/g/${groupId}/istatistik`} className="mb-4 block">
+            {grid}
+            <div className="mt-1 flex items-center justify-end text-[11px] font-semibold text-primary">
+              Tüm istatistikler
+              <Icon name="chevron_right" className="text-[16px]" />
+            </div>
+          </Link>
+        ) : (
+          <div className="mb-4">{grid}</div>
+        );
+      })()}
 
       {isTeam && !me && (
         <>
@@ -361,7 +369,7 @@ export default async function GroupPage({
           <Tile href={`/g/${groupId}/sohbet`} icon="forum" label={isTeam ? "Takım sohbeti" : "Grup sohbeti"} badge={unreadHere > 0 ? `${unreadHere > 99 ? "99+" : unreadHere} yeni` : undefined} />
         )}
         {isTeam && me && <Tile href={`/g/${groupId}/teklifler`} icon="handshake" label="Maç teklifleri" badge={pendingOffers > 0 ? `${pendingOffers} yeni` : undefined} warn />}
-        <Tile href={`/g/${groupId}/kadro`} icon="style" label={isTeam ? "Kadro" : "Üye kartları"} />
+        {me && <Tile href={`/g/${groupId}/kadro`} icon="style" label={isTeam ? "Kadro" : "Üye kartları"} />}
         {!isTeam && me && <Tile href={`/g/${groupId}/istatistik`} icon="query_stats" label="İstatistikler" />}
       </div>
 
@@ -428,6 +436,22 @@ export default async function GroupPage({
         </>
       )}
 
+      {!me ? (
+        // Takım dışındakine vitrin: sadece oyuncu adları, alfabetik (sıralama/puan kimin iyi olduğunu ele verir)
+        <>
+          <SectionTitle>Oyuncular · {members.length}</SectionTitle>
+          <Card className="flex flex-wrap gap-2">
+            {[...members]
+              .sort((a, b) => a.display_name.localeCompare(b.display_name, "tr"))
+              .map((p) => (
+                <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-surface-high py-1 pl-1 pr-3 text-sm">
+                  <Avatar name={p.display_name} photoUrl={p.photo_url} className="h-7 w-7 bg-surface-highest text-[10px]" />
+                  {p.display_name}
+                </span>
+              ))}
+          </Card>
+        </>
+      ) : (
       <RosterTabs
         initial={sekme === "misafir" ? "misafir" : "kadro"}
         members={members.length}
@@ -451,8 +475,9 @@ export default async function GroupPage({
         memberPanel={rankList(isTeam ? ranked : ranked.slice(0, 5))}
         guestPanel={rankList(guestRanked)}
       />
+      )}
 
-      {leaders.length > 0 && (
+      {me && leaders.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">
           {leaders.map((l) => {
             const box = "rounded-xl bg-surface-container p-3 text-center shadow-sm";

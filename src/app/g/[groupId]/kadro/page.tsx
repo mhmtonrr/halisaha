@@ -1,6 +1,7 @@
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { MembersOnly } from "@/components/MembersOnly";
 import { getGroupSummaries, isGuestLike, isSquadMember } from "@/lib/data";
 import { isCalibrating } from "@/lib/rating";
 import { Header } from "@/components/ui";
@@ -17,9 +18,14 @@ export default async function SquadPage({
   const { groupId } = await params;
   const { sekme } = await searchParams;
   const { supabase } = await requireUser();
-  const { data: group } = await supabase.from("groups").select("id, name, kind").eq("id", groupId).maybeSingle();
+  const [{ data: group }, { data: isMember }] = await Promise.all([
+    supabase.from("groups").select("id, name, kind").eq("id", groupId).maybeSingle(),
+    supabase.rpc("is_group_member", { p_group_id: groupId }),
+  ]);
   if (!group) notFound();
   const isTeam = group.kind === "team";
+  // Kartlar (puan, mevki, yetenek) sadece üyelere: rakip takım gözlemesin
+  if (!isMember) return <MembersOnly groupId={groupId} isTeam={isTeam} title={isTeam ? "Kadro" : "Üye kartları"} />;
 
   const all = await getGroupSummaries(supabase, groupId);
   // Asıl kadro ile misafirler ayrı sekmelerde; ikisi de gelir, sekme istemcide değişir
