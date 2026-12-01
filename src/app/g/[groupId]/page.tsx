@@ -22,6 +22,7 @@ import { loadTeamMatches } from "@/lib/team-stats-data";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { ShowMoreList } from "@/components/ShowMoreList";
 import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
+import { GroupPreview, loadGroupPreview } from "./GroupPreview";
 import { MuteToggle, Proposals, TeamStateBanner, type Proposal } from "./GroupExtras";
 
 const STATUS: Record<string, { label: string; tone: "default" | "accent" | "warn" }> = {
@@ -44,14 +45,20 @@ export default async function GroupPage({
   const { supabase, user } = await requireUser();
 
   // Süresi dolan oylama kapanışı grubu okumakla aynı anda (kartlar ondan sonra okunur)
-  const [{ data: group }] = await Promise.all([
+  const [{ data: group }, , { data: isMember }] = await Promise.all([
     supabase
       .from("groups")
       .select("id, name, kind, city, district, color, logo, description, is_temporary, archived_at")
       .eq("id", groupId)
       .maybeSingle(),
     finalizeExpired(groupId),
+    supabase.rpc("is_group_member", { p_group_id: groupId }),
   ]);
+  // Üye olmayan, Keşfet'e açık topluluğu açarsa: üyeler ve son maçlar (detaysız) önizlemesi
+  if (!isMember && (!group || group.kind === "community")) {
+    const preview = await loadGroupPreview(supabase, groupId);
+    if (preview) return <GroupPreview supabase={supabase} userId={user.id} group={preview} istek={istek} error={error} />;
+  }
   if (!group) notFound();
   const isTeam = group.kind === "team";
   const labels = ROLE_LABEL[group.kind as GroupKind];
@@ -79,7 +86,7 @@ export default async function GroupPage({
   // Hız: buradan sonraki sorgular yalnızca yukarıdakilere bağlı, hepsi aynı turda
   const [pendingOffers, [{ data: acceptsJoin }, { data: myJoin }], [{ data: proposalRows }, { data: myRow }], pendingCount, pendingRivalRows, teamMatches] = await Promise.all([
     isTeam
-      ? supabase.rpc("is_group_member", { p_group_id: groupId }).then(async ({ data: isMember }) => (isMember ? ((await countIncoming(supabase, [groupId])).get(groupId) ?? 0) : 0))
+      ? isMember ? countIncoming(supabase, [groupId]).then((c) => c.get(groupId) ?? 0) : Promise.resolve(0)
       : Promise.resolve(0),
     // Üye olmayan takım sayfasında katılma isteği (0044): istek açık mı, bekleyen isteğim var mı
     !me && isTeam

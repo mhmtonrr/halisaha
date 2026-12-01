@@ -249,13 +249,10 @@ async function GroupsTab({ sp, city, district }: { sp: Record<string, string | u
             );
             return (
               <Card key={g.group_id} className="space-y-2 p-3">
-                {g.is_member ? (
-                  <Link href={`/g/${g.group_id}`} className="block">
-                    {head}
-                  </Link>
-                ) : (
-                  head
-                )}
+                {/* Üye olmayan da açar: üyeler ve son maçlar önizlemesi */}
+                <Link href={`/g/${g.group_id}`} className="block">
+                  {head}
+                </Link>
                 {g.description && <p className="line-clamp-2 text-xs text-on-surface-variant">{g.description}</p>}
                 {!g.is_member &&
                   (g.my_request === "pending" || g.accepts_requests ? (

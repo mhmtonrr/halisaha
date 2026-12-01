@@ -13,12 +13,22 @@ export interface ClosedMatch {
 }
 
 /** Tamamlanmış maç satırı (grup/takım sayfasında "Son maçlar" ve /maclar sayfası) */
-export function ClosedMatchRow({ groupId, m }: { groupId: string; m: ClosedMatch }) {
+export function ClosedMatchRow({ groupId, m, link = true }: { groupId: string; m: ClosedMatch; link?: boolean }) {
   const a = m.score_a ?? 0;
   const b = m.score_b ?? 0;
+  const row = "flex items-center justify-between rounded-xl border border-line bg-surface-container px-4 py-3";
+  // Üye olmayan önizlemede (link=false) maç detayına gidilmez
+  const Wrap = ({ children }: { children: React.ReactNode }) =>
+    link ? (
+      <Link href={`/g/${groupId}/m/${m.id}`} className={cx(row, "transition hover:border-primary/50")}>
+        {children}
+      </Link>
+    ) : (
+      <div className={row}>{children}</div>
+    );
   return (
     <li>
-      <Link href={`/g/${groupId}/m/${m.id}`} className="flex items-center justify-between rounded-xl border border-line bg-surface-container px-4 py-3 transition hover:border-primary/50">
+      <Wrap>
         <div className="min-w-0 text-sm">
           <div className="truncate">{m.kind === "external" ? `vs ${m.opponent_name}` : "Kendi aramızda"}</div>
           <div className="truncate text-xs text-on-surface-variant">
@@ -47,7 +57,7 @@ export function ClosedMatchRow({ groupId, m }: { groupId: string; m: ClosedMatch
             <span className="text-team-b">{m.score_b}</span>
           </div>
         )}
-      </Link>
+      </Wrap>
     </li>
   );
 }
