@@ -20,7 +20,7 @@ import { countIncoming } from "@/lib/challenges-data";
 import { recordOf } from "@/lib/team-stats";
 import { closedRows, loadTeamMatches } from "@/lib/team-stats-data";
 import { LiveRefresh } from "@/components/LiveRefresh";
-import { ShowMoreList } from "@/components/ShowMoreList";
+import { ScrollList } from "@/components/ScrollList";
 import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
 import { GroupPreview, loadGroupPreview } from "./GroupPreview";
 import { MuteToggle, Proposals, TeamStateBanner, type Proposal } from "./GroupExtras";
@@ -167,7 +167,7 @@ export default async function GroupPage({
   // Sıralama listesi: kadro ve misafir panelleri aynı satırı kullanır
   const rankList = (list: typeof ranked) => (
     <Card className="p-0">
-      <ol className="divide-y divide-line">
+      <ScrollList as="ol" className="divide-y divide-line">
         {list.map((p, i) => {
           const s = p.totals;
           return (
@@ -197,7 +197,7 @@ export default async function GroupPage({
             </li>
           );
         })}
-      </ol>
+      </ScrollList>
     </Card>
   );
 
@@ -478,7 +478,7 @@ export default async function GroupPage({
           </SectionTitle>
         }
         guestHead={<SectionTitle>Misafir oyuncular</SectionTitle>}
-        memberPanel={rankList(isTeam ? ranked : ranked.slice(0, 5))}
+        memberPanel={rankList(ranked)}
         guestPanel={rankList(guestRanked)}
       />
       )}
@@ -523,7 +523,7 @@ export default async function GroupPage({
           >
             Son maçlar
           </SectionTitle>
-          <ShowMoreList className="space-y-2" items={recent.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} link={!!me} />)} />
+          <ScrollList className="space-y-2">{recent.map((m) => <ClosedMatchRow key={m.id} groupId={groupId} m={m} link={!!me} />)}</ScrollList>
         </>
       )}
 

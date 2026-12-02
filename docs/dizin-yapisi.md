@@ -79,7 +79,8 @@ src/lib/actions.ts       Server Action'lar (maç ayarlama: match-actions/match-m
 src/lib/finalize.ts      Oylama kapanışı (maç saklanan kartlara bir kez işlenir), geçici sonuç, baştan oynatma (service role)
 src/components/LiveRefresh.tsx  Canlı güncelleme: Realtime dinler, router.refresh() yapar (filtre yardımcısı src/lib/live.ts)
 src/components/SubmitButton.tsx  Form gönderilirken anında "…" durumu (useFormStatus)
-src/components/ShowMoreList.tsx  İlk 3 satır + "Daha fazla göster" (grup/takım sayfası ve istatistiklerdeki "Son maçlar")
+src/components/ShowMoreList.tsx  İlk 3 satır + "Daha fazla göster" (istatistiklerdeki "Son maçlar", /maclar)
+src/components/ScrollList.tsx  Kaydırmalı liste: ilk 5 satır görünür, gerisi liste içinde kaydırılır (grup/takım sayfasında kadro, misafirler, son maçlar)
 src/components/PlayerCard.tsx  Oyuncu kartları (FullCard tam kart, saha/kompakt kart); bronz/gümüş/altın eşikleri
 src/components/LineupPitch.tsx  Diziliş sahası parçaları (Pitch, SlotBox, PitchCard, EmptySlot)
 src/components/JoinMatchCard.tsx  Maça katıl kartı (kod girişi → openMatchByCode; ana sayfada yaklaşan maç yoksa kart, varsa başlıktaki düğmeyle açılır pencere)

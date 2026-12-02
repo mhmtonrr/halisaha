@@ -7,7 +7,7 @@ import { Badge, Card, ErrorNote, Header, SectionTitle, cx } from "@/components/u
 import { Icon } from "@/components/Icon";
 import { OvrBadge } from "@/components/PlayerCard";
 import { JoinRequest } from "@/components/JoinRequest";
-import { ShowMoreList } from "@/components/ShowMoreList";
+import { ScrollList } from "@/components/ScrollList";
 import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -103,7 +103,7 @@ export async function GroupPreview({
 
       <SectionTitle>Üyeler</SectionTitle>
       <Card className="p-0">
-        <ol className="divide-y divide-line">
+        <ScrollList as="ol" className="divide-y divide-line">
           {ranked.map((p, i) => (
             <li key={p.id} className="flex items-center gap-3 px-4 py-3">
               <span className={cx("w-5 text-right font-display text-sm font-bold tabular-nums", i < 3 ? "text-gold-1" : "text-on-surface-variant")}>{i + 1}</span>
@@ -118,13 +118,13 @@ export async function GroupPreview({
               {isCalibrating(p.matches_played) && <Badge>kalibrasyonda</Badge>}
             </li>
           ))}
-        </ol>
+        </ScrollList>
       </Card>
 
       {(matches ?? []).length > 0 && (
         <>
           <SectionTitle>Son maçlar</SectionTitle>
-          <ShowMoreList className="space-y-2" items={(matches ?? []).map((m) => <ClosedMatchRow key={m.id} groupId={group.id} m={m} link={false} />)} />
+          <ScrollList className="space-y-2">{(matches ?? []).map((m) => <ClosedMatchRow key={m.id} groupId={group.id} m={m} link={false} />)}</ScrollList>
         </>
       )}
     </main>
