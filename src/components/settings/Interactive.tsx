@@ -93,7 +93,7 @@ export function DiscoverableRow({ initial }: { initial: boolean }) {
       icon="visibility"
       tone="primary"
       title="Profil Görünürlüğü"
-      subtitle={on ? "Açık: Keşfet'te ve öne çıkanlarda listelenirsin" : "Kapalı: listelenmezsin, kartın bağlantıyla yine görünür"}
+      subtitle={on ? "Keşfet'te ve öne çıkanlarda görünürsün" : "Keşfet'te listelenmezsin"}
       checked={on}
       onChange={() => {
         const next = !on;
@@ -115,7 +115,7 @@ export function StatsShareRow({ initial }: { initial: boolean }) {
       icon="query_stats"
       tone="secondary"
       title="İstatistiklerimi Paylaş"
-      subtitle="Kapalıyken takım arkadaşların ve bekleyen başvurunu yanıtlayacak kişi görür"
+      subtitle={on ? "Herkes görebilir" : "Sadece takım ve grup arkadaşların görür"}
       checked={on}
       onChange={() => {
         const next = !on;
@@ -145,7 +145,7 @@ export function AvailabilityDays({ initial }: { initial: number[] }) {
     <div className="flex flex-col gap-2 bg-surface-container p-3.5">
       <div className="flex items-center gap-3.5">
         <RowIcon icon="event_available" tone="primary" />
-        <RowText title="Haftalık Müsaitlik Günleri" subtitle="Takımların seni çağırabileceği akşamlar" />
+        <RowText title="Haftalık Müsaitlik Günleri" subtitle="Hangi günler oynayabildiğin" />
       </div>
       <div className="grid grid-cols-7 gap-1.5 pt-1">
         {DAYS.map((label, d) => (

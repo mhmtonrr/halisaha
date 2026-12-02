@@ -19,10 +19,10 @@ export const PREF_OF: Record<NotificationType, PrefKey> = {
 };
 
 export const PREF_LABEL: Record<PrefKey, { title: string; hint: string }> = {
-  votes: { title: "Oylama", hint: "Maç bitip oylama açılınca, oylama kapanmadan hatırlatma ve sonuçlar açıklanınca" },
-  matches: { title: "Maç", hint: "Maç ayarlandı/kesinleşti/ertelendi/iptal, davet, kadroya alınma/yedek/çıkarılma, ilan ve başvurular, rakibin skoru, yer açılması (yönetene), üye katıldı/ayrıldı (yetkililere), rolün değişti" },
-  offers: { title: "Maç teklifi", hint: "Takımlar arası maç teklifleri, yanıtları ve geri çekilmesi" },
-  chat: { title: "Sohbet", hint: "Grup/takım ve birebir mesajlar, takıma/gruba davetler (bir sohbette 10 dakikada en fazla 1 bildirim)" },
+  votes: { title: "Oylama", hint: "Oylama açılınca, kapanmadan önce ve sonuçlar çıkınca" },
+  matches: { title: "Maç", hint: "Maç planı ve değişiklikleri, kadro, ilan ve başvurular, üyelik" },
+  offers: { title: "Maç teklifi", hint: "Takımlar arası teklifler ve yanıtları" },
+  chat: { title: "Sohbet", hint: "Mesajlar, davetler, katılma ve arkadaşlık istekleri" },
 };
 
 /** Satır yoksa tüm kategoriler açık */

@@ -80,7 +80,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
 
       <div className="mt-2 flex flex-col gap-5">
         <SettingsSection title="Hesap & Profil Bilgileri" right={`%${pct} Tamamlandı`}>
-          <SettingsLink href="/profil/ayarlar/kisisel" icon="badge" tone="primary" title="Kişisel Bilgiler" subtitle="Ad Soyad, Doğum Tarihi, Şehir" value={s.city ? <span className="t-body-sm text-on-surface-variant">{s.city}</span> : undefined} />
+          <SettingsLink href="/profil/ayarlar/kisisel" icon="badge" tone="primary" title="Kişisel Bilgiler" subtitle="Ad, kart adı, doğum tarihi, il/ilçe" value={s.city ? <span className="t-body-sm text-on-surface-variant">{s.city}</span> : undefined} />
           <SettingsLink
             href="/profil/ayarlar/futbolcu"
             icon="sports_soccer"
@@ -124,7 +124,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
               </div>
               <div className="flex flex-col">
                 <span className="text-base font-semibold text-on-surface">Görünüm Teması</span>
-                <span className="t-body-sm text-on-surface-variant">Varsayılan stadyum atmosferi</span>
+                <span className="t-body-sm text-on-surface-variant">Şimdilik tek tema var</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -146,7 +146,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
               </div>
             </div>
           </div>
-          <SettingsLink icon="translate" tone="outline" title="Uygulama Dili" subtitle="Arayüz ve hakem düdük anonsları" value={<span className="t-body-sm font-medium text-on-surface-variant">Türkçe (TR)</span>} chevron={false} />
+          <SettingsLink icon="translate" tone="outline" title="Uygulama Dili" subtitle="Şimdilik sadece Türkçe" value={<span className="t-body-sm font-medium text-on-surface-variant">Türkçe (TR)</span>} chevron={false} />
         </SettingsSection>
 
         <SettingsSection title="Gizlilik & Görünürlük">
@@ -157,7 +157,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
 
         <SettingsSection title="Destek & Bilgi">
           <SettingsLink href="/yardim" icon="help" tone="tertiary" title="Yardım Merkezi & SSS" subtitle="Puanlama, kadro ve hesap soruları" />
-          <SettingsLink href="/geri-bildirim" icon="rate_review" tone="primary" title="Geri Bildirim Gönder" subtitle="Halısaha deneyimini birlikte geliştirelim" />
+          <SettingsLink href="/geri-bildirim" icon="rate_review" tone="primary" title="Geri Bildirim Gönder" subtitle="Hata ya da öneri bildir" />
           <SettingsLink href="/privacy" icon="policy" tone="outline" title="KVKK Aydınlatma Metni & Gizlilik" subtitle="Hangi verinin neden işlendiği, haklarınız" />
         </SettingsSection>
 
