@@ -77,10 +77,20 @@ try {
     const { data } = await admin.from("admin_audit_log").select("id, details").eq("admin_id", A.id).eq("action", action).eq("target_id", targetId);
     return data?.[0] ?? null;
   };
-  /** Detay sayfasında bir formu gönderip yönlenmeyi bekler */
-  const submit = async (p, button) => {
-    await Promise.all([p.waitForURL(/[?&](ok|error)=/, { timeout: 30000 }), p.locator("button", { hasText: button }).last().click()]);
+  /**
+   * Formu gönderip sonucu bekler. Adreste önceki işlemin ?ok= değeri olabilir: önce işlemin (POST) yanıtını,
+   * sonra adresin değişmesini ve sayfa gövdesinin çizilmesini bekler (admin-groups-matches ile aynı).
+   */
+  const submit = async (p, button, { form = p, timeout = 30000 } = {}) => {
+    const before = p.url();
+    await Promise.all([
+      p.waitForResponse((r) => r.request().method() === "POST" && r.url().startsWith(BASE), { timeout }),
+      form.locator("button", { hasText: button }).last().click(),
+    ]);
+    await p.waitForFunction((old) => location.href !== old && /[?&](ok|error)=/.test(location.href), before, { timeout: 15000 }).catch(() => {});
+    await p.waitForURL(/[?&](ok|error)=/, { timeout: 15000 });
     await p.waitForLoadState("networkidle").catch(() => {});
+    await p.waitForFunction(() => document.body.innerText.length > 400, null, { timeout: 15000 }).catch(() => {});
   };
 
   // 1) Admin olmayan: panel 404, menüde bağlantı yok
@@ -146,12 +156,9 @@ try {
   await aP.screenshot({ path: `${SHOTS}/302-admin-kullanici-detay.png`, fullPage: true });
 
   // 5) Kart adı ve fotoğraf kaldırma
-  await aP.locator("form", { hasText: "Kart adı:" }).locator("button", { hasText: "Kaldır" }).click();
-  await aP.waitForURL(/ok=/, { timeout: 20000 });
+  await submit(aP, "Kaldır", { form: aP.locator("form", { hasText: "Kart adı:" }) });
   check("kart adı kaldırıldı (mesaj + veritabanı)", has(await body(aP), "Kart adı kaldırıldı") && (await admin.from("profiles").select("card_name").eq("id", T.id).single()).data.card_name === null);
-  await aP.locator("form", { hasText: "Kart fotoğrafı" }).locator("button", { hasText: "Kaldır" }).click();
-  await aP.waitForURL(/ok=Kart%20fotoğrafı|ok=Kart%20foto/i, { timeout: 20000 }).catch(() => {});
-  await aP.waitForLoadState("networkidle").catch(() => {});
+  await submit(aP, "Kaldır", { form: aP.locator("form", { hasText: "Kart fotoğrafı" }) });
   const { data: files } = await admin.storage.from("avatars").list(T.id);
   check("kart fotoğrafı kaldırıldı (mesaj, profil, depodaki dosya)", has(await body(aP), "Kart fotoğrafı kaldırıldı") && (await admin.from("profiles").select("photo_url").eq("id", T.id).single()).data.photo_url === null && !(files ?? []).some((f) => f.name === "card"));
   check("kart bölümü boş: 'Özel kart adı veya fotoğraf yok'", has(await body(aP), "Özel kart adı veya fotoğraf yok"));
@@ -232,7 +239,7 @@ try {
 
   // 9) Rating yeniden hesaplama (platform geneli)
   await aP.goto(`${BASE}/admin/kullanicilar`);
-  await Promise.all([aP.waitForURL(/[?&](ok|error)=/, { timeout: 180000 }), aP.locator("button", { hasText: "yeniden hesapla" }).click()]);
+  await submit(aP, "yeniden hesapla", { timeout: 180000 });
   await aP.locator("text=yeniden hesaplandı (").waitFor({ timeout: 15000 }).catch(() => {});
   t = await body(aP);
   check("rating'ler yeniden hesaplandı (süre ile)", /Rating'ler yeniden hesaplandı \([\d.,]+ sn\)/.test(t));
