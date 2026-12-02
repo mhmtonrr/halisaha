@@ -17,9 +17,14 @@ Parçalar (her biri ayrı commit):
 1. İskelet: `app_admins`, `is_app_admin()`, `admin_audit_log`, `feedback.status/admin_note` (0077), pano, denetim kaydı, menü bağlantısı — **yapıldı**
    Yetki kontrolü: `scripts/db-checks/app-admin.mjs` (geçti).
 2. Kullanıcılar: arama, detay, askıya alma, hesap silme, kart adı/foto kaldırma, rating yeniden hesaplama.
-   Notlar: ban = `auth.admin.updateUserById(id, { ban_duration })` (kaldırma `"none"`); `delete_my_account()` (0075/0076)
-   `auth.uid()` ile çalışır, admin için hedef kullanıcıyı alan ayrı bir sürüm gerekir (kaptan devri, logo silme ve
-   "oylaması süren maç" kuralı aynı kalmalı)
+   **2a yapıldı** (0078 + `src/lib/admin-actions.ts`): `delete_user_account(p_uid)` (yalnızca service role; kurallar tek yerde,
+   `delete_my_account()` onu `auth.uid()` ile çağırır), `admin_search_users(q)` (ad/kart adı/e-posta; son giriş ve
+   `banned_until` auth.users'tan). Askı = `ban_duration` (24h/168h/720h/876000h, kaldırma `"none"`); askıdaki kişi
+   girişte "Hesabın askıya alındı" görür (`authErrors.ts` `user_banned`, Google dönüşü `/login?error=askida`).
+   Kendini askıya alma/silme engelli; askı ve silmede gerekçe zorunlu. Rating yeniden hesaplama platform geneli (`recomputeAll`).
+   **2b (sırada)**: `/admin/kullanicilar` liste/arama + `/admin/kullanicilar/[id]` detay (işlemler oraya `?ok=`/`?error=` ile döner),
+   menü sekmesi, `audit.tsx` `ACTION_LABEL`: user.suspend, user.unsuspend, user.delete, user.card_name_clear,
+   user.card_photo_clear, rating.recompute.
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme

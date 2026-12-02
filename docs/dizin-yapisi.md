@@ -115,6 +115,7 @@ src/components/useStickToBottom.ts  Mesajlaşma ekranları (grup/birebir) en alt
 src/components/chat/  Mesajlaşma ekranlarının ortak parçaları: format.tsx (tarih/saat/link), Messages.tsx (gün ayracı, balon, eski mesajlar), Composer.tsx (yazma kutusu)
 src/components/AppMenu.tsx  ☰ çekmecesi (AppMenuShell layout'ta) ve başlık düğmeleri (MenuControls: bildirim çanı + ☰); veri src/lib/menu-data.ts
 src/lib/admin.ts         Uygulama admini: isAppAdmin, requireAdmin (değilse 404; db = service role), logAdmin (denetim kaydı); bkz. docs/admin-paneli.md
+src/lib/admin-actions.ts Admin paneli Server Action'ları: askı, hesap silme, kart adı/foto kaldırma, rating yeniden hesaplama (requireAdmin + logAdmin)
 src/lib/authErrors.ts    Supabase Auth hatalarının Türkçesi
 src/lib/supabase/        server.ts (requireUser + karşılama yönlendirmesi), client.ts, admin.ts
 src/middleware.ts        Oturum yenileme, girişsiz yönlendirme, x-pathname başlığı

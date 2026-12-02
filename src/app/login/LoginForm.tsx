@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { authErrorMessage } from "@/lib/authErrors";
+import { authErrorMessage, SUSPENDED_MESSAGE } from "@/lib/authErrors";
 import { Button, ErrorNote, Input, Label, cx } from "@/components/ui";
 import { fieldCard, primaryButton } from "@/components/settings/blocks";
 import { GoogleIcon } from "@/components/GoogleButton";
@@ -20,7 +20,9 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
   const [name, setName] = useState("");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState(initialError ? "Giriş tamamlanamadı, tekrar dene." : "");
+  const [error, setError] = useState(
+    initialError === "askida" ? SUSPENDED_MESSAGE : initialError ? "Giriş tamamlanamadı, tekrar dene." : "",
+  );
 
   const callback = (to: string) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
 

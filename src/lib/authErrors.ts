@@ -1,9 +1,13 @@
+/** Askıya alınmış hesap (admin paneli: Auth ban) giriş yapmaya çalışınca */
+export const SUSPENDED_MESSAGE = "Hesabın askıya alındı. Bir hata olduğunu düşünüyorsan Gizlilik sayfasındaki iletişim adresinden bize yaz.";
+
 /** Supabase Auth hata mesajlarını Türkçeye çevirir. */
 export function authErrorMessage(error: { message: string; status?: number; code?: string }): string {
   const code = error.code ?? "";
   const msg = error.message.toLowerCase();
   if (error.status === 429 || code.includes("rate_limit") || msg.includes("rate limit"))
     return "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.";
+  if (code === "user_banned" || msg.includes("user is banned")) return SUSPENDED_MESSAGE;
   if (code === "invalid_credentials" || msg.includes("invalid login credentials"))
     return "E-posta veya şifre hatalı.";
   if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered"))

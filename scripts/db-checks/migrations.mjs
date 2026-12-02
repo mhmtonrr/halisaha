@@ -24,7 +24,7 @@ export async function setupDb({ upTo } = {}) {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create schema auth;
-    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, last_sign_in_at timestamptz, banned_until timestamptz);
     create table auth.current (uid uuid);
     create function auth.uid() returns uuid language sql stable as $$ select uid from auth.current limit 1 $$;
     create role authenticated; create role anon; create role service_role;
