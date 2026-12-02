@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { byRanking, getGroupSummaries, isSquadMember, POSITION_LABEL } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
@@ -34,7 +35,7 @@ export async function loadGroupPreview(supabase: SupabaseClient, groupId: string
   return data && !block ? (data as PreviewGroup) : null;
 }
 
-/** Üye olmayana topluluk önizlemesi: üyeler ve son maçlar; oyuncu/maç detayına gidilmez */
+/** Üye olmayana topluluk önizlemesi: üyeler ve son maçlar; maç detayına gidilmez, profili Keşfet'e açık üyenin genel profiline gidilir */
 export async function GroupPreview({
   supabase,
   userId,
@@ -104,8 +105,9 @@ export async function GroupPreview({
       <SectionTitle>Üyeler</SectionTitle>
       <Card className="p-0">
         <ScrollList as="ol" className="divide-y divide-line">
-          {ranked.map((p, i) => (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+          {ranked.map((p, i) => {
+            const row = (
+              <>
               <span className={cx("w-5 text-right font-display text-sm font-bold tabular-nums", i < 3 ? "text-gold-1" : "text-on-surface-variant")}>{i + 1}</span>
               <OvrBadge overall={p.overall} className={p.matches_played === 0 ? "opacity-50" : ""} />
               <div className="min-w-0 flex-1">
@@ -116,8 +118,21 @@ export async function GroupPreview({
                 </div>
               </div>
               {isCalibrating(p.matches_played) && <Badge>kalibrasyonda</Badge>}
-            </li>
-          ))}
+              </>
+            );
+            // Profili Keşfet'e açık olanın satırı genel profiline gider
+            return (
+              <li key={p.id}>
+                {p.discoverable ? (
+                  <Link href={`/oyuncu/${p.user_id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-high">
+                    {row}
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-3 px-4 py-3">{row}</div>
+                )}
+              </li>
+            );
+          })}
         </ScrollList>
       </Card>
 

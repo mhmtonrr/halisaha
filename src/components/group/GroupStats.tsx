@@ -9,7 +9,7 @@ import { AttendanceList } from "./AttendanceList";
 import { RecordsPanel } from "./RecordsPanel";
 import { PairsPanel } from "./PairsPanel";
 import { LiveRefresh } from "@/components/LiveRefresh";
-import { ShowMoreList } from "@/components/ShowMoreList";
+import { ScrollList } from "@/components/ScrollList";
 import { Card, Header, SectionTitle, cx } from "@/components/ui";
 import { StandingsTable } from "./StandingsTable";
 import { PeriodNav, StatsTabs } from "./StatsNav";
@@ -122,9 +122,8 @@ function Summary({ groupId, matches }: { groupId: string; matches: GroupMatch[] 
       </p>
 
       <SectionTitle>Son maçlar</SectionTitle>
-      <ShowMoreList
-        className="space-y-2"
-        items={matches.slice(0, 20).map((m) => (
+      <ScrollList className="space-y-2">
+        {matches.slice(0, 20).map((m) => (
           <li key={m.id}>
             <Link href={`/g/${groupId}/m/${m.id}`} className="flex items-center justify-between rounded-xl border border-line bg-surface-container px-4 py-3 transition hover:border-primary/50">
               <div className="min-w-0 text-sm">
@@ -142,7 +141,7 @@ function Summary({ groupId, matches }: { groupId: string; matches: GroupMatch[] 
             </Link>
           </li>
         ))}
-      />
+      </ScrollList>
     </>
   );
 }

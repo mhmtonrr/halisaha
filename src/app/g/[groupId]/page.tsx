@@ -443,18 +443,38 @@ export default async function GroupPage({
       )}
 
       {!me ? (
-        // Takım dışındakine vitrin: sadece oyuncu adları, alfabetik (sıralama/puan kimin iyi olduğunu ele verir)
+        // Takım dışındakine vitrin: sadece oyuncu adları, alfabetik (sıralama/puan kimin iyi olduğunu ele verir);
+        // profili Keşfet'e açık olanın satırı genel profiline gider
         <>
           <SectionTitle>Oyuncular · {members.length}</SectionTitle>
-          <Card className="flex flex-wrap gap-2">
-            {[...members]
-              .sort((a, b) => a.display_name.localeCompare(b.display_name, "tr"))
-              .map((p) => (
-                <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-surface-high py-1 pl-1 pr-3 text-sm">
-                  <Avatar name={p.display_name} photoUrl={p.photo_url} className="h-7 w-7 bg-surface-highest text-[10px]" />
-                  {p.display_name}
-                </span>
-              ))}
+          <Card className="p-0">
+            <ScrollList className="divide-y divide-line">
+              {[...members]
+                .sort((a, b) => a.display_name.localeCompare(b.display_name, "tr"))
+                .map((p) => {
+                  const inner = (
+                    <>
+                      <Avatar name={p.display_name} photoUrl={p.photo_url} className="h-9 w-9 bg-surface-highest text-xs" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{p.display_name}</div>
+                        {p.position && <div className="text-xs text-on-surface-variant">{POSITION_LABEL[p.position]}</div>}
+                      </div>
+                    </>
+                  );
+                  return (
+                    <li key={p.id}>
+                      {p.discoverable ? (
+                        <Link href={`/oyuncu/${p.user_id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-high">
+                          {inner}
+                          <Icon name="chevron_right" className="text-[18px] text-on-surface-variant" />
+                        </Link>
+                      ) : (
+                        <div className="flex items-center gap-3 px-4 py-3">{inner}</div>
+                      )}
+                    </li>
+                  );
+                })}
+            </ScrollList>
           </Card>
         </>
       ) : (

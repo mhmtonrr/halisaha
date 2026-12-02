@@ -48,6 +48,8 @@ export interface GroupPlayer {
   bio: string | null;
   city: string | null;
   district: string | null;
+  /** Profil Keşfet'e açık mı (dışarıdan bakan profiline gidebilir); misafirde false */
+  discoverable: boolean;
   /** Oylamayla oluşan yetenek değerleri (anahtar → değer); oy yoksa boş */
   stored_skills: Record<string, number | null>;
 }
@@ -60,6 +62,7 @@ type ProfileRow = {
   bio: string | null;
   city: string | null;
   district: string | null;
+  discoverable: boolean | null;
 };
 
 /** Asıl kadro: hesabı olan ve ödünç olmayan oyuncular (davetle/kodla katılanlar) */
@@ -85,7 +88,7 @@ export async function getGroupPlayers(
   let query = supabase
     .from("group_players")
     .select(
-      "id, display_name, card_name, photo_url, user_id, is_loan, left_at, role, position, player_ratings(overall, matches_played), player_skills(skills), profiles(secondary_positions, preferred_foot, shirt_number, bio, city, district)",
+      "id, display_name, card_name, photo_url, user_id, is_loan, left_at, role, position, player_ratings(overall, matches_played), player_skills(skills), profiles(secondary_positions, preferred_foot, shirt_number, bio, city, district, discoverable)",
     )
     .eq("group_id", groupId);
   if (!opts.includeLeft) query = query.is("left_at", null);
@@ -116,6 +119,7 @@ export async function getGroupPlayers(
       bio: prof?.bio ?? null,
       city: prof?.city ?? null,
       district: prof?.district ?? null,
+      discoverable: !!p.user_id && prof?.discoverable !== false,
       stored_skills: sk?.skills ?? {},
     };
   });

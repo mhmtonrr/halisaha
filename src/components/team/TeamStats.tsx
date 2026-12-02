@@ -16,7 +16,7 @@ import { Card, Header, SectionTitle, cx } from "@/components/ui";
 import { OUTCOME_WORD, OutcomeBox } from "./outcome";
 import { RivalsPanel, type RivalTeam } from "./RivalsPanel";
 import { TeamMatchItem } from "./TeamMatchList";
-import { ShowMoreList } from "@/components/ShowMoreList";
+import { ScrollList } from "@/components/ScrollList";
 import { TeamRecordsPanel } from "./TeamRecordsPanel";
 import { TeamTable } from "./TeamTable";
 
@@ -183,13 +183,11 @@ function Summary({ groupId, matches, all }: { groupId: string; matches: TeamMatc
       </Card>
 
       <SectionTitle>Son maçlar</SectionTitle>
-      {/* Kart görünümü listenin kendisinde: "Daha fazla göster" kartın altında kalsın */}
-      <ShowMoreList
-        className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface-container shadow-sm"
-        items={matches.slice(0, 20).map((m) => (
+      <ScrollList className="divide-y divide-line rounded-xl border border-line bg-surface-container shadow-sm">
+        {matches.slice(0, 20).map((m) => (
           <TeamMatchItem key={m.id} groupId={groupId} m={m} />
         ))}
-      />
+      </ScrollList>
     </>
   );
 }
