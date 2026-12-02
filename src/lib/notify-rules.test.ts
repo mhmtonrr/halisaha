@@ -18,6 +18,8 @@ describe("tercihler", () => {
   it("her tür bir tercih kategorisine bağlı", () => {
     const types: NotificationType[] = ["vote", "poll", "match", "offer", "listing", "chat"];
     for (const t of types) expect(Object.keys(DEFAULT_PREFS)).toContain(PREF_OF[t]);
+    // Duyuru tercihe bağlı değil: hepsi kapalı olsa da gider
+    expect(allowed("announcement", { votes: false, matches: false, offers: false, chat: false })).toBe(true);
     expect(PREF_OF.poll).toBe(PREF_OF.match);
     expect(PREF_OF.offer).toBe(PREF_OF.listing);
   });

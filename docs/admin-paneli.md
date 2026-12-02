@@ -56,7 +56,11 @@ Parçalar (her biri ayrı commit):
    **4a yapıldı** (migration yok): `/admin/geri-bildirim` (durum `?durum=acik|yeni|okundu|cozuldu|tumu`, varsayılan açık = yeni+okundu;
    tür `?tur=hata|oneri|genel`, kişi `?kisi=<id>`; en yeni 50). Kullanıcı detayında son 5 geri bildirimi ve "Tümü" (kişi filtresi). Satırda hızlı durum düğmeleri ve admin notu (`adminUpdateFeedback`, işlem `feedback.update`,
    denetimde `details.status` "eski → yeni"). Not yalnızca panelde; kullanıcıya bildirim gitmez (kullanıcı kararı). Pano kutucuğu sayfaya bağlı.
-   **4b sıradaki** (duyuru, 0083).
+   **4b yapıldı** (0083): `/admin/duyuru`: hedef GET formu (`?il=&ilce=`, `RegionSelect`) alıcı sayısını gösterir (`audienceCount`,
+   `src/lib/admin.ts`: profildeki il/ilçe, dondurulmuşlar hariç); gönderim `adminSendAnnouncement` (başlık 3-80, metin 3-300, bağlantı
+   yalnızca uygulama içi `/…`; sayı formdakinden çok saptıysa durur). Kayıt `announcements` (RLS açık, politika yok), bildirim türü
+   `announcement` tercihle kapatılamaz (`PREF_OF` null), kutuda "Duyurular" kartı. Gönderim `later()` içinde 200'lük parçalarla
+   `notify` (in-filtresi adres uzunluğu). Kullanıcı çok artınca (binler) Vercel süre sınırı için kuyruk/cron gerekebilir.
    Hazır olan: `feedback.status` ('yeni'|'okundu'|'cozuldu') ve `admin_note` (0077; service role yazar), denetim hedef türleri
    `feedback`/`announcement` (`AuditTarget`, `audit.tsx` `TARGET_LABEL`). Bildirim `notify(ids, type, content)` (`src/lib/notify.ts`;
    push dahil); `NotificationType`'ta duyuru türü yok, eklenirse `notify-rules.ts` ve bildirim tercihleri de düşünülmeli.

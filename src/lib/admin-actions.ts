@@ -5,15 +5,15 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { logAdmin, requireAdmin } from "@/lib/admin";
+import { audienceIds, logAdmin, requireAdmin } from "@/lib/admin";
 import { cardPhotoPath } from "@/lib/card-photo";
 import { logoPath } from "@/lib/crest";
-import { canonicalDistrict, isProvince } from "@/lib/regions";
+import { canonicalDistrict, formatRegion, isProvince } from "@/lib/regions";
 import { FEATURED_TAG } from "@/lib/featured-data";
 import { finalizeMatch, recomputeAll } from "@/lib/finalize";
 import { cancelSnapshot, notifyMatchCancelled, notifyVotingOpened } from "@/lib/match-notify";
 import { announceRole } from "@/lib/membership-notify";
-import { later } from "@/lib/notify";
+import { later, notify } from "@/lib/notify";
 import { one } from "@/lib/data";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -481,4 +481,65 @@ export async function adminUpdateFeedback(fd: FormData) {
   await logAdmin(user.id, "feedback.update", { type: "feedback", id, label }, details);
   revalidatePath("/admin", "layout");
   done(back, old.status !== status ? `Durum: ${FEEDBACK_STATUS_LABEL[status]}` : "Not kaydedildi");
+}
+
+// ---------------------------------------------------------------------------
+// Duyuru
+// ---------------------------------------------------------------------------
+
+/** notify alıcı listesini sorgu adresine koyduğu için (in-filtresi) parça parça gönderilir */
+const ANNOUNCE_CHUNK = 200;
+
+/**
+ * Duyuru: herkese / bir ile / il + ilçeye bildirim kutusu + push (tercihle kapatılamaz).
+ * Kayıt `announcements`'a yazılır; gönderim yanıt döndükten sonra (later) parça parça yapılır.
+ */
+export async function adminSendAnnouncement(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const rawCity = str(fd, "city");
+  const city = rawCity && isProvince(rawCity) ? rawCity : null;
+  const district = city ? canonicalDistrict(city, str(fd, "district")) : null;
+  const target = new URLSearchParams();
+  if (city) target.set("il", city);
+  if (district) target.set("ilce", district);
+  const back = `/admin/duyuru${target.size ? `?${target}` : ""}`;
+  if (rawCity && !city) fail(back, "İl geçersiz");
+
+  const title = str(fd, "title").replace(/\s+/g, " ");
+  const body = str(fd, "body");
+  if (title.length < 3 || title.length > 80) fail(back, "Başlık 3-80 karakter olmalı");
+  if (body.length < 3 || body.length > 300) fail(back, "Metin 3-300 karakter olmalı");
+  const rawUrl = str(fd, "url");
+  // Yalnızca uygulama içi adres (dışarı bağlantı bildirimden açılmasın)
+  const url = rawUrl || "/";
+  if (!url.startsWith("/") || url.startsWith("//") || url.length > 200) fail(back, "Bağlantı / ile başlayan uygulama içi bir adres olmalı (ör. /kesfet)");
+
+  let ids: string[];
+  try {
+    ids = await audienceIds(db, { city, district });
+  } catch {
+    fail(back, "Alıcılar bulunamadı");
+  }
+  if (!ids.length) fail(back, "Bu bölgede kullanıcı yok");
+  const expected = Number(str(fd, "expected"));
+  // Form açıldıktan sonra sayı çok değiştiyse (ör. yanlış bölge) admin bir daha görsün
+  if (Number.isFinite(expected) && expected > 0 && Math.abs(ids.length - expected) > Math.max(5, expected * 0.1)) {
+    fail(back, `Alıcı sayısı değişti (${expected} → ${ids.length}); kontrol edip yeniden gönder`);
+  }
+
+  const { data: row, error } = await db
+    .from("announcements")
+    .insert({ title, body, url, city, district, recipients: ids.length, created_by: user.id })
+    .select("id")
+    .single();
+  if (error || !row) fail(back, "Duyuru kaydedilemedi");
+  const where = city ? formatRegion(city, district) : "Herkes";
+  await logAdmin(user.id, "announcement.send", { type: "announcement", id: row.id as string, label: title }, { target: where, recipients: ids.length });
+
+  const content = { title: `📢 ${title}`, body, url, tag: `announcement:${row.id}` };
+  later(async () => {
+    for (let i = 0; i < ids.length; i += ANNOUNCE_CHUNK) await notify(ids.slice(i, i + ANNOUNCE_CHUNK), "announcement", content);
+  });
+  revalidatePath("/admin", "layout");
+  done("/admin/duyuru", `Duyuru gönderiliyor: ${where}, ${ids.length} kişi`);
 }

@@ -1,12 +1,13 @@
 // Bildirim kuralları ve metinleri. Saf fonksiyonlar (veritabanı/ağ yok) — notify-rules.test.ts ile test edilir.
 
 // "listing": eski oyuncu ilanı bildirimleri (kutudaki eski kayıtlar için); yeni bildirim üretilmez
-export type NotificationType = "vote" | "poll" | "match" | "offer" | "listing" | "chat" | "dm" | "invite" | "friend";
+// "announcement": admin panelinden duyuru (herkese/bölgeye); tercihle kapatılamaz
+export type NotificationType = "vote" | "poll" | "match" | "offer" | "listing" | "chat" | "dm" | "invite" | "friend" | "announcement";
 export type PrefKey = "votes" | "matches" | "offers" | "chat";
 export type Prefs = Record<PrefKey, boolean>;
 
-/** Hangi bildirim türü hangi kullanıcı tercihine bağlı */
-export const PREF_OF: Record<NotificationType, PrefKey> = {
+/** Hangi bildirim türü hangi kullanıcı tercihine bağlı (null: tercihe bağlı değil, hep gider) */
+export const PREF_OF: Record<NotificationType, PrefKey | null> = {
   vote: "votes",
   poll: "matches",
   match: "matches",
@@ -16,6 +17,7 @@ export const PREF_OF: Record<NotificationType, PrefKey> = {
   dm: "chat",
   invite: "chat",
   friend: "chat",
+  announcement: null,
 };
 
 export const PREF_LABEL: Record<PrefKey, { title: string; hint: string }> = {
@@ -29,7 +31,9 @@ export const PREF_LABEL: Record<PrefKey, { title: string; hint: string }> = {
 export const DEFAULT_PREFS: Prefs = { votes: true, matches: true, offers: true, chat: true };
 
 export function allowed(type: NotificationType, prefs?: Partial<Prefs> | null): boolean {
-  return (prefs?.[PREF_OF[type]] ?? DEFAULT_PREFS[PREF_OF[type]]) !== false;
+  const key = PREF_OF[type];
+  if (!key) return true;
+  return (prefs?.[key] ?? DEFAULT_PREFS[key]) !== false;
 }
 
 /** Sohbet bildirimleri aynı kullanıcı + grup için bu süre içinde tek kalır */

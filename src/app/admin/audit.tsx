@@ -36,6 +36,7 @@ const ACTION_LABEL: Record<string, string> = {
   "match.score": "Skor düzeltildi",
   "match.reset": "Sonuç sıfırlandı",
   "feedback.update": "Geri bildirim güncellendi",
+  "announcement.send": "Duyuru gönderildi",
 };
 
 const TARGET_LABEL: Record<string, string> = {
@@ -76,6 +77,11 @@ export function AuditList({ rows }: { rows: AuditRow[] }) {
           </p>
           {typeof r.details?.reason === "string" && <p className="mt-1 text-xs text-muted">Gerekçe: {r.details.reason}</p>}
           {typeof r.details?.status === "string" && <p className="mt-1 text-xs text-muted">Durum: {r.details.status}</p>}
+          {typeof r.details?.target === "string" && (
+            <p className="mt-1 text-xs text-muted">
+              Hedef: {r.details.target} · {String(r.details.recipients ?? 0)} kişi
+            </p>
+          )}
         </div>
       ))}
     </Card>
