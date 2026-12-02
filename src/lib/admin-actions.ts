@@ -578,12 +578,21 @@ export async function adminRemoveMessage(fd: FormData) {
     .is("deleted_at", null);
   if (error) fail(back, "Mesaj kaldırılamadı");
   if (!isGroup && msg.thread_id) {
+    // Önizleme yalnızca arada yeni mesaj gelmediyse değişir: okunan last_message_at hâlâ aynıysa yazılır
+    // (send_dm mesajı ve last_message_at'i aynı işlemde yazar; yarışta güncelleme boşa düşer, yeni önizleme ezilmez)
+    const { data: thread } = await db.from("dm_threads").select("last_message_at").eq("id", msg.thread_id).maybeSingle();
     const { count } = await db
       .from("dm_messages")
       .select("id", { count: "exact", head: true })
       .eq("thread_id", msg.thread_id)
       .gt("id", messageId);
-    if (!count) await db.from("dm_threads").update({ last_body: REMOVED_TEXT }).eq("id", msg.thread_id);
+    if (!count && thread) {
+      await db
+        .from("dm_threads")
+        .update({ last_body: REMOVED_TEXT })
+        .eq("id", msg.thread_id)
+        .eq("last_message_at", thread.last_message_at as string);
+    }
   }
   const preview = String(report.message_body ?? "").replace(/\s+/g, " ").slice(0, 40);
   await logAdmin(user.id, "message.remove", { type: "message", id: String(messageId), label: `${report.target_label}: ${preview}` }, { reason });
