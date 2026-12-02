@@ -49,12 +49,14 @@ export default async function AdminUserPage({
   const { db, user: me } = await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const [{ data: profile }, { data: auth }, { data: rating }, { data: members }, { data: isAdmin }, feedback, reports] = await Promise.all([
+  const [{ data: profile }, { data: priv }, { data: auth }, { data: rating }, { data: members }, { data: isAdmin }, feedback, reports] = await Promise.all([
     db
       .from("profiles")
-      .select("display_name, card_name, photo_url, city, district, birth_date, preferred_position, created_at, onboarded_at")
+      .select("display_name, card_name, photo_url, city, district, preferred_position, created_at, onboarded_at")
       .eq("id", id)
       .maybeSingle(),
+    // Doğum tarihi profiles'ta değil, gizli tabloda (0027)
+    db.from("profile_private").select("birth_date").eq("user_id", id).maybeSingle(),
     db.auth.admin.getUserById(id),
     db.from("user_ratings").select("overall, matches_played").eq("user_id", id).maybeSingle(),
     db
@@ -130,7 +132,7 @@ export default async function AdminUserPage({
         <Row label="Son giriş">{authUser?.last_sign_in_at ? longDate(authUser.last_sign_in_at) : "—"}</Row>
         <Row label="Karşılama">{profile.onboarded_at ? "tamamlandı" : "tamamlanmadı"}</Row>
         <Row label="Bölge">{[profile.district, profile.city].filter(Boolean).join(", ") || "—"}</Row>
-        <Row label="Doğum tarihi">{profile.birth_date ? new Date(profile.birth_date).toLocaleDateString("tr-TR", { timeZone: "UTC" }) : "—"}</Row>
+        <Row label="Doğum tarihi">{priv?.birth_date ? new Date(priv.birth_date as string).toLocaleDateString("tr-TR", { timeZone: "UTC" }) : "—"}</Row>
         <Row label="Rating">{rating ? `${rating.overall} · ${rating.matches_played} maç` : "henüz maçı yok"}</Row>
         {suspended && <Row label="Askı bitişi">{indefinite ? "süresiz" : longDate(bannedUntil!)}</Row>}
       </Card>
