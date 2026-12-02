@@ -22,7 +22,8 @@ Parçalar (her biri ayrı commit):
    `banned_until` auth.users'tan). Askı = `ban_duration` (24h/168h/720h/876000h, kaldırma `"none"`); askıdaki kişi
    girişte "Hesabın askıya alındı" görür (`authErrors.ts` `user_banned`, Google dönüşü `/login?error=askida`).
    Kendini askıya alma/silme engelli; askı ve silmede gerekçe zorunlu. Rating yeniden hesaplama platform geneli (`recomputeAll`).
-   **2b yapıldı**: `/admin/kullanicilar` (arama, en yeni 50, rating yeniden hesaplama düğmesi) + `/admin/kullanicilar/[id]`
+   **2b yapıldı**: `/admin/kullanicilar` (arama; 0079 ile rating/maç sayısı, filtre `?filtre=askida|pasif` (30+ gündür girmeyen),
+   sıralama `?sira=giris|rating`, aramada % ve _ düz karakter; en fazla 50 sonuç; rating yeniden hesaplama düğmesi) + `/admin/kullanicilar/[id]`
    (hesap, üyelikler, kart, askı, silme; işlemler `?ok=`/`?error=` ile döner, `admin/flash.tsx` gösterir). Kendi sayfasında
    askı/silme bölümü görünmez.
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
