@@ -407,8 +407,9 @@ export default async function GroupPage({
                 {labels[p.role as Role]}: {p.display_name}
               </Badge>
             );
-            // Takım dışındakine vitrin: rozet bağlantısız
-            return me ? <Link key={p.id} href={`/g/${groupId}/p/${p.id}`}>{badge}</Link> : badge;
+            // Takım dışındakine vitrin: profili Keşfet'e açık yetkilinin rozeti genel profiline gider, değilse bağlantısız
+            if (me) return <Link key={p.id} href={`/g/${groupId}/p/${p.id}`}>{badge}</Link>;
+            return p.discoverable ? <Link key={p.id} href={`/oyuncu/${p.user_id}`}>{badge}</Link> : badge;
           })}
         </div>
       )}
