@@ -65,9 +65,20 @@ Parçalar (her biri ayrı commit):
    `feedback`/`announcement` (`AuditTarget`, `audit.tsx` `TARGET_LABEL`). Bildirim `notify(ids, type, content)` (`src/lib/notify.ts`;
    push dahil); `NotificationType`'ta duyuru türü yok, eklenirse `notify-rules.ts` ve bildirim tercihleri de düşünülmeli.
    Sıradaki migration numarası 0083. Kalıp 3. parçadaki gibi (sekme `AdminNav` `TABS`, işlem `ACTION_LABEL`).
-5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme — **sıradaki**
-   Hazır olan: denetim hedef türleri `report`/`message` (`AuditTarget`, `audit.tsx` `TARGET_LABEL`); şikayet tablosu yok, sıradaki
-   migration 0084. Mesaj tabloları: `group_messages` (0008, takım/grup sohbeti), `dm_messages` (0029, birebir); engelleme `user_blocks` (0027).
-   Kalıp: kuyruk sayfası 4a'daki `/admin/geri-bildirim` gibi (durum çipleri + hızlı düğmeler + not), pano kutucuğu, `AdminNav` `TABS`, `ACTION_LABEL`.
-   Kodlamadan önce kullanıcıyla netleştir: şikayet gerekçe listesi, günlük sınır, aynı hedefe tekrar şikayet, mesaj silme = gerçek silme mi
-   "yönetim tarafından kaldırıldı" mı, şikayet edilene/edene bildirim gidip gitmeyeceği.
+5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme
+   Kararlar (kullanıcı, 2026-12-02): gerekçeler hakaret · taciz · spam · uygunsuz (ad/foto/içerik) · sahte hesap · sportmenlik dışı (maçta) · diğer
+   (diğerde açıklama zorunlu, açıklama en fazla 500); aynı kişi aynı hedefi şikayeti açıkken tekrar şikayet edemez, kişi başı son 24 saatte en fazla 10;
+   admin mesajı kaldırınca sohbette "Bu mesaj yönetim tarafından kaldırıldı" (metin kopyası şikayette kalır); bildirim **yalnızca şikayet edene**
+   ("Şikayetin incelendi", çözülünce/reddedilince), şikayet edilene hiçbir şey gitmez, şikayet eden hiç gösterilmez.
+   **5a yapıldı** (0084): `reports` (RLS açık, politika yok; kullanıcı okuyamaz), `submit_report(p_type, p_target, p_reason, p_details)`
+   (hedef türleri `user`/`group`/`group_message`/`dm_message`; mesajı yalnızca görebilen (grup üyesi, ödünç hariç / sohbetin tarafı) şikayet eder;
+   `target_key` + kısmi tekil indeks `reports_one_open` (status='yeni'); `target_label`/`message_body` o anki kopya; oyuncu şikayetinde
+   `target_user_id` kişi, mesajda yazar). Durumlar `yeni`|`cozuldu`|`reddedildi` (+ `admin_note`, `resolved_at/by`). Sabitler `src/lib/reports.ts`,
+   pencere `src/components/ReportDialog.tsx` (`ReportDialog` denetimli, `ReportButton`). Giriş yerleri: oyuncu profili (Engelle yanında), takım sayfası
+   (takım dışı), grup önizlemesi (üye olmayan), sohbette başkasının mesajına dokununca "Şikayet et" (`TextBubble` `onReport`). Test edilmedi.
+   0084 ayrıca 5b için hazırladı: `group_messages`/`dm_messages`.`removed_by_admin` ve bildirim türü `report` (kısıtta var; `NotificationType`ta yok).
+   **5b — sıradaki**: `/admin/sikayetler` kuyruğu (4a'daki `/admin/geri-bildirim` kalıbı: durum çipleri, tür filtresi, hedefe bağlantı, mesaj kopyası,
+   hızlı düğmeler + not), mesajı kaldırma (`deleted_at` + `removed_by_admin`; body '—' yapılır, dm ise `dm_threads.last_body` de; `Messages.tsx` ve
+   `/sohbet` önizlemesi "yönetim tarafından kaldırıldı" göstersin, ChatRoom/DmRoom select'lerine sütun eklenecek), çözünce şikayet edene `report` bildirimi
+   (`NotificationType`, `notify-rules.ts` metin/kategori, `PREF_OF` — duyuru gibi tercihsiz olabilir), pano kutucuğu (açık şikayet sayısı), `AdminNav` `TABS`,
+   `ACTION_LABEL` (ör. `report.update`, `message.remove`; hedef türleri `report`/`message` hazır), kullanıcı detayında "hakkındaki şikayetler". Sıradaki migration 0085.

@@ -13,6 +13,7 @@ import { useStickToBottom } from "@/components/useStickToBottom";
 import { Composer } from "@/components/chat/Composer";
 import { isContinued, time } from "@/components/chat/format";
 import { DaySeparator, LoadOlder, TextBubble } from "@/components/chat/Messages";
+import { ReportDialog } from "@/components/ReportDialog";
 
 export interface ChatMessage {
   id: number;
@@ -74,6 +75,7 @@ export function ChatRoom({
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [reporting, setReporting] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const stickToBottom = useStickToBottom();
   const tempId = useRef(-1);
@@ -284,6 +286,7 @@ export function ChatRoom({
                   selected={selected === m.id}
                   onToggle={() => setSelected(selected === m.id ? null : m.id)}
                   onDelete={mine || canModerate ? () => remove(m.id) : undefined}
+                  onReport={mine ? undefined : () => setReporting(m.id)}
                   avatar={
                     !mine && (
                       <Avatar
@@ -310,6 +313,7 @@ export function ChatRoom({
       </ol>
 
       <Composer value={text} onChange={setText} onSend={send} error={error} />
+      <ReportDialog type="group_message" target={String(reporting ?? "")} open={reporting !== null} onClose={() => setReporting(null)} />
     </main>
   );
 }

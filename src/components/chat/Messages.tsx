@@ -21,7 +21,7 @@ export function DaySeparator({ prev, at }: { prev: string | undefined; at: strin
   );
 }
 
-/** Metin mesajı balonu; dokununca (onDelete verildiyse) "Mesajı sil" açılır */
+/** Metin mesajı balonu; dokununca (verildiyse) "Mesajı sil" ve "Şikayet et" açılır */
 export function TextBubble({
   message: m,
   mine,
@@ -29,6 +29,7 @@ export function TextBubble({
   selected,
   onToggle,
   onDelete,
+  onReport,
   avatar,
   author,
 }: {
@@ -38,6 +39,8 @@ export function TextBubble({
   selected: boolean;
   onToggle: () => void;
   onDelete?: () => void;
+  /** Başkasının mesajı: şikayet penceresini açar */
+  onReport?: () => void;
   /** Grup sohbetinde karşı tarafın avatarı ve adı */
   avatar?: React.ReactNode;
   author?: React.ReactNode;
@@ -63,11 +66,18 @@ export function TextBubble({
             {m.failed ? "gönderilemedi" : m.pending ? "…" : time(m.created_at)}
           </span>
         </button>
-        {selected && onDelete && !m.deleted_at && m.id > 0 && (
-          <div className={cx("mt-1 flex", mine ? "justify-end" : "justify-start")}>
-            <button onClick={onDelete} className="rounded-lg bg-red-950 px-2 py-1 text-xs text-red-300">
-              Mesajı sil
-            </button>
+        {selected && (onDelete || onReport) && !m.deleted_at && m.id > 0 && (
+          <div className={cx("mt-1 flex gap-2", mine ? "justify-end" : "justify-start")}>
+            {onDelete && (
+              <button onClick={onDelete} className="rounded-lg bg-red-950 px-2 py-1 text-xs text-red-300">
+                Mesajı sil
+              </button>
+            )}
+            {onReport && (
+              <button onClick={onReport} className="rounded-lg bg-pitch-800 px-2 py-1 text-xs text-on-surface-variant">
+                Şikayet et
+              </button>
+            )}
           </div>
         )}
       </div>

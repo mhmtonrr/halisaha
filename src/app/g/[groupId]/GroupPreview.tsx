@@ -11,6 +11,7 @@ import { JoinRequest } from "@/components/JoinRequest";
 import { ScrollList } from "@/components/ScrollList";
 import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ReportButton } from "@/components/ReportDialog";
 
 type PreviewGroup = { id: string; name: string; color: string | null; logo: string | null; city: string | null; district: string | null; description: string | null };
 
@@ -142,6 +143,12 @@ export async function GroupPreview({
           <ScrollList className="space-y-2">{(matches ?? []).map((m) => <ClosedMatchRow key={m.id} groupId={group.id} m={m} link={false} />)}</ScrollList>
         </>
       )}
+
+      <div className="mt-6 text-center">
+        <ReportButton type="group" target={group.id}>
+          Bu grubu şikayet et
+        </ReportButton>
+      </div>
     </main>
   );
 }

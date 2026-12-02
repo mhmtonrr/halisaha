@@ -23,6 +23,7 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { ScrollList } from "@/components/ScrollList";
 import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
 import { GroupPreview, loadGroupPreview } from "./GroupPreview";
+import { ReportButton } from "@/components/ReportDialog";
 import { MuteToggle, Proposals, TeamStateBanner, type Proposal } from "./GroupExtras";
 
 const STATUS: Record<string, { label: string; tone: "default" | "accent" | "warn" }> = {
@@ -565,12 +566,17 @@ export default async function GroupPage({
         </>
       )}
 
-      {/* Takım dışındaki engelleyebilir (eskiden istatistik sayfasındaydı; o sayfa artık üyelere) */}
+      {/* Takım dışındaki engelleyebilir ve şikayet edebilir (eskiden istatistik sayfasındaydı; o sayfa artık üyelere) */}
       {isTeam && !me && (
-        <form action={blockTeam} className="mt-6 text-center">
-          <input type="hidden" name="groupId" value={groupId} />
-          <button className="text-xs text-muted underline">Bu takımı engelle</button>
-        </form>
+        <div className="mt-6 flex items-center justify-center gap-5">
+          <form action={blockTeam}>
+            <input type="hidden" name="groupId" value={groupId} />
+            <button className="text-xs text-muted underline">Bu takımı engelle</button>
+          </form>
+          <ReportButton type="group" target={groupId}>
+            Şikayet et
+          </ReportButton>
+        </div>
       )}
     </main>
   );

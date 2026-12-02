@@ -15,6 +15,7 @@ import { useStickToBottom } from "@/components/useStickToBottom";
 import { Composer } from "@/components/chat/Composer";
 import { isContinued, time } from "@/components/chat/format";
 import { DaySeparator, LoadOlder, TextBubble } from "@/components/chat/Messages";
+import { ReportDialog } from "@/components/ReportDialog";
 import { MatchCardView, type LiveMatch, type MatchCard } from "./MatchCardView";
 
 export interface DmMessage {
@@ -85,6 +86,7 @@ export function DmRoom({
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [reporting, setReporting] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
   const stickToBottom = useStickToBottom();
@@ -362,6 +364,7 @@ export function DmRoom({
                   selected={selected === m.id}
                   onToggle={() => setSelected(selected === m.id ? null : m.id)}
                   onDelete={mine ? () => remove(m.id) : undefined}
+                  onReport={mine ? undefined : () => setReporting(m.id)}
                 />
               )}
             </li>
@@ -378,6 +381,7 @@ export function DmRoom({
         error={error}
         notice={alreadyAsked ? `İsteğin gönderildi. ${other.name} kabul edene kadar yeni mesaj yazamazsın.` : undefined}
       />
+      <ReportDialog type="dm_message" target={String(reporting ?? "")} open={reporting !== null} onClose={() => setReporting(null)} />
     </main>
   );
 }

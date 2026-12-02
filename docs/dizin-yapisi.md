@@ -112,8 +112,10 @@ src/components/NavHistory.tsx  Gerçek tarayıcı geçmişinin aynası; BackLink
 src/components/NavProgress.tsx  Sayfa geçişinde üstte ince ilerleme çubuğu (iç bağlantı tıklaması/geri-ileri ile başlar, adres değişince biter); kök loading.tsx yerine
 src/components/SwipeRow.tsx  Kaydırarak silme satırı: `dismiss` (bildirimler, bırakınca siler) / `reveal` (sohbet listesi, "Sil" düğmesi açar)
 src/components/useStickToBottom.ts  Mesajlaşma ekranları (grup/birebir) en alttan açılır ve altta kalır
+src/components/ReportDialog.tsx  Şikayet penceresi (gerekçe + açıklama, submit_report): ReportDialog (denetimli, sohbet) ve ReportButton (profil, takım/grup sayfası)
 src/components/chat/  Mesajlaşma ekranlarının ortak parçaları: format.tsx (tarih/saat/link), Messages.tsx (gün ayracı, balon, eski mesajlar), Composer.tsx (yazma kutusu)
 src/components/AppMenu.tsx  ☰ çekmecesi (AppMenuShell layout'ta) ve başlık düğmeleri (MenuControls: bildirim çanı + ☰); veri src/lib/menu-data.ts
+src/lib/reports.ts       Şikayet sabitleri: hedef türleri, gerekçe etiketleri ve hedefe göre gerekçe listesi (pencere ve admin kuyruğu ortak)
 src/lib/admin.ts         Uygulama admini: isAppAdmin, requireAdmin (değilse 404; db = service role), logAdmin (denetim kaydı), audienceCount/audienceIds (duyuru alıcıları); bkz. docs/admin-paneli.md
 src/lib/admin-actions.ts Admin paneli Server Action'ları: askı, hesap silme, kart adı/foto kaldırma, rating yeniden hesaplama, takım/grup düzenleme/gizleme/üye/kaldırma, maç iptali/oylama kapatma/skor düzeltme/sonuç sıfırlama, geri bildirim durumu/notu, duyuru gönderme (requireAdmin + logAdmin)
 src/lib/authErrors.ts    Supabase Auth hatalarının Türkçesi

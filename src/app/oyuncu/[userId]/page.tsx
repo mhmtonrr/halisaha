@@ -8,6 +8,7 @@ import { blockUser, friendAction, inviteToGroup, openDm } from "@/lib/actions";
 import { getMemberships } from "@/lib/teams-data";
 import { getSkillQueue } from "@/lib/skill-queue";
 import { ProfileView, parseTab } from "@/components/profile/ProfileView";
+import { ReportButton } from "@/components/ReportDialog";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -130,10 +131,15 @@ export default async function PlayerProfilePage({
           <button className="w-full rounded-xl bg-pitch-800 py-2.5 font-bold hover:bg-pitch-700">Davet gönder</button>
         </form>
       )}
-      <form action={blockUser} className="mt-8 text-center">
-        <input type="hidden" name="userId" value={userId} />
-        <button className="text-xs text-on-surface-variant underline">Bu oyuncuyu engelle</button>
-      </form>
+      <div className="mt-8 flex items-center justify-center gap-5">
+        <form action={blockUser}>
+          <input type="hidden" name="userId" value={userId} />
+          <button className="text-xs text-on-surface-variant underline">Bu oyuncuyu engelle</button>
+        </form>
+        <ReportButton type="user" target={userId} className="text-on-surface-variant">
+          Şikayet et
+        </ReportButton>
+      </div>
     </main>
   );
 }
