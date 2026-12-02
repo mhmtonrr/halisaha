@@ -65,4 +65,9 @@ Parçalar (her biri ayrı commit):
    `feedback`/`announcement` (`AuditTarget`, `audit.tsx` `TARGET_LABEL`). Bildirim `notify(ids, type, content)` (`src/lib/notify.ts`;
    push dahil); `NotificationType`'ta duyuru türü yok, eklenirse `notify-rules.ts` ve bildirim tercihleri de düşünülmeli.
    Sıradaki migration numarası 0083. Kalıp 3. parçadaki gibi (sekme `AdminNav` `TABS`, işlem `ACTION_LABEL`).
-5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme
+5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme — **sıradaki**
+   Hazır olan: denetim hedef türleri `report`/`message` (`AuditTarget`, `audit.tsx` `TARGET_LABEL`); şikayet tablosu yok, sıradaki
+   migration 0084. Mesaj tabloları: `group_messages` (0008, takım/grup sohbeti), `dm_messages` (0029, birebir); engelleme `user_blocks` (0027).
+   Kalıp: kuyruk sayfası 4a'daki `/admin/geri-bildirim` gibi (durum çipleri + hızlı düğmeler + not), pano kutucuğu, `AdminNav` `TABS`, `ACTION_LABEL`.
+   Kodlamadan önce kullanıcıyla netleştir: şikayet gerekçe listesi, günlük sınır, aynı hedefe tekrar şikayet, mesaj silme = gerçek silme mi
+   "yönetim tarafından kaldırıldı" mı, şikayet edilene/edene bildirim gidip gitmeyeceği.
