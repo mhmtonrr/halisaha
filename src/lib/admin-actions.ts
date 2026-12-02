@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { logAdmin, requireAdmin } from "@/lib/admin";
 import { cardPhotoPath } from "@/lib/card-photo";
 import { logoPath } from "@/lib/crest";
+import { canonicalDistrict, isProvince } from "@/lib/regions";
 import { FEATURED_TAG } from "@/lib/featured-data";
 import { recomputeAll } from "@/lib/finalize";
 import { announceRole } from "@/lib/membership-notify";
@@ -160,4 +161,143 @@ export async function recomputeRatings() {
   revalidatePath("/", "layout");
   revalidateTag(FEATURED_TAG);
   done(back, `Rating'ler yeniden hesaplandı (${seconds} sn)`);
+}
+
+// ---------------------------------------------------------------------------
+// Takım/Grup (3a). Kurallar 0080'deki çekirdek fonksiyonlarda; kullanıcı RPC'leri de onları çağırır.
+// ---------------------------------------------------------------------------
+
+const groupPage = (id: string) => `/admin/takimlar/${id}`;
+
+/** RPC'nin raise exception metni (P0001) olduğu gibi gösterilir, beklenmeyen hata genel metinle */
+function rpcError(error: { code?: string; message?: string }, fallback: string) {
+  return error.code === "P0001" && error.message ? error.message : fallback;
+}
+
+async function groupRow(db: Awaited<ReturnType<typeof requireAdmin>>["db"], id: string) {
+  const { data } = await db.from("groups").select("id, name, kind, city, district, description, logo").eq("id", id).maybeSingle();
+  return data as { id: string; name: string; kind: "team" | "community"; city: string | null; district: string | null; description: string | null; logo: string | null } | null;
+}
+
+/** Ad, il/ilçe, açıklama (uygunsuz içerik düzeltme). Renk ve logo seçimi kaptanda kalır. */
+export async function adminUpdateGroup(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  const before = await groupRow(db, id);
+  if (!before) fail("/admin/takimlar", "Takım/grup bulunamadı");
+  const city = str(fd, "city");
+  const fields = {
+    name: str(fd, "name").slice(0, 60),
+    city: isProvince(city) ? city : null,
+    district: canonicalDistrict(city, str(fd, "district")) ?? null,
+    description: str(fd, "description").slice(0, 200) || null,
+  };
+  if (fields.name.length < 2) fail(back, "Ad en az 2 karakter olmalı");
+  if (before.kind === "team" && !fields.city) fail(back, "Takımın ilini seç");
+  const changed = Object.fromEntries(
+    (Object.keys(fields) as (keyof typeof fields)[])
+      .filter((k) => fields[k] !== before[k])
+      .map((k) => [k, { old: before[k], new: fields[k] }]),
+  );
+  if (!Object.keys(changed).length) done(back, "Değişiklik yok");
+  const { error } = await db.from("groups").update(fields).eq("id", id);
+  if (error) fail(back, "Bilgiler kaydedilemedi");
+  await logAdmin(user.id, "group.update", { type: "group", id, label: fields.name }, changed);
+  revalidatePath("/", "layout");
+  revalidateTag(FEATURED_TAG);
+  done(back, "Bilgiler kaydedildi");
+}
+
+/** Yüklenen/seçilen logoyu kaldırır (otomatik armaya döner; depodaki dosya da silinir) */
+export async function adminClearGroupLogo(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  const before = await groupRow(db, id);
+  if (!before?.logo) fail(back, "Logo zaten yok");
+  const { error } = await db.from("groups").update({ logo: null }).eq("id", id);
+  if (error) fail(back, "Logo kaldırılamadı");
+  await db.storage.from("logos").remove([logoPath(id)]);
+  await logAdmin(user.id, "group.logo_clear", { type: "group", id, label: before.name });
+  revalidatePath("/", "layout");
+  revalidateTag(FEATURED_TAG);
+  done(back, "Logo kaldırıldı");
+}
+
+/** Keşfet'ten gizle (kaptan açamaz; gerekçe zorunlu) / gizlemeyi kaldır (Keşfet ayarı kaptana kalır, kapalı başlar) */
+export async function adminSetGroupHidden(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  const hide = str(fd, "hidden") === "1";
+  const before = await groupRow(db, id);
+  if (!before) fail("/admin/takimlar", "Takım/grup bulunamadı");
+  const reason = hide ? reasonOf(fd, back) : null;
+  const { error } = await db
+    .from("groups")
+    .update(hide ? { admin_hidden: true, discoverable: false } : { admin_hidden: false })
+    .eq("id", id);
+  if (error) fail(back, "Kaydedilemedi");
+  await logAdmin(user.id, hide ? "group.hide" : "group.unhide", { type: "group", id, label: before.name }, reason ? { reason } : undefined);
+  revalidatePath("/", "layout");
+  revalidateTag(FEATURED_TAG);
+  done(back, hide ? "Keşfet'ten gizlendi" : "Gizleme kaldırıldı; Keşfet ayarı kaptana kaldı (şu an kapalı)");
+}
+
+async function memberRow(db: Awaited<ReturnType<typeof requireAdmin>>["db"], playerId: string) {
+  const { data } = await db.from("group_players").select("display_name, role, group_id").eq("id", playerId).maybeSingle();
+  return data as { display_name: string; role: string; group_id: string } | null;
+}
+
+/** Rol değiştir; kaptan yapınca eski kaptan yetkili olur. Kişiye "rolün değişti" bildirimi gider. */
+export async function adminSetMemberRole(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  const playerId = str(fd, "playerId");
+  const role = str(fd, "role");
+  const [g, m] = await Promise.all([groupRow(db, id), memberRow(db, playerId)]);
+  if (!g || !m || m.group_id !== id) fail(back, "Oyuncu bulunamadı");
+  if (m.role === role) done(back, "Rol zaten bu");
+  const { error } = await db.rpc("apply_member_role", { p_player_id: playerId, p_role: role });
+  if (error) fail(back, rpcError(error, "Rol değiştirilemedi"));
+  announceRole(playerId, user.id);
+  await logAdmin(user.id, "group.member_role", { type: "group", id, label: g.name }, { player: m.display_name, old: m.role, new: role });
+  revalidatePath(`/g/${id}`, "layout");
+  done(back, `${m.display_name}: rol değişti`);
+}
+
+/** Üyeyi çıkarır: hesaplı üye ayrılmış sayılır (geçmişi kalır), maçsız misafir silinir */
+export async function adminRemoveMember(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  const playerId = str(fd, "playerId");
+  const [g, m] = await Promise.all([groupRow(db, id), memberRow(db, playerId)]);
+  if (!g || !m || m.group_id !== id) fail(back, "Oyuncu bulunamadı");
+  const { error } = await db.rpc("drop_group_member", { p_player_id: playerId });
+  if (error) fail(back, rpcError(error, "Oyuncu çıkarılamadı"));
+  await logAdmin(user.id, "group.member_remove", { type: "group", id, label: g.name }, { player: m.display_name });
+  revalidatePath(`/g/${id}`, "layout");
+  done(back, `${m.display_name} çıkarıldı`);
+}
+
+/** Kaldır ("KALDIR" + gerekçe): maçı olan takım arşivlenir, diğerleri silinir; açık maç varsa olmaz */
+export async function adminCloseGroup(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  if (str(fd, "confirm").toLocaleUpperCase("tr") !== "KALDIR") fail(back, "Onaylamak için kutuya KALDIR yaz");
+  const reason = reasonOf(fd, back);
+  const g = await groupRow(db, id);
+  if (!g) fail("/admin/takimlar", "Takım/grup bulunamadı");
+  const { data, error } = await db.rpc("close_group", { p_group: id });
+  if (error) fail(back, rpcError(error, "Kaldırılamadı"));
+  if (data === "deleted") await db.storage.from("logos").remove([logoPath(id)]);
+  await logAdmin(user.id, data === "deleted" ? "group.delete" : "group.archive", { type: "group", id, label: g.name }, { reason });
+  revalidatePath("/", "layout");
+  revalidateTag(FEATURED_TAG);
+  if (data === "deleted") done("/admin/takimlar", `${g.name} silindi`);
+  done(back, "Arşivlendi (maç geçmişi kalır)");
 }

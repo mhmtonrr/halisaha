@@ -32,5 +32,15 @@ Parçalar (her biri ayrı commit):
    `src/app/admin/<bölüm>/`, sonuç `Flash` (`admin/flash.tsx`), sekme `AdminNav.tsx` `TABS`, işlem adı `audit.tsx` `ACTION_LABEL`.
    Kural mevcut RPC'de `auth.uid()`'ye bağlıysa (ör. `disband_team`, kaptan kontrolleri) 0078'deki gibi `p_uid`/hedef alan
    service-role sürümüne ayır, kullanıcı sürümü onu çağırsın (kurallar tek yerde). Grup logosu silinirse depodan da kaldır (`logoPath`).
+   **3a yapıldı** (0080): `/admin/takimlar` (`admin_search_groups`: ad, filtre `?filtre=takim|grup|arsiv|gizli`, en fazla 50) +
+   `/admin/takimlar/[id]` (ad/il/ilçe/açıklama, logo kaldırma, Keşfet'ten gizleme, üye rolü/çıkarma, maç sayımı, kaldırma).
+   Çekirdekler (yalnızca service role): `apply_member_role` (kaptan yapınca eski kaptan yetkili; kaptanın rolü doğrudan
+   değişmez), `drop_group_member`, `close_group` (açık maç varsa engel; maçı olan takım arşiv, gerisi silinir).
+   `set_member_role`/`remove_member`/`disband_team` yetki kontrolünden sonra bunları çağırır.
+   **Gizleme** = `groups.admin_hidden`: tetikleyici gizliyken `discoverable`'ı hep false tutar ve bayrağı
+   `authenticated`/`anon` değiştiremez; `set_group_discovery` açmayı reddeder, yönetim formunda kutu kilitli.
+   Gizleme kaldırılınca Keşfet kapalı kalır, kaptan açar. Gizleme ve kaldırmada gerekçe zorunlu; rol değişince kişiye bildirim.
+   3a test edilmedi (db-checks yazılmadı).
+   **3b sıradaki**: maçlar (iptal, oylama kapatma, skor düzeltme, baştan oynatma; kapanmış maçta değişiklik → `recomputeAll`).
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme

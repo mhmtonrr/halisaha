@@ -127,7 +127,7 @@ export default async function ManagePage({
 
   const { data: group } = await supabase
     .from("groups")
-    .select("id, name, kind, city, district, color, logo, description, archived_at, discoverable, join_requests_open")
+    .select("id, name, kind, city, district, color, logo, description, archived_at, discoverable, admin_hidden, join_requests_open")
     .eq("id", groupId)
     .maybeSingle();
   if (!group) notFound();
@@ -365,13 +365,21 @@ export default async function ManagePage({
               <div className="space-y-3 border-t border-line pt-4">
                 <input type="hidden" name="discovery" value="1" />
                 <label className="flex items-start gap-3 text-sm">
-                  <input type="checkbox" name="discoverable" defaultChecked={group.discoverable} className="mt-1 accent-accent" />
+                  <input
+                    type="checkbox"
+                    name="discoverable"
+                    defaultChecked={group.discoverable}
+                    disabled={group.admin_hidden}
+                    className="mt-1 accent-accent"
+                  />
                   <span>
                     <span className="font-semibold">Keşfet&apos;te görünsün</span>
                     <span className="block text-xs text-on-surface-variant">
-                      {isTeam
-                        ? "Takım sıralamasında ve rakip aramada çıkar. Kapalıyken takım sayfası bağlantıyla yine açılır."
-                        : "Bölgendeki oyuncular grubu Keşfet'te görür (üyeler ve sohbet görünmez)."}
+                      {group.admin_hidden
+                        ? "Uygulama yönetimi tarafından Keşfet'ten gizlendi; bu ayar açılamaz."
+                        : isTeam
+                          ? "Takım sıralamasında ve rakip aramada çıkar. Kapalıyken takım sayfası bağlantıyla yine açılır."
+                          : "Bölgendeki oyuncular grubu Keşfet'te görür (üyeler ve sohbet görünmez)."}
                     </span>
                   </span>
                 </label>

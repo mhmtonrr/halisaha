@@ -22,6 +22,14 @@ const ACTION_LABEL: Record<string, string> = {
   "user.card_name_clear": "Kart adı kaldırıldı",
   "user.card_photo_clear": "Kart fotoğrafı kaldırıldı",
   "rating.recompute": "Rating yeniden hesaplandı",
+  "group.update": "Bilgileri düzenlendi",
+  "group.logo_clear": "Logo kaldırıldı",
+  "group.hide": "Keşfet'ten gizlendi",
+  "group.unhide": "Keşfet gizlemesi kaldırıldı",
+  "group.member_role": "Üye rolü değişti",
+  "group.member_remove": "Üye çıkarıldı",
+  "group.archive": "Arşivlendi",
+  "group.delete": "Silindi",
 };
 
 const TARGET_LABEL: Record<string, string> = {
