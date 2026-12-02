@@ -1,0 +1,21 @@
+# Admin paneli (`/admin`)
+
+Kararlar (kullanıcıyla, 2026-12-02):
+
+- **Tek seviye admin**: admin her şeyi yapar. Admin listesi `app_admins`; panelden atanamaz,
+  `node --env-file=.env.local scripts/admin-ekle.mjs <e-posta> [--kaldir]` ile eklenir/kaldırılır.
+- Grup/takım rolü `admin` (group_players.role) ile karıştırma: bu **uygulama** admini.
+- Yetki: `requireAdmin()` (`src/lib/admin.ts`) admin değilse 404 verir, sonra işlemler **service role** (`db`) ile yapılır.
+  Diğer tabloların RLS'ine admin istisnası eklenmez. Her değişiklik `logAdmin()` ile `admin_audit_log`'a yazılır
+  (hedefin o anki adı `target_label`'da; hedef silinse de kayıt okunur). Yeni işlem kodu → `src/app/admin/audit.tsx` `ACTION_LABEL`.
+- Menüde "Admin paneli" bağlantısı yalnızca adminlere (`MenuData.isAdmin`).
+- **Askıya alma = giriş engeli** (Supabase Auth ban): giriş yapamaz, açık oturum en geç ~1 saatte düşer; veri ve maç geçmişi kalır,
+  uygulama "hesabın askıda" ekranı gösterir.
+
+Parçalar (her biri ayrı commit):
+
+1. İskelet: `app_admins`, `is_app_admin()`, `admin_audit_log`, `feedback.status/admin_note` (0077), pano, denetim kaydı, menü bağlantısı — **yapıldı**
+2. Kullanıcılar: arama, detay, askıya alma, hesap silme, kart adı/foto kaldırma, rating yeniden hesaplama
+3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
+4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
+5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme

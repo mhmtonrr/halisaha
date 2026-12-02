@@ -114,12 +114,14 @@ src/components/SwipeRow.tsx  Kaydırarak silme satırı: `dismiss` (bildirimler,
 src/components/useStickToBottom.ts  Mesajlaşma ekranları (grup/birebir) en alttan açılır ve altta kalır
 src/components/chat/  Mesajlaşma ekranlarının ortak parçaları: format.tsx (tarih/saat/link), Messages.tsx (gün ayracı, balon, eski mesajlar), Composer.tsx (yazma kutusu)
 src/components/AppMenu.tsx  ☰ çekmecesi (AppMenuShell layout'ta) ve başlık düğmeleri (MenuControls: bildirim çanı + ☰); veri src/lib/menu-data.ts
+src/lib/admin.ts         Uygulama admini: isAppAdmin, requireAdmin (değilse 404; db = service role), logAdmin (denetim kaydı); bkz. docs/admin-paneli.md
 src/lib/authErrors.ts    Supabase Auth hatalarının Türkçesi
 src/lib/supabase/        server.ts (requireUser + karşılama yönlendirmesi), client.ts, admin.ts
 src/middleware.ts        Oturum yenileme, girişsiz yönlendirme, x-pathname başlığı
 src/app/                 Sayfalar (aşağıda)
-supabase/migrations/     0001..0066 SQL (sırayla)
+supabase/migrations/     0001..0077 SQL (sırayla)
 scripts/db-checks/       PGlite ile RLS/yetki kontrolleri (npm run db:check)
+scripts/admin-ekle.mjs   Uygulama adminini e-postayla ekler/kaldırır (`--kaldir`)
 scripts/setup-cron.mjs   Supabase pg_cron+pg_net ile /api/cron/tick'i 15 dakikada bir çağıran işi kurar/kaldırır (Vault'ta CRON_SECRET)
 scripts/e2e/             Canlı veritabanına karşı Playwright akış testleri
 scripts/demo/            Canlıya sahte veri: `npm run demo:kur -- "Mehmet Onur Duman" "Berk Beycan"` (1-2 gerçek hesap sahte takım/gruplara kaptan/üye/organizatör girer, ikincisi rolleri ters ayna; önce eskisini siler), `npm run demo:sil`. Sahte hesaplar @demo.example.com, yabancı girişi .env.demo; `tur.mjs` gerçek kullanıcı gibi gezip ekran görüntüsü alır (bkz. docs/inceleme-2026-11-30.md)
@@ -130,5 +132,5 @@ scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım
 
 Sayfalar: `/tanitim` (girişsiz `/` buraya yönlenir: örnek kart, özellikler, "Google ile başla"; components/GoogleButton.tsx) · `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)
 · `/` ana sayfa · `/kesfet` takım sıralaması (`?sekme=oyuncu` oyuncu arama, `?sekme=mac` adam arayan maçlar) · `/profil` · `/takim-kur` · `/grup-kur` · `/sifre-yenile`
-· `/profil/ayarlar/{kisisel,futbolcu,iletisim,guvenlik,engellenenler}` · `/sohbet` (genel sohbet: takım/grup/kişi; `/sohbet/[threadId]` birebir) · `/sosyal` (arkadaşlar ve istekler, takımlarım, gruplarım) · `/bildirimler` (bildirim kutusu, son 50) · `/privacy` (gizlilik) · `/yardim` · `/geri-bildirim` · `/yetenek` (yetenek değerlendirmesi) · `/oyuncu/[userId]` (başkasının profili) · `/katil` (davet koduyla takıma/gruba katıl; `?tur=takim|grup`) · `/join/[code]` · `/mac-ayarla` (Maç ayarla sihirbazı: `MatchSetupForm` + `components/RivalPicker`; `?grup=&rakip=&adim=`) · `/davet/m/[code]` (maç davet bağlantısı: özet, kadro, Başvur) · `/g/[id]` grup/takım · `/g/[id]/{players,kadro,maclar,sohbet,cagri/[pollId],m/[matchId],p/[playerId]}` (`matches/new` ve `cagri/yeni` → `/mac-ayarla`)
+· `/profil/ayarlar/{kisisel,futbolcu,iletisim,guvenlik,engellenenler}` · `/sohbet` (genel sohbet: takım/grup/kişi; `/sohbet/[threadId]` birebir) · `/sosyal` (arkadaşlar ve istekler, takımlarım, gruplarım) · `/bildirimler` (bildirim kutusu, son 50) · `/admin` (yalnızca uygulama adminleri: pano, `/admin/kayit` denetim kaydı; bkz. docs/admin-paneli.md) · `/privacy` (gizlilik) · `/yardim` · `/geri-bildirim` · `/yetenek` (yetenek değerlendirmesi) · `/oyuncu/[userId]` (başkasının profili) · `/katil` (davet koduyla takıma/gruba katıl; `?tur=takim|grup`) · `/join/[code]` · `/mac-ayarla` (Maç ayarla sihirbazı: `MatchSetupForm` + `components/RivalPicker`; `?grup=&rakip=&adim=`) · `/davet/m/[code]` (maç davet bağlantısı: özet, kadro, Başvur) · `/g/[id]` grup/takım · `/g/[id]/{players,kadro,maclar,sohbet,cagri/[pollId],m/[matchId],p/[playerId]}` (`matches/new` ve `cagri/yeni` → `/mac-ayarla`)
 · takımlara özel: `/g/[id]/teklif` (bu takıma maç teklif et: takım seçip `/mac-ayarla?grup=&rakip=`'e yönlenir) · `/g/[id]/teklifler` (gelen/giden/kabul edilen) · `/g/[id]/istatistik` (herkese açık; grupta aynı adres sadece üyelere, `?sekme=siralama|rekorlar|katilim|ikililer&donem=yil|son10&sirala=`)

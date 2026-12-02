@@ -68,6 +68,7 @@ En kritik: `src/lib/rating.ts` (puanlama), `src/lib/actions.ts` (Server Action'l
 | Bildirim/push, canlı güncelleme (Realtime), sohbet | `docs/bildirim-canli-sohbet.md` |
 | Oyuncu kartı/yetenek, profil/istatistik, Keşfet/öne çıkanlar, menü, hız, karşılama, bölge | `docs/profil-kart-kesfet-menu.md` |
 | Gerçek hosting'e geçince / sonra yapılacaklar (e-posta onayı, SMTP, hatırlatıcı, SMS, dil, tema, maç süresi…) | `docs/yayin-sonrasi.md` |
+| Admin paneli (`/admin`, uygulama admini, denetim kaydı, parçalar) | `docs/admin-paneli.md` |
 | Dosya/sayfa haritası | `docs/dizin-yapisi.md` |
 | Kullanıcı gözüyle inceleme bulguları ve öneriler (2026-11-30, durum sütunlu; ekran görüntüleri yolları içinde) | `docs/inceleme-2026-11-30.md` |
 | E2E çalıştırma, senaryolar, bozuk testler | `docs/test.md` |
