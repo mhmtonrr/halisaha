@@ -75,6 +75,19 @@ export async function unsuspendUser(fd: FormData) {
 }
 
 /**
+ * delete_user_account engel mesajları kullanıcının kendi silmesi için yazıldı ("maçın var…"); panelde admine göre söylenir.
+ * Mesajlar 0078'deki raise exception metinleriyle eşleşir; tanınmayan engel olduğu gibi gösterilir.
+ */
+function deleteBlockedMessage(error: { code?: string; message?: string }) {
+  if (error.code !== "P0001" || !error.message) return "Hesap silinemedi";
+  if (error.message.startsWith("Oylaması süren bir maçın var"))
+    return "Silinemedi: kullanıcının oylaması süren maçı var; oylama bitince tekrar dene";
+  if (error.message.startsWith("Tek başına olduğun"))
+    return "Silinemedi: kullanıcının tek başına olduğu bir grupta/takımda skor bekleyen veya oylaması süren maç var; önce o bitmeli";
+  return `Silinemedi: ${error.message}`;
+}
+
+/**
  * Hesabı kalıcı sil ("SİL" + gerekçe). Kurallar kullanıcının kendi silmesiyle aynı (delete_user_account):
  * kaptanlık devri, tek kişilik grubu silme/arşivleme, oylaması süren maç varsa engel.
  */
@@ -87,7 +100,7 @@ export async function adminDeleteUser(fd: FormData) {
   const reason = reasonOf(fd, back);
   const label = await userLabel(db, id);
   const { data, error } = await db.rpc("delete_user_account", { p_uid: id });
-  if (error) fail(back, error.code === "P0001" && error.message ? `Silinemedi: ${error.message}` : "Hesap silinemedi");
+  if (error) fail(back, deleteBlockedMessage(error));
   const { heirs = [], deleted = [] } = (data ?? {}) as { heirs?: string[]; deleted?: string[] };
   for (const heir of heirs) announceRole(heir, user.id);
   later(async () => {
