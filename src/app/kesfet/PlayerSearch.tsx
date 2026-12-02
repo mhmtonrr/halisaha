@@ -147,12 +147,7 @@ const iconBtn = "flex h-9 w-9 items-center justify-center rounded-lg bg-pitch-80
 /** Arama sonucu satırı: solda puan, ortada ad + 6 yetenek yan yana, sağda arkadaş ekle ve mesaj */
 export function PlayerRow({ c, me, skill, delta, friend, back }: { c: PlayerCandidate; me: boolean; skill?: string; delta?: number; friend?: FriendState; back: string }) {
   const rel = reliability(c.matches, c.noShows);
-  const meta = [
-    formatRegion(c.city, c.district) || "Bölge yok",
-    c.matches > 0 ? `${c.matches} maç` : "yeni oyuncu",
-    rel.pct !== null && rel.tone !== "new" ? `%${rel.pct} güvenilir` : null,
-    c.teams.length ? `${c.teams[0].name}${c.teams.length > 1 ? ` +${c.teams.length - 1}` : ""}` : "Takımsız",
-  ].filter(Boolean).join(" · ");
+  const team = c.teams.length ? `${c.teams[0].name}${c.teams.length > 1 ? ` +${c.teams.length - 1}` : ""}` : null;
   return (
     <div className="flex items-center gap-2 pr-3 transition hover:bg-pitch-800">
       <Link href={me ? "/profil" : `/oyuncu/${c.userId}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
@@ -165,7 +160,14 @@ export function PlayerRow({ c, me, skill, delta, friend, back }: { c: PlayerCand
             {c.secondary.map((p) => <PositionChip key={p} position={p} className="opacity-60" />)}
             {delta !== undefined && <span className="rounded bg-accent/15 px-1.5 text-[11px] font-semibold text-accent">+{delta}</span>}
           </div>
-          <div className="truncate text-xs text-muted">{meta}</div>
+          {/* İki satır: bölge; maç · güvenilirlik · takım (tek satırda kesiliyordu) */}
+          <div className="truncate text-xs text-muted">{formatRegion(c.city, c.district) || "Bölge yok"}</div>
+          <div className="truncate text-xs text-muted">
+            {c.matches > 0 ? `${c.matches} maç` : "yeni oyuncu"}
+            {rel.pct !== null && rel.tone !== "new" && <span className={cx(rel.tone === "bad" && "text-red-300")}>{` · %${rel.pct} güvenilir`}</span>}
+            {" · "}
+            {team ?? <span className="text-emerald-300/90">Takımsız</span>}
+          </div>
           <div className="mt-1 grid grid-cols-6 gap-1 text-center">
             {skillSet(c.position === "GK").map((s) => {
               const v = c.skills[s.key];
