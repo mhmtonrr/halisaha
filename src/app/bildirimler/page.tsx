@@ -11,7 +11,7 @@ import { ConfirmButton } from "@/components/settings/Interactive";
 import { dismissNotifications, dismissNotificationSource } from "@/lib/actions";
 import { MarkRead } from "./MarkRead";
 import { DismissLink } from "./DismissLink";
-import { SwipeRow } from "./SwipeRow";
+import { SwipeRow } from "@/components/SwipeRow";
 
 const ICON: Record<NotificationType, string> = { vote: "how_to_vote", poll: "campaign", match: "sports_soccer", offer: "handshake", listing: "person_search", chat: "forum", dm: "mail", invite: "shield", friend: "waving_hand" };
 
@@ -44,7 +44,7 @@ function Row({ row, place }: { row: NotificationRow; place: string }) {
   // Takım/grup adı kart başlığında: gövdenin başında tekrarlanmasın
   const body = n.body?.startsWith(`${place} · `) ? n.body.slice(place.length + 3) : n.body;
   return (
-    <SwipeRow ids={row.ids}>
+    <SwipeRow mode="dismiss" onDelete={dismissNotifications.bind(null, row.ids)}>
       <div className={cx("flex items-start", row.unread && "bg-accent/5")}>
         <DismissLink href={n.url} ids={row.ids} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 pr-1 transition hover:bg-surface-high">
           <Icon name={ICON[n.type as NotificationType] ?? "notifications"} fill className={cx("mt-0.5 text-[20px]", row.unread ? "text-primary" : "text-muted")} />

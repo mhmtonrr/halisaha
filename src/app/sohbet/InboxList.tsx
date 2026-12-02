@@ -2,8 +2,9 @@
 import { Icon } from "@/components/Icon";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
-import { clearChat } from "@/lib/actions";
+import { useMemo, useState } from "react";
+import { clearChat, respondDmRequest } from "@/lib/actions";
+import { SwipeRow } from "@/components/SwipeRow";
 import { Avatar } from "@/components/Avatar";
 import { TeamBadge } from "@/components/TeamBadge";
 import { Card, cx } from "@/components/ui";
@@ -71,75 +72,6 @@ function Row({ r }: { r: InboxRow }) {
   );
 }
 
-const SWIPE = 88; // Sil düğmesinin genişliği (px)
-
-/** Sola kaydırınca arkadan "Sil" düğmesi çıkan satır (dokunma ve fare). Dikey kaydırma sayfaya kalır. */
-function SwipeRow({ r, open, onOpen, onDelete }: { r: InboxRow; open: boolean; onOpen: (key: string | null) => void; onDelete: (r: InboxRow) => void }) {
-  const [dx, setDx] = useState<number | null>(null);
-  const start = useRef<{ x: number; y: number; base: number; horizontal: boolean | null } | null>(null);
-  const dragged = useRef(false);
-  const x = dx ?? (open ? -SWIPE : 0);
-
-  return (
-    <div className="relative overflow-hidden rounded-2xl">
-      <button
-        type="button"
-        tabIndex={open ? 0 : -1}
-        aria-hidden={!open}
-        onClick={() => onDelete(r)}
-        className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-0.5 bg-red-600 text-xs font-bold text-white"
-        style={{ width: SWIPE }}
-      >
-        <Icon name="delete" className="text-[22px]" />
-        Sil
-      </button>
-      <div
-        className={cx("relative touch-pan-y", dx === null && "transition-transform duration-200")}
-        style={{ transform: `translateX(${x}px)` }}
-        onPointerDown={(e) => {
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          start.current = { x: e.clientX, y: e.clientY, base: open ? -SWIPE : 0, horizontal: null };
-          dragged.current = false;
-        }}
-        onPointerMove={(e) => {
-          const st = start.current;
-          if (!st) return;
-          const mx = e.clientX - st.x;
-          const my = e.clientY - st.y;
-          if (st.horizontal === null) {
-            if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-            st.horizontal = Math.abs(mx) > Math.abs(my);
-            if (!st.horizontal) return void (start.current = null);
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }
-          dragged.current = true;
-          setDx(Math.max(-SWIPE * 1.3, Math.min(0, st.base + mx)));
-        }}
-        onPointerUp={() => {
-          if (start.current && dx !== null) onOpen(dx < -SWIPE / 2 ? r.key : null);
-          start.current = null;
-          setDx(null);
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          setDx(null);
-        }}
-        onClickCapture={(e) => {
-          // Sürükleme sonrası tıklama bağlantıyı açmasın; açık satıra dokunmak kapatır
-          if (dragged.current || open) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!dragged.current) onOpen(null);
-          }
-          dragged.current = false;
-        }}
-      >
-        <Row r={r} />
-      </div>
-    </div>
-  );
-}
-
 /** Sohbet listesi: arama + süzgeç (anında, istemci tarafında); mesaj istekleri üstte */
 export function InboxList({ rows }: { rows: InboxRow[] }) {
   const [q, setQ] = useState("");
@@ -156,13 +88,17 @@ export function InboxList({ rows }: { rows: InboxRow[] }) {
 
   async function remove(r: InboxRow) {
     const what = r.request ? "Mesaj isteği" : r.kind === "group" ? `${r.hint ?? "Grup"} sohbeti` : "Sohbet";
+    const note = r.request
+      ? "İstek reddedilir; gönderen bu konuşmadan sana yazamaz."
+      : "Sadece senden silinir; yeni mesaj gelirse sohbet tekrar görünür.";
     if (!window.confirm(`${what} silinsin mi?
 
-Sadece senden silinir; yeni mesaj gelirse sohbet tekrar görünür.`)) return;
+${note}`)) return;
     setOpenKey(null);
     setError("");
     setRemoved((p) => new Set(p).add(r.key));
-    const res = await clearChat(r.key);
+    // Gelen istek silinince reddedilir (gönderende "İstek gönderildi" asılı kalmasın)
+    const res = r.request ? await respondDmRequest(r.key.slice(2), false) : await clearChat(r.key);
     if (!res.ok) {
       setRemoved((p) => {
         const n = new Set(p);
@@ -172,7 +108,11 @@ Sadece senden silinir; yeni mesaj gelirse sohbet tekrar görünür.`)) return;
       setError(res.error ?? "Sohbet silinemedi");
     }
   }
-  const swipe = (r: InboxRow) => <SwipeRow key={r.key} r={r} open={openKey === r.key} onOpen={setOpenKey} onDelete={remove} />;
+  const swipe = (r: InboxRow) => (
+    <SwipeRow key={r.key} mode="reveal" className="rounded-xl" open={openKey === r.key} onOpenChange={(o) => setOpenKey(o ? r.key : null)} onDelete={() => remove(r)}>
+      <Row r={r} />
+    </SwipeRow>
+  );
 
   const visible = useMemo(() => {
     const needle = norm(q.trim());
