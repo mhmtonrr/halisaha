@@ -15,7 +15,14 @@ export interface AuditRow {
 }
 
 /** İşlem kodlarının Türkçesi; yeni panel işlemi eklenince buraya bir satır (yoksa kod gösterilir) */
-const ACTION_LABEL: Record<string, string> = {};
+const ACTION_LABEL: Record<string, string> = {
+  "user.suspend": "Askıya alındı",
+  "user.unsuspend": "Askı kaldırıldı",
+  "user.delete": "Hesap silindi",
+  "user.card_name_clear": "Kart adı kaldırıldı",
+  "user.card_photo_clear": "Kart fotoğrafı kaldırıldı",
+  "rating.recompute": "Rating yeniden hesaplandı",
+};
 
 const TARGET_LABEL: Record<string, string> = {
   user: "Kullanıcı",

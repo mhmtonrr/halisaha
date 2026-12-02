@@ -22,9 +22,9 @@ Parçalar (her biri ayrı commit):
    `banned_until` auth.users'tan). Askı = `ban_duration` (24h/168h/720h/876000h, kaldırma `"none"`); askıdaki kişi
    girişte "Hesabın askıya alındı" görür (`authErrors.ts` `user_banned`, Google dönüşü `/login?error=askida`).
    Kendini askıya alma/silme engelli; askı ve silmede gerekçe zorunlu. Rating yeniden hesaplama platform geneli (`recomputeAll`).
-   **2b (sırada)**: `/admin/kullanicilar` liste/arama + `/admin/kullanicilar/[id]` detay (işlemler oraya `?ok=`/`?error=` ile döner),
-   menü sekmesi, `audit.tsx` `ACTION_LABEL`: user.suspend, user.unsuspend, user.delete, user.card_name_clear,
-   user.card_photo_clear, rating.recompute.
+   **2b yapıldı**: `/admin/kullanicilar` (arama, en yeni 50, rating yeniden hesaplama düğmesi) + `/admin/kullanicilar/[id]`
+   (hesap, üyelikler, kart, askı, silme; işlemler `?ok=`/`?error=` ile döner, `admin/flash.tsx` gösterir). Kendi sayfasında
+   askı/silme bölümü görünmez.
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme

@@ -8,6 +8,7 @@ import { cx } from "@/components/ui";
 /** Panel bölümleri; yeni bölüm eklenince buraya bir satır */
 const TABS = [
   { href: "/admin", label: "Pano", icon: "dashboard" },
+  { href: "/admin/kullanicilar", label: "Kullanıcılar", icon: "group" },
   { href: "/admin/kayit", label: "Kayıt", icon: "history" },
 ];
 
