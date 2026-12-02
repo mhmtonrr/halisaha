@@ -42,7 +42,9 @@ export default async function AdminHome() {
         <Stat icon="shield" label="Takım" value={n(teams)} sub={`${n(groups)} grup`} />
         <Stat icon="sports_soccer" label="Yaklaşan maç" value={n(upcoming)} sub={`${n(voting)} oylamada`} />
         <Stat icon="calendar_month" label="Son 7 gün açılan maç" value={n(weekMatches)} />
-        <Stat icon="feedback" label="Yeni geri bildirim" value={n(feedback)} />
+        <Link href="/admin/geri-bildirim" className="block rounded-2xl hover:opacity-90">
+          <Stat icon="feedback" label="Yeni geri bildirim" value={n(feedback)} />
+        </Link>
       </div>
 
       <SectionTitle

@@ -35,6 +35,7 @@ const ACTION_LABEL: Record<string, string> = {
   "match.close_voting": "Oylama kapatıldı",
   "match.score": "Skor düzeltildi",
   "match.reset": "Sonuç sıfırlandı",
+  "feedback.update": "Geri bildirim güncellendi",
 };
 
 const TARGET_LABEL: Record<string, string> = {
@@ -74,6 +75,7 @@ export function AuditList({ rows }: { rows: AuditRow[] }) {
             {r.target_label && `: ${r.target_label}`} · {r.admin ?? "silinmiş admin"}
           </p>
           {typeof r.details?.reason === "string" && <p className="mt-1 text-xs text-muted">Gerekçe: {r.details.reason}</p>}
+          {typeof r.details?.status === "string" && <p className="mt-1 text-xs text-muted">Durum: {r.details.status}</p>}
         </div>
       ))}
     </Card>

@@ -14,6 +14,7 @@ import { finalizeMatch, recomputeAll } from "@/lib/finalize";
 import { cancelSnapshot, notifyMatchCancelled, notifyVotingOpened } from "@/lib/match-notify";
 import { announceRole } from "@/lib/membership-notify";
 import { later } from "@/lib/notify";
+import { one } from "@/lib/data";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 
@@ -441,4 +442,43 @@ export async function adminResetMatch(fd: FormData) {
   revalidatePath("/", "layout");
   if (wasClosed) revalidateTag(FEATURED_TAG);
   done(back, `Sonuç sıfırlandı, maç planlıya döndü${note}`);
+}
+
+// ---------------------------------------------------------------------------
+// Geri bildirim kutusu
+// ---------------------------------------------------------------------------
+
+const FEEDBACK_STATUSES = ["yeni", "okundu", "cozuldu"] as const;
+const FEEDBACK_STATUS_LABEL: Record<string, string> = { yeni: "yeni", okundu: "okundu", cozuldu: "çözüldü" };
+
+/** Geri bildirimin durumu ve admin notu (not yalnızca panelde görünür, kullanıcıya gitmez) */
+export async function adminUpdateFeedback(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "feedbackId");
+  // Liste filtreleriyle aynı sayfaya dönülür
+  const rawBack = str(fd, "back");
+  const back = rawBack.startsWith("/admin/geri-bildirim") ? rawBack : "/admin/geri-bildirim";
+  const status = str(fd, "status");
+  if (!(FEEDBACK_STATUSES as readonly string[]).includes(status)) fail(back, "Durumu seç");
+  const hasNote = fd.has("note");
+  const note = str(fd, "note");
+  if (note.length > 1000) fail(back, "Not en fazla 1000 karakter olabilir");
+  const { data: old } = await db
+    .from("feedback")
+    .select("status, admin_note, message, user:profiles(display_name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!old) fail(back, "Geri bildirim bulunamadı");
+  const newNote = hasNote ? note || null : ((old.admin_note as string | null) ?? null);
+  if (old.status === status && (old.admin_note ?? null) === newNote) done(back, "Değişiklik yok");
+  const { error } = await db.from("feedback").update({ status, admin_note: newNote }).eq("id", id);
+  if (error) fail(back, "Kaydedilemedi");
+  const who = (one(old.user) as { display_name?: string } | null)?.display_name ?? "Silinmiş kullanıcı";
+  const label = `${who}: ${String(old.message).replace(/\s+/g, " ").slice(0, 40)}`;
+  const details: Record<string, unknown> = {};
+  if (old.status !== status) details.status = `${FEEDBACK_STATUS_LABEL[old.status as string] ?? old.status} → ${FEEDBACK_STATUS_LABEL[status]}`;
+  if ((old.admin_note ?? null) !== newNote) details.note = newNote ?? "(silindi)";
+  await logAdmin(user.id, "feedback.update", { type: "feedback", id, label }, details);
+  revalidatePath("/admin", "layout");
+  done(back, old.status !== status ? `Durum: ${FEEDBACK_STATUS_LABEL[status]}` : "Not kaydedildi");
 }
