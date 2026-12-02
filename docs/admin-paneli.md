@@ -52,5 +52,9 @@ Parçalar (her biri ayrı commit):
    ve gelmedi kayıtları kalır, bildirim yok. `matches.results_reopened_at` ile `cron_no_result` 2 günü yeniden sayar.
    Kapanmış maçta skor/sıfırlama sonrası `recomputeAll` (olmazsa Kullanıcılar sayfasından elle). Skor ve sıfırlamada gerekçe zorunlu.
    3b: e2e yok; db-checks geçti. Admin skoru oylamayı açınca "oylama açıldı" bildirimi gider (`notifyVotingOpened`, `match-notify.ts`).
-4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
+4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push) — **sıradaki**
+   Hazır olan: `feedback.status` ('yeni'|'okundu'|'cozuldu') ve `admin_note` (0077; service role yazar), denetim hedef türleri
+   `feedback`/`announcement` (`AuditTarget`, `audit.tsx` `TARGET_LABEL`). Bildirim `notify(ids, type, content)` (`src/lib/notify.ts`;
+   push dahil); `NotificationType`'ta duyuru türü yok, eklenirse `notify-rules.ts` ve bildirim tercihleri de düşünülmeli.
+   Sıradaki migration numarası 0083. Kalıp 3. parçadaki gibi (sekme `AdminNav` `TABS`, işlem `ACTION_LABEL`).
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme
