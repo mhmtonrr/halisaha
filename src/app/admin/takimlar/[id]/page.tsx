@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import {
   adminClearGroupLogo,
   adminCloseGroup,
+  adminReopenGroup,
   adminRemoveMember,
   adminSetGroupHidden,
   adminSetMemberRole,
@@ -201,7 +202,8 @@ export default async function AdminGroupPage({
                         aria-label="Rol"
                         className="min-h-10 min-w-0 flex-1 rounded-xl border border-line bg-surface-low px-2 text-sm"
                       >
-                        {(["captain", "admin", "organizer", "member"] as const).map((r) => (
+                        {/* Ödünç oyuncu kaptan yapılamaz (0081) */}
+                        {(m.is_loan ? (["admin", "organizer", "member"] as const) : (["captain", "admin", "organizer", "member"] as const)).map((r) => (
                           <option key={r} value={r}>
                             {ROLE_LABEL[kind][r]}
                           </option>
@@ -238,6 +240,28 @@ export default async function AdminGroupPage({
           ? [...counts].map(([s, n]) => `${n} ${STATUS_LABEL[s] ?? s}`).join(" · ")
           : "Henüz maçı yok."}
       </Card>
+
+      {group.archived_at && (
+        <>
+          <SectionTitle>Arşiv</SectionTitle>
+          <Card className="space-y-2">
+            <p className="text-sm text-on-surface-variant">
+              Arşivde: maç geçmişi duruyor, yeni maç ve teklif yok. Yeniden açılınca {ROLE_LABEL[kind].captain.toLocaleLowerCase("tr")} ve
+              üyelerle eskisi gibi çalışır.
+            </p>
+            {roster.some((m) => m.role === "captain" && m.user_id) ? (
+              <form action={adminReopenGroup}>
+                <input type="hidden" name="groupId" value={id} />
+                <SubmitButton variant="secondary" className="w-full" pendingLabel="Açılıyor…">
+                  Yeniden aç
+                </SubmitButton>
+              </form>
+            ) : (
+              <p className="text-xs text-muted">Aktif {isTeam ? "kaptanı" : "kurucusu"} olmadığı için yeniden açılamaz.</p>
+            )}
+          </Card>
+        </>
+      )}
 
       {!group.archived_at && (
         <>

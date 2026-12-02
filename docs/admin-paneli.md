@@ -40,6 +40,8 @@ Parçalar (her biri ayrı commit):
    **Gizleme** = `groups.admin_hidden`: tetikleyici gizliyken `discoverable`'ı hep false tutar ve bayrağı
    `authenticated`/`anon` değiştiremez; `set_group_discovery` açmayı reddeder, yönetim formunda kutu kilitli.
    Gizleme kaldırılınca Keşfet kapalı kalır, kaptan açar. Gizleme ve kaldırmada gerekçe zorunlu; rol değişince kişiye bildirim.
+   Ödünç oyuncu kaptan yapılamaz (0081, kullanıcı ve admin için). Arşivdeki takım panelden yeniden açılır (aktif kaptanı varsa);
+   maç geçmişiyle tamamen silme bilerek yok (kullanıcı kararı, 2026-12-02).
    3a test edilmedi (db-checks yazılmadı).
    **3b sıradaki**: maçlar (iptal, oylama kapatma, skor düzeltme, baştan oynatma; kapanmış maçta değişiklik → `recomputeAll`).
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)

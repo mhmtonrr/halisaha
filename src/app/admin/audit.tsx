@@ -30,6 +30,7 @@ const ACTION_LABEL: Record<string, string> = {
   "group.member_remove": "Üye çıkarıldı",
   "group.archive": "Arşivlendi",
   "group.delete": "Silindi",
+  "group.reopen": "Arşivden çıkarıldı",
 };
 
 const TARGET_LABEL: Record<string, string> = {

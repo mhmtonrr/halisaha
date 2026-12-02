@@ -301,3 +301,27 @@ export async function adminCloseGroup(fd: FormData) {
   if (data === "deleted") done("/admin/takimlar", `${g.name} silindi`);
   done(back, "Arşivlendi (maç geçmişi kalır)");
 }
+
+/** Arşivdeki takımı yeniden açar (reopen_team gibi; aktif kaptanı olmayan açılmaz) */
+export async function adminReopenGroup(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "groupId");
+  const back = groupPage(id);
+  const g = await groupRow(db, id);
+  if (!g) fail("/admin/takimlar", "Takım/grup bulunamadı");
+  const { count } = await db
+    .from("group_players")
+    .select("id", { count: "exact", head: true })
+    .eq("group_id", id)
+    .eq("role", "captain")
+    .is("left_at", null)
+    .not("user_id", "is", null);
+  if (!count) fail(back, "Aktif kaptanı olmadığı için yeniden açılamaz");
+  const { data, error } = await db.from("groups").update({ archived_at: null }).eq("id", id).not("archived_at", "is", null).select("id");
+  if (error) fail(back, "Yeniden açılamadı");
+  if (!data?.length) fail(back, "Zaten açık");
+  await logAdmin(user.id, "group.reopen", { type: "group", id, label: g.name });
+  revalidatePath("/", "layout");
+  revalidateTag(FEATURED_TAG);
+  done(back, "Yeniden açıldı");
+}
