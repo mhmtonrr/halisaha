@@ -98,14 +98,14 @@ export async function updateStatsVisibility(fd: FormData) {
   redirect("/profil?sekme=ayarlar&saved=1");
 }
 
-/** Oyuncu aramasında ve ana sayfadaki öne çıkanlarda görünme */
-export async function updateDiscoverable(fd: FormData) {
+/** Oyuncu aramasında ve ana sayfadaki öne çıkanlarda görünme (ayarlardaki anahtar; kart bağlantıyla yine görünür) */
+export async function setDiscoverable(on: boolean): Promise<{ error?: string }> {
   const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("profiles").update({ discoverable: str(fd, "discoverable") === "1" }).eq("id", user.id);
-  if (error) fail("/profil/ayarlar/gorunurluk", "Ayar kaydedilemedi");
+  const { error } = await supabase.from("profiles").update({ discoverable: on }).eq("id", user.id);
+  if (error) return { error: "Kaydedilemedi" };
   revalidateTag(FEATURED_TAG); // gizlenen kişi öne çıkanlarda hemen kalksın
   revalidatePath("/profil");
-  redirect("/profil/ayarlar/gorunurluk?saved=1");
+  return {};
 }
 
 // ---------------------------------------------------------------------------

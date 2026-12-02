@@ -31,7 +31,7 @@ export function RowText({ title, subtitle }: { title: string; subtitle?: string 
   return (
     <div className="flex min-w-0 flex-col">
       <span className="line-clamp-2 break-words text-base font-semibold leading-snug text-on-surface">{title}</span>
-      {subtitle && <span className="t-body-sm truncate text-on-surface-variant">{subtitle}</span>}
+      {subtitle && <span className="t-body-sm break-words leading-snug text-on-surface-variant">{subtitle}</span>}
     </div>
   );
 }

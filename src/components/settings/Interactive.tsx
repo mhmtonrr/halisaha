@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import { cx } from "@/components/ui";
 import { PREF_LABEL, type PrefKey, type Prefs } from "@/lib/notify-rules";
-import { saveAvailability, setNotificationPref, setStatsShare } from "@/lib/actions";
+import { saveAvailability, setDiscoverable, setNotificationPref, setStatsShare } from "@/lib/actions";
 import { usePush } from "@/components/PushControls";
 import { RowIcon, RowText, type Tone } from "./blocks";
 
@@ -81,6 +81,28 @@ export function NotificationRows({ prefs }: { prefs: Prefs }) {
         <ToggleRow key={key} icon={PREF_ICON[key].icon} tone={PREF_ICON[key].tone} title={PREF_LABEL[key].title} subtitle={PREF_LABEL[key].hint} checked={values[key]} onChange={() => toggle(key)} />
       ))}
     </>
+  );
+}
+
+/** "Profil görünürlüğü": açık = Keşfet ve öne çıkanlarda listelenir */
+export function DiscoverableRow({ initial }: { initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [, start] = useTransition();
+  return (
+    <ToggleRow
+      icon="visibility"
+      tone="primary"
+      title="Profil Görünürlüğü"
+      subtitle={on ? "Açık: Keşfet'te ve öne çıkanlarda listelenirsin" : "Kapalı: listelenmezsin, kartın bağlantıyla yine görünür"}
+      checked={on}
+      onChange={() => {
+        const next = !on;
+        setOn(next);
+        start(() => {
+          void setDiscoverable(next);
+        });
+      }}
+    />
   );
 }
 

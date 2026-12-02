@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
-import { ConfirmButton, NotificationRows, StatsShareRow, AvailabilityDays } from "@/components/settings/Interactive";
+import { ConfirmButton, DiscoverableRow, NotificationRows, StatsShareRow, AvailabilityDays } from "@/components/settings/Interactive";
 import { SettingsLink, SettingsSection } from "@/components/settings/blocks";
 import { FOOT_NAME, POSITION_LABEL, POSITION_NAME, type Foot, type Position } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
@@ -150,14 +150,7 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
         </SettingsSection>
 
         <SettingsSection title="Gizlilik & Görünürlük">
-          <SettingsLink
-            href="/profil/ayarlar/gorunurluk"
-            icon="visibility"
-            tone="primary"
-            title="Profil Görünürlüğü"
-            subtitle="Keşfet vitrininde diğer kaptanlara göster"
-            value={<span className="t-body-sm font-semibold text-primary">{s.discoverable ? "Herkese Açık" : "Gizli"}</span>}
-          />
+          <DiscoverableRow initial={s.discoverable} />
           <StatsShareRow initial={s.statsPublic} />
           <SettingsLink href="/profil/ayarlar/engellenenler" icon="block" tone="outline" title="Engellenen Oyuncular & Takımlar" subtitle={`${s.blockedCount} kayıt engellendi`} />
         </SettingsSection>
