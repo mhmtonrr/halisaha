@@ -17,7 +17,7 @@ const env = Object.fromEntries(fs.readFileSync(PROJ + "/.env.local", "utf8").tri
 const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const BASE = "http://localhost:3000";
 let failed = 0;
-const check = (label, cond) => { console.log(cond ? "  ✓" : "  ✗ HATA:", label); if (!cond) failed++; };
+let last = ""; const check = (label, cond) => { console.log(cond ? "  ✓" : "  ✗ HATA:", label); if (!cond) { failed++; if (process.env.DBG) console.log("    [ekran]", last.replace(/\s+/g, " ").slice(0, 900)); } };
 const has = (t, x) => t.toLocaleLowerCase("tr").includes(x.toLocaleLowerCase("tr"));
 /** Arka planda (later) yapılan işi bekler: koşul doğru olana dek yoklar */
 const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 500)); } return false; };
@@ -55,12 +55,12 @@ try {
 
   // Maçlar: planlı (iptal edilecek), oylamada (skor/kapama/sıfırlama), bağlı ve skoru uyuşmayan (iki taraf "skor bekliyor")
   const hour = 3600e3;
-  const mk = async (row) => { const { data, error } = await admin.from("matches").insert({ team_size: 5, kind: "internal", ...row }).select("id").single(); if (error) throw error; return data.id; };
+  const mk = async (row) => { const { data, error } = await admin.from("matches").insert({ team_size: 5, kind: "external", opponent_name: "Dış Rakip FC", ...row }).select("id").single(); if (error) throw error; return data.id; };
   const roster = async (match, rows) => { const { error } = await admin.from("match_players").insert(rows.map(([p, team]) => ({ match_id: match, player_id: p, team, goals: 0, assists: 0, saves: 0, position: null, is_goalkeeper: false }))); if (error) throw error; };
   const MP = await mk({ group_id: T, played_at: new Date(Date.now() + 48 * hour).toISOString(), created_by: K.id, status: "planned" });
-  await roster(MP, [[pK, "A"], [pM, "B"]]);
+  await roster(MP, [[pK, "A"], [pM, "A"]]);
   const MV = await mk({ group_id: T, played_at: new Date(Date.now() - 3 * hour).toISOString(), created_by: K.id, status: "voting", score_a: 2, score_b: 1, voting_deadline: new Date(Date.now() + 24 * hour).toISOString() });
-  await roster(MV, [[pK, "A"], [pM, "B"], [pG, "B"]]);
+  await roster(MV, [[pK, "A"], [pM, "A"], [pG, "A"]]);
   { const { error } = await admin.from("votes").insert({ match_id: MV, voter_id: pK, target_id: pM, score: 7 }); if (error) throw error; }
   const CH = (await admin.from("match_challenges").insert({ from_group_id: T, to_group_id: RT, created_by: K.id, proposed_at: new Date(Date.now() - 4 * hour).toISOString(), status: "accepted" }).select("id").single()).data.id;
   const linked = { played_at: new Date(Date.now() - 4 * hour).toISOString(), status: "played", kind: "external", challenge_id: CH };
@@ -89,10 +89,19 @@ try {
     return data?.[0] ?? null;
   };
   /** Formdaki düğmeyle gönderir, ?ok=/?error= yönlenmesini bekler (yavaş işlemlerde uzun süre) */
+  // Adreste önceki işlemin ?ok= değeri olabilir: önce işlemin (POST) yanıtını, sonra adresin değişmesini bekle
   const send = async (p, form, button, timeout = 30000) => {
-    await Promise.all([p.waitForURL(/[?&](ok|error)=/, { timeout }), form.locator("button", { hasText: button }).click()]);
+    const before = p.url();
+    await Promise.all([
+      p.waitForResponse((r) => r.request().method() === "POST" && r.url().startsWith(BASE), { timeout }),
+      form.locator("button", { hasText: button }).click(),
+    ]);
+    await p.waitForFunction((old) => location.href !== old && /[?&](ok|error)=/.test(location.href), before, { timeout: 15000 }).catch(() => {});
+    await p.waitForURL(/[?&](ok|error)=/, { timeout: 15000 });
     await p.waitForLoadState("networkidle").catch(() => {});
-    return body(p);
+    // Adres içerikten önce değişebiliyor: sayfa gövdesi (yalnızca sekmeler değil) çizilene dek
+    await p.waitForFunction(() => document.body.innerText.length > 400, null, { timeout: 15000 }).catch(() => {});
+    return (last = await body(p));
   };
   /** <details> içindeki formu açar */
   const openDetails = async (p, summary) => { await p.locator("summary", { hasText: summary }).click(); };
@@ -109,10 +118,10 @@ try {
 
   // 2) Takım/grup listesi: arama, filtreler, % düz karakter
   const aP = await open(A);
-  const list = async (qs) => { await aP.goto(`${BASE}/admin/takimlar?${qs}`); return body(aP); };
+  const list = async (qs) => { await aP.goto(`${BASE}/admin/takimlar?${qs}`); return (last = await body(aP)); };
   let t = await list(`q=${TOK}`);
   check("aramada bu koşunun 3 takım/grubu", has(t, "Sonuçlar (3)") && [teamName, rivalName, commName].every((n) => has(t, n)));
-  check("satırda tür, kaptan, üye ve kapanmış maç sayısı", has(t, `Takım · İstanbul · kaptan: ${K.name}`) && /d+ üye · 0 kapanmış maç/.test(t) && has(t, `kurucu: ${M.name}`));
+  check("satırda tür, kaptan, üye ve kapanmış maç sayısı", has(t, `Takım · İstanbul · kaptan: ${K.name}`) && has(t, "2 üye · 0 kapanmış maç") && has(t, `kurucu: ${M.name}`));
   await aP.screenshot({ path: `${SHOTS}/310-admin-takim-listesi.png`, fullPage: true });
   t = await list(`q=${TOK}&filtre=takim`);
   check("'Takımlar' filtresi: 2 takım, grup yok", has(t, "Sonuçlar (2)") && !has(t, commName));
@@ -312,7 +321,7 @@ try {
   check("yeni kaptanın satırında rol/çıkar düğmesi yok", (await member(M.name).locator("button").count()) === 0);
   check("misafirde rol listesi yok, yalnızca çıkar", (await member(guestName).locator('select[name="role"]').count()) === 0 && (await member(guestName).locator("button", { hasText: "Çıkar" }).count()) === 1);
   t = await send(aP, member(guestName).locator("form"), "Çıkar");
-  check("maçı olmayan misafir silindi", has(t, `${guestName} çıkarıldı`) && !(await admin.from("group_players").select("id").eq("id", pG).maybeSingle()).data);
+  check("skorlu maçı olmayan misafir silindi", has(t, `${guestName} çıkarıldı`) && !(await admin.from("group_players").select("id").eq("id", pG).maybeSingle()).data);
   await aP.goto(`${BASE}/admin/takimlar/${T}`);
   t = await send(aP, member(K.name).locator("form").filter({ hasText: "Çıkar" }), "Çıkar");
   const kRow = await roleOf(pK);

@@ -28,7 +28,7 @@ Parçalar (her biri ayrı commit):
    askı/silme bölümü görünmez.
    **Parça 1-2 e2e: `scripts/e2e/admin-users.mjs`** (2026-12-02, `next start` ile 53/53 geçti, iki kez): 404/menü, pano sayıları, sekmeler, arama/filtre/sıralama, detay, kart adı/foto, askı → giriş engeli → kaldırma, silme (engel/yanlış onay), rating yeniden hesaplama, denetim kaydı.
    Testte bulunan hata: detay sayfası `profiles.birth_date` istiyordu (sütun `profile_private`ta, 0027) → her kullanıcı detayı 404 veriyordu; düzeltildi.
-   E2E sırası: 1) admin-users (bitti) 2) admin-groups-matches (`scripts/e2e/admin-groups-matches.mjs` yazıldı, henüz çalıştırılmadı) 3) admin-feedback-reports.
+   E2E sırası: 1) admin-users (bitti) 2) admin-groups-matches (`scripts/e2e/admin-groups-matches.mjs`, `next start` ile 79/79 geçti, iki kez, 2026-12-02; uygulamada hata çıkmadı) 3) admin-feedback-reports.
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
    Kalıp (2. parçadaki gibi): işlemler `src/lib/admin-actions.ts`'e (requireAdmin → `db` → logAdmin → `?ok=`/`?error=`), sayfalar
    `src/app/admin/<bölüm>/`, sonuç `Flash` ve filtre çipi `Chip` (`admin/flash.tsx`), sekme `AdminNav.tsx` `TABS`, işlem adı `audit.tsx` `ACTION_LABEL`.
