@@ -26,6 +26,11 @@ Parçalar (her biri ayrı commit):
    sıralama `?sira=giris|rating`, aramada % ve _ düz karakter; en fazla 50 sonuç; rating yeniden hesaplama düğmesi) + `/admin/kullanicilar/[id]`
    (hesap, üyelikler, kart, askı, silme; işlemler `?ok=`/`?error=` ile döner, `admin/flash.tsx` gösterir). Kendi sayfasında
    askı/silme bölümü görünmez.
+   Parça 2 test edilmedi (askı → giriş mesajı → askı kaldırma akışı bir test hesabıyla denenebilir).
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
+   Kalıp (2. parçadaki gibi): işlemler `src/lib/admin-actions.ts`'e (requireAdmin → `db` → logAdmin → `?ok=`/`?error=`), sayfalar
+   `src/app/admin/<bölüm>/`, sonuç `Flash` (`admin/flash.tsx`), sekme `AdminNav.tsx` `TABS`, işlem adı `audit.tsx` `ACTION_LABEL`.
+   Kural mevcut RPC'de `auth.uid()`'ye bağlıysa (ör. `disband_team`, kaptan kontrolleri) 0078'deki gibi `p_uid`/hedef alan
+   service-role sürümüne ayır, kullanıcı sürümü onu çağırsın (kurallar tek yerde). Grup logosu silinirse depodan da kaldır (`logoPath`).
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme
