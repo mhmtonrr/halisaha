@@ -15,7 +15,11 @@ Kararlar (kullanıcıyla, 2026-12-02):
 Parçalar (her biri ayrı commit):
 
 1. İskelet: `app_admins`, `is_app_admin()`, `admin_audit_log`, `feedback.status/admin_note` (0077), pano, denetim kaydı, menü bağlantısı — **yapıldı**
-2. Kullanıcılar: arama, detay, askıya alma, hesap silme, kart adı/foto kaldırma, rating yeniden hesaplama
+   Yetki kontrolü: `scripts/db-checks/app-admin.mjs` (geçti).
+2. Kullanıcılar: arama, detay, askıya alma, hesap silme, kart adı/foto kaldırma, rating yeniden hesaplama.
+   Notlar: ban = `auth.admin.updateUserById(id, { ban_duration })` (kaldırma `"none"`); `delete_my_account()` (0075/0076)
+   `auth.uid()` ile çalışır, admin için hedef kullanıcıyı alan ayrı bir sürüm gerekir (kaptan devri, logo silme ve
+   "oylaması süren maç" kuralı aynı kalmalı)
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme

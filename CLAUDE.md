@@ -87,6 +87,7 @@ Yetki hep RLS/RPC'de; `groups` seçerken sütunları açıkça yaz (`invite_code
 ```bash
 node --env-file=.env.local scripts/apply-migration.mjs supabase/migrations/00NN_x.sql
 ```
+   Yeni tabloyu API hemen görmezse ("schema cache" hatası): aynı betikle `notify pgrst, 'reload schema';` çalıştır.
 5. Supabase Auth ayarı gibi **güvenliği gevşeten** değişiklikleri kendin yapma; kullanıcıya panelden nasıl
    yapacağını anlat.
 
