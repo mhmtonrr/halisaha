@@ -23,6 +23,9 @@ export const POSITION_NAME: Record<Position, string> = {
 };
 
 export type Foot = "L" | "R" | "B";
+/** Müsaitlik günleri: 0 = Pazartesi … 6 = Pazar (profiles.available_days) */
+export const DAY_SHORT = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
 export const FOOT_NAME: Record<Foot, string> = { L: "Sol", R: "Sağ", B: "İki ayak" };
 
 export interface GroupPlayer {

@@ -116,39 +116,6 @@ export function SettingsPanel({ s, prefs }: { s: SettingsData; prefs: Prefs }) {
           <AvailabilityDays initial={s.availableDays} />
         </SettingsSection>
 
-        <SettingsSection title="Uygulama & Deneyim">
-          <div className="flex flex-col gap-2 bg-surface-container p-3.5">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-high text-primary">
-                <Icon name="palette" className="text-[22px]" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-base font-semibold text-on-surface">Görünüm Teması</span>
-                <span className="t-body-sm text-on-surface-variant">Şimdilik tek tema var</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <div className="flex items-center justify-between rounded-lg bg-surface-high p-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-on-primary" />
-                  </span>
-                  <span className="t-label-sm font-bold text-on-surface">Koyu Saha (Pitch)</span>
-                </div>
-                <Icon name="check" className="text-[18px] text-primary" />
-              </div>
-              <div className="flex items-center justify-between rounded-lg bg-surface-low p-2.5 opacity-60" aria-disabled>
-                <div className="flex items-center gap-2">
-                  <span className="h-3.5 w-3.5 rounded-full bg-surface-variant" />
-                  <span className="t-label-sm text-on-surface-variant">Klasik Gece</span>
-                </div>
-                <span className="text-[10px] text-on-surface-variant">yakında</span>
-              </div>
-            </div>
-          </div>
-          <SettingsLink icon="translate" tone="outline" title="Uygulama Dili" subtitle="Şimdilik sadece Türkçe" value={<span className="t-body-sm font-medium text-on-surface-variant">Türkçe (TR)</span>} chevron={false} />
-        </SettingsSection>
-
         <SettingsSection title="Gizlilik & Görünürlük">
           <DiscoverableRow initial={s.discoverable} />
           <StatsShareRow initial={s.statsPublic} />

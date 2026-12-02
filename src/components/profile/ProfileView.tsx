@@ -4,7 +4,7 @@ import { PlayerCard } from "@/components/PlayerCard";
 import { Icon } from "@/components/Icon";
 import { Badge, cx } from "@/components/ui";
 import { CONFIG, isCalibrating } from "@/lib/rating";
-import { FOOT_NAME, POSITION_LABEL, POSITION_NAME, type Position } from "@/lib/data";
+import { DAY_SHORT, FOOT_NAME, POSITION_LABEL, POSITION_NAME, type Position } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
 import { cardSkills, skillSet } from "@/lib/skills";
 import { reliability } from "@/lib/reliability";
@@ -302,6 +302,26 @@ function GeneralPanel({
           </div>
         </div>
       </div>
+
+      {p.availableDays.length > 0 && (
+        <div className="mt-7 flex flex-col gap-2">
+          <Heading>Müsait günler</Heading>
+          <div className="grid grid-cols-7 gap-1.5 rounded-xl bg-surface-container p-3.5 shadow-md">
+            {DAY_SHORT.map((label, d) => {
+              const on = p.availableDays.includes(d);
+              return (
+                <span
+                  key={label}
+                  aria-label={`${label}: ${on ? "müsait" : "müsait değil"}`}
+                  className={cx("t-label-caps flex h-9 items-center justify-center rounded-lg font-bold", on ? "bg-primary text-on-primary shadow-sm" : "bg-surface-high text-on-surface-variant opacity-50")}
+                >
+                  {label}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {isMe && upcoming.length > 0 && (
         <div className="mt-7">

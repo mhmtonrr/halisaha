@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { cx } from "@/components/ui";
 import { PREF_LABEL, type PrefKey, type Prefs } from "@/lib/notify-rules";
 import { saveAvailability, setDiscoverable, setNotificationPref, setStatsShare } from "@/lib/actions";
+import { DAY_SHORT } from "@/lib/data";
 import { usePush } from "@/components/PushControls";
 import { RowIcon, RowText, type Tone } from "./blocks";
 
@@ -128,7 +129,6 @@ export function StatsShareRow({ initial }: { initial: boolean }) {
   );
 }
 
-const DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
 /** Haftalık müsaitlik günleri: dokununca kaydedilir */
 export function AvailabilityDays({ initial }: { initial: number[] }) {
@@ -145,10 +145,10 @@ export function AvailabilityDays({ initial }: { initial: number[] }) {
     <div className="flex flex-col gap-2 bg-surface-container p-3.5">
       <div className="flex items-center gap-3.5">
         <RowIcon icon="event_available" tone="primary" />
-        <RowText title="Haftalık Müsaitlik Günleri" subtitle="Hangi günler oynayabildiğin" />
+        <RowText title="Haftalık Müsaitlik Günleri" subtitle="Seçtiğin günler profilinde görünür" />
       </div>
       <div className="grid grid-cols-7 gap-1.5 pt-1">
-        {DAYS.map((label, d) => (
+        {DAY_SHORT.map((label, d) => (
           <button
             key={label}
             type="button"
