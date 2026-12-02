@@ -77,8 +77,13 @@ Parçalar (her biri ayrı commit):
    pencere `src/components/ReportDialog.tsx` (`ReportDialog` denetimli, `ReportButton`). Giriş yerleri: oyuncu profili (Engelle yanında), takım sayfası
    (takım dışı), grup önizlemesi (üye olmayan), sohbette başkasının mesajına dokununca "Şikayet et" (`TextBubble` `onReport`). Test edilmedi.
    0084 ayrıca 5b için hazırladı: `group_messages`/`dm_messages`.`removed_by_admin` ve bildirim türü `report` (kısıtta var; `NotificationType`ta yok).
-   **5b — sıradaki**: `/admin/sikayetler` kuyruğu (4a'daki `/admin/geri-bildirim` kalıbı: durum çipleri, tür filtresi, hedefe bağlantı, mesaj kopyası,
-   hızlı düğmeler + not), mesajı kaldırma (`deleted_at` + `removed_by_admin`; body '—' yapılır, dm ise `dm_threads.last_body` de; `Messages.tsx` ve
-   `/sohbet` önizlemesi "yönetim tarafından kaldırıldı" göstersin, ChatRoom/DmRoom select'lerine sütun eklenecek), çözünce şikayet edene `report` bildirimi
-   (`NotificationType`, `notify-rules.ts` metin/kategori, `PREF_OF` — duyuru gibi tercihsiz olabilir), pano kutucuğu (açık şikayet sayısı), `AdminNav` `TABS`,
-   `ACTION_LABEL` (ör. `report.update`, `message.remove`; hedef türleri `report`/`message` hazır), kullanıcı detayında "hakkındaki şikayetler". Sıradaki migration 0085.
+   **5b-1 yapıldı** (migration yok): `/admin/sikayetler` (durum `?durum=acik|cozuldu|reddedildi|tumu`, varsayılan açık = yeni; tür `?tur=oyuncu|takim|mesaj`;
+   şikayet edilen kişi `?kisi=<id>`; aynı hedef `?hedef=<target_type>:<target_key>`, kartta "bu hedefe N açık şikayet" bağlantısı; en yeni 50). Kartta hedefin admin
+   sayfasına bağlantı, mesaj kopyası, gerekçe/açıklama, şikayet eden (yalnızca panelde). **Çöz/Reddet** (`adminUpdateReport`, işlem `report.update`): karar kesin,
+   kapanmış şikayet yeniden açılmaz (not düzenlenebilir; ikinci bildirim ve `reports_one_open` çakışması olmasın diye). Açıktan kapanınca yalnızca şikayet edene
+   `report` bildirimi (`text.reportReviewed`, tercihsiz: `PREF_OF` null; bildirim kutusunda "Şikayetlerin" kartı, `notification-groups` `kind: "report"`).
+   Pano kutucuğu "Açık şikayet", kullanıcı detayında "Hakkındaki şikayetler" (son 5 + Tümü). Test edilmedi.
+   **5b-2 — sıradaki**: mesajı kaldırma (şikayet kartında "Mesajı kaldır", gerekçe zorunlu, işlem `message.remove`; `deleted_at` + `removed_by_admin`, body '—';
+   dm ise ve son mesajsa `dm_threads.last_body` = "Bu mesaj yönetim tarafından kaldırıldı"; kaldırmak şikayeti kendiliğinden çözmez). Sohbette `Messages.tsx`
+   "Bu mesaj yönetim tarafından kaldırıldı"; ChatRoom/DmRoom ve iki `page.tsx` select'ine `removed_by_admin` (Realtime UPDATE tüm satırı taşır); `/sohbet` grup önizlemesi.
+   Kartta mesajın şimdiki durumu (silindi/kaldırıldı) da görünsün. Migration gerekmez (service role); sıradaki migration yine 0085.

@@ -2,7 +2,8 @@
 
 // "listing": eski oyuncu ilanı bildirimleri (kutudaki eski kayıtlar için); yeni bildirim üretilmez
 // "announcement": admin panelinden duyuru (herkese/bölgeye); tercihle kapatılamaz
-export type NotificationType = "vote" | "poll" | "match" | "offer" | "listing" | "chat" | "dm" | "invite" | "friend" | "announcement";
+// "report": şikayet edene "şikayetin incelendi" (admin çözünce/reddedince); tercihle kapatılamaz
+export type NotificationType = "vote" | "poll" | "match" | "offer" | "listing" | "chat" | "dm" | "invite" | "friend" | "announcement" | "report";
 export type PrefKey = "votes" | "matches" | "offers" | "chat";
 export type Prefs = Record<PrefKey, boolean>;
 
@@ -18,6 +19,7 @@ export const PREF_OF: Record<NotificationType, PrefKey | null> = {
   invite: "chat",
   friend: "chat",
   announcement: null,
+  report: null,
 };
 
 export const PREF_LABEL: Record<PrefKey, { title: string; hint: string }> = {
@@ -435,6 +437,16 @@ export const text = {
     body: truncate(`${inviter} seni “${oneLine(groupName)}” ${kind === "team" ? "takımına" : "grubuna"} davet etti`, 300),
     url: `/sohbet/${threadId}`,
     tag: `invite:${inviteId}`,
+  }),
+  /** Şikayet sonucu: yalnızca şikayet edene (şikayet edilene hiçbir şey gitmez) */
+  reportReviewed: (reportId: string, about: string, resolved: boolean): Content => ({
+    title: "Şikayetin incelendi",
+    body: truncate(
+      `${about} hakkındaki şikayetini inceledik. ${resolved ? "Gerekeni yaptık" : "Kurallara aykırı bir durum bulmadık"}; bildirdiğin için teşekkürler.`,
+      300,
+    ),
+    url: "/bildirimler",
+    tag: `report:${reportId}`,
   }),
 };
 

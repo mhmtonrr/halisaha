@@ -13,7 +13,7 @@ import { MarkRead } from "./MarkRead";
 import { DismissLink } from "./DismissLink";
 import { SwipeRow } from "@/components/SwipeRow";
 
-const ICON: Record<NotificationType, string> = { vote: "how_to_vote", poll: "campaign", match: "sports_soccer", offer: "handshake", listing: "person_search", chat: "forum", dm: "mail", invite: "shield", friend: "waving_hand", announcement: "campaign" };
+const ICON: Record<NotificationType, string> = { vote: "how_to_vote", poll: "campaign", match: "sports_soccer", offer: "handshake", listing: "person_search", chat: "forum", dm: "mail", invite: "shield", friend: "waving_hand", announcement: "campaign", report: "flag" };
 
 /** Kartta açık duran satır sayısı; kalanı "daha" altında */
 const VISIBLE = 2;
@@ -191,6 +191,7 @@ export default async function NotificationsPage() {
     }
     if (source.kind === "social") return { name: "Arkadaşlık", href: "/sosyal", mark: <IconMark name="waving_hand" /> };
     if (source.kind === "announcement") return { name: "Duyurular", hint: "Halısaha ekibinden", mark: <IconMark name="campaign" /> };
+    if (source.kind === "report") return { name: "Şikayetlerin", hint: "Halısaha ekibinden", mark: <IconMark name="flag" /> };
     return { name: "Diğer", mark: <IconMark name="notifications" /> };
   }
 

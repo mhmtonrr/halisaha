@@ -11,6 +11,7 @@ const TABS = [
   { href: "/admin/kullanicilar", label: "Kullanıcılar", icon: "group" },
   { href: "/admin/takimlar", label: "Takım/Grup", icon: "shield" },
   { href: "/admin/maclar", label: "Maçlar", icon: "sports_soccer" },
+  { href: "/admin/sikayetler", label: "Şikayetler", icon: "flag" },
   { href: "/admin/geri-bildirim", label: "Geri bildirim", icon: "feedback" },
   { href: "/admin/duyuru", label: "Duyuru", icon: "campaign" },
   { href: "/admin/kayit", label: "Kayıt", icon: "history" },

@@ -22,7 +22,7 @@ export default async function AdminHome() {
   const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const head = { count: "exact" as const, head: true };
 
-  const [users, newUsers, teams, groups, upcoming, voting, weekMatches, feedback, audit] = await Promise.all([
+  const [users, newUsers, teams, groups, upcoming, voting, weekMatches, feedback, reports, audit] = await Promise.all([
     db.from("profiles").select("id", head),
     db.from("profiles").select("id", head).gte("created_at", week),
     db.from("groups").select("id", head).eq("kind", "team").eq("is_temporary", false).is("archived_at", null),
@@ -31,6 +31,7 @@ export default async function AdminHome() {
     db.from("matches").select("id", head).eq("status", "voting"),
     db.from("matches").select("id", head).gte("created_at", week),
     db.from("feedback").select("id", head).eq("status", "yeni"),
+    db.from("reports").select("id", head).eq("status", "yeni"),
     loadAudit(db, 5),
   ]);
   const n = (r: { count: number | null }) => r.count ?? 0;
@@ -44,6 +45,9 @@ export default async function AdminHome() {
         <Stat icon="calendar_month" label="Son 7 gün açılan maç" value={n(weekMatches)} />
         <Link href="/admin/geri-bildirim" className="block rounded-2xl hover:opacity-90">
           <Stat icon="feedback" label="Yeni geri bildirim" value={n(feedback)} />
+        </Link>
+        <Link href="/admin/sikayetler" className="block rounded-2xl hover:opacity-90">
+          <Stat icon="flag" label="Açık şikayet" value={n(reports)} />
         </Link>
       </div>
 

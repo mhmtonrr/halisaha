@@ -14,6 +14,8 @@ import { finalizeMatch, recomputeAll } from "@/lib/finalize";
 import { cancelSnapshot, notifyMatchCancelled, notifyVotingOpened } from "@/lib/match-notify";
 import { announceRole } from "@/lib/membership-notify";
 import { later, notify } from "@/lib/notify";
+import { text } from "@/lib/notify-rules";
+import { REPORT_TARGET_LABEL, type ReportTarget } from "@/lib/reports";
 import { one } from "@/lib/data";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -481,6 +483,64 @@ export async function adminUpdateFeedback(fd: FormData) {
   await logAdmin(user.id, "feedback.update", { type: "feedback", id, label }, details);
   revalidatePath("/admin", "layout");
   done(back, old.status !== status ? `Durum: ${FEEDBACK_STATUS_LABEL[status]}` : "Not kaydedildi");
+}
+
+// ---------------------------------------------------------------------------
+// Şikayetler
+// ---------------------------------------------------------------------------
+
+const REPORT_STATUS_LABEL: Record<string, string> = { yeni: "açık", cozuldu: "çözüldü", reddedildi: "reddedildi" };
+
+/**
+ * Şikayet kararı (çöz/reddet) ve admin notu. Karar kesindir: kapanmış şikayet yeniden açılmaz (not düzenlenebilir).
+ * Açıktan kapanınca yalnızca şikayet edene "Şikayetin incelendi" bildirimi gider; şikayet edilene hiçbir şey gitmez.
+ */
+export async function adminUpdateReport(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "reportId");
+  const rawBack = str(fd, "back");
+  const back = rawBack.startsWith("/admin/sikayetler") ? rawBack : "/admin/sikayetler";
+  const status = str(fd, "status");
+  if (!(status in REPORT_STATUS_LABEL)) fail(back, "Durumu seç");
+  const hasNote = fd.has("note");
+  const note = str(fd, "note");
+  if (note.length > 1000) fail(back, "Not en fazla 1000 karakter olabilir");
+  const { data: old } = await db
+    .from("reports")
+    .select("status, admin_note, reporter_id, target_type, target_label")
+    .eq("id", id)
+    .maybeSingle();
+  if (!old) fail(back, "Şikayet bulunamadı");
+  if (old.status !== "yeni" && status !== old.status) fail(back, "Karar verilmiş şikayet yeniden açılamaz");
+  const newNote = hasNote ? note || null : ((old.admin_note as string | null) ?? null);
+  if (old.status === status && (old.admin_note ?? null) === newNote) done(back, "Değişiklik yok");
+  const closing = old.status === "yeni" && status !== "yeni";
+  const { error } = await db
+    .from("reports")
+    .update({
+      status,
+      admin_note: newNote,
+      ...(closing ? { resolved_at: new Date().toISOString(), resolved_by: user.id } : {}),
+    })
+    .eq("id", id);
+  if (error) fail(back, "Kaydedilemedi");
+
+  const type = old.target_type as ReportTarget;
+  const label = `${REPORT_TARGET_LABEL[type] ?? type}: ${old.target_label}`;
+  const details: Record<string, unknown> = {};
+  if (old.status !== status) details.status = `${REPORT_STATUS_LABEL[old.status as string]} → ${REPORT_STATUS_LABEL[status]}`;
+  if ((old.admin_note ?? null) !== newNote) details.note = newNote ?? "(silindi)";
+  await logAdmin(user.id, "report.update", { type: "report", id, label }, details);
+
+  if (closing && old.reporter_id) {
+    const about = type === "user" || type === "group" ? `“${old.target_label}”` : "Bir mesaj";
+    const content = text.reportReviewed(id, about, status === "cozuldu");
+    later(async () => {
+      await notify([old.reporter_id as string], "report", content);
+    });
+  }
+  revalidatePath("/admin", "layout");
+  done(back, closing ? `Şikayet ${REPORT_STATUS_LABEL[status]}; şikayet edene bildirildi` : "Not kaydedildi");
 }
 
 // ---------------------------------------------------------------------------

@@ -37,6 +37,7 @@ const ACTION_LABEL: Record<string, string> = {
   "match.reset": "Sonuç sıfırlandı",
   "feedback.update": "Geri bildirim güncellendi",
   "announcement.send": "Duyuru gönderildi",
+  "report.update": "Şikayet güncellendi",
 };
 
 const TARGET_LABEL: Record<string, string> = {

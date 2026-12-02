@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { adminDeleteUser, clearCardName, clearCardPhoto, suspendUser, unsuspendUser } from "@/lib/admin-actions";
 import { one } from "@/lib/data";
+import { REPORT_REASON_LABEL, REPORT_TARGET_LABEL, type ReportReason, type ReportTarget } from "@/lib/reports";
 import { ROLE_LABEL, type GroupKind, type Role } from "@/lib/teams-data";
 import { Badge, Card, SectionTitle } from "@/components/ui";
 import { Avatar } from "@/components/Avatar";
@@ -33,6 +34,7 @@ function Reason() {
 
 const FEEDBACK_CATEGORY: Record<string, string> = { hata: "Hata", oneri: "Öneri", genel: "Genel" };
 const FEEDBACK_STATUS: Record<string, string> = { yeni: "Yeni", okundu: "Okundu", cozuldu: "Çözüldü" };
+const REPORT_STATUS: Record<string, string> = { yeni: "Açık", cozuldu: "Çözüldü", reddedildi: "Reddedildi" };
 
 /** Kullanıcı detayı: hesap bilgisi, üyelikler, kart, geri bildirimleri ve yönetim işlemleri */
 
@@ -47,7 +49,7 @@ export default async function AdminUserPage({
   const { db, user: me } = await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const [{ data: profile }, { data: auth }, { data: rating }, { data: members }, { data: isAdmin }, feedback] = await Promise.all([
+  const [{ data: profile }, { data: auth }, { data: rating }, { data: members }, { data: isAdmin }, feedback, reports] = await Promise.all([
     db
       .from("profiles")
       .select("display_name, card_name, photo_url, city, district, birth_date, preferred_position, created_at, onboarded_at")
@@ -67,7 +69,22 @@ export default async function AdminUserPage({
       .eq("user_id", id)
       .order("created_at", { ascending: false })
       .limit(5),
+    db
+      .from("reports")
+      .select("id, target_type, reason, details, message_body, status, created_at", { count: "exact" })
+      .eq("target_user_id", id)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
+  const reportRows = (reports.data ?? []) as {
+    id: string;
+    target_type: ReportTarget;
+    reason: ReportReason;
+    details: string | null;
+    message_body: string | null;
+    status: string;
+    created_at: string;
+  }[];
   const feedbackRows = (feedback.data ?? []) as { id: string; category: string; message: string; status: string; created_at: string }[];
   if (!profile) notFound();
 
@@ -158,6 +175,34 @@ export default async function AdminUserPage({
                   <span className="ml-auto text-muted">{longDate(f.created_at)}</span>
                 </p>
                 <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words">{f.message}</p>
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
+
+      {reportRows.length > 0 && (
+        <>
+          <SectionTitle
+            action={
+              <Link href={`/admin/sikayetler?durum=tumu&kisi=${id}`} className="text-sm text-primary">
+                Tümü
+              </Link>
+            }
+          >
+            {`Hakkındaki şikayetler (${reports.count ?? reportRows.length})`}
+          </SectionTitle>
+          <Card className="divide-y divide-line p-0">
+            {reportRows.map((r) => (
+              <div key={r.id} className="px-4 py-2.5 text-sm">
+                <p className="flex items-center gap-2 text-xs text-on-surface-variant">
+                  <span>{REPORT_TARGET_LABEL[r.target_type] ?? r.target_type}</span>·<span>{REPORT_STATUS[r.status] ?? r.status}</span>
+                  <span className="ml-auto text-muted">{longDate(r.created_at)}</span>
+                </p>
+                <p className="mt-0.5 font-semibold">{REPORT_REASON_LABEL[r.reason] ?? r.reason}</p>
+                {(r.message_body || r.details) && (
+                  <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words text-on-surface-variant">{r.message_body ?? r.details}</p>
+                )}
               </div>
             ))}
           </Card>

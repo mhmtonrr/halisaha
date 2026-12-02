@@ -12,16 +12,18 @@ export interface NotificationItem {
   group_name?: string | null;
 }
 
-/** Bildirimin geldiği yer: takım/grup, birebir konuşma, arkadaşlık, duyuru veya diğer */
+/** Bildirimin geldiği yer: takım/grup, birebir konuşma, arkadaşlık, duyuru, şikayet sonucu veya diğer */
 export type Source =
   | { kind: "group"; id: string }
   | { kind: "dm"; id: string }
   | { kind: "social" }
   | { kind: "announcement" }
+  | { kind: "report" }
   | { kind: "other" };
 
 export function sourceOf(n: Pick<NotificationItem, "type" | "url" | "group_id">): Source {
   if (n.type === "announcement") return { kind: "announcement" };
+  if (n.type === "report") return { kind: "report" };
   if (n.group_id) return { kind: "group", id: n.group_id };
   const group = n.url.match(/^\/g\/([0-9a-f-]{36})/i);
   if (group) return { kind: "group", id: group[1] };
