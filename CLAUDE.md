@@ -15,6 +15,11 @@ Büyük tasarım kararlarını kodlamadan önce kullanıcıyla netleştir; küç
    Hepsini aynı işte tutarlı güncelle. Kapsam dışına taşan etki varsa (başka özellik, veri göçü) yapmadan önce söyle. Bitince yanıtta tek satır: "Etkilenen: …".
 3. **Parçalama**: iş 5+ dosyaya, veya migration + UI + test birlikte dokunuyorsa kullanıcıya parçaları öner (örn. 1 veri/DB, 2 UI, 3 test), her parça sonunda commit (push kural 8); hepsini tek seferde yapma.
 4. **/clear uyarısı**: konu değişince, bir parça commit edilince, veya bağlam şiştiğinde (çok dosya okundu / uzun build-test çıktısı gördün) "şimdi /clear at" diye açıkça söyle. Gereksiz yere clear önerme.
+   **Clear demeden önce devir kontrolü** (kullanıcı isteği, 2026-12-02): yeni oturum sadece dosyalardan bilgi alır; şunları kontrol et, eksikse önce tamamla:
+   - Yapılanlar ve kararlar ilgili `docs/` dosyasında, sıradaki iş için gereken ipuçları (hazır olanlar, açık sorular, sıradaki migration no) yazılı mı.
+   - Hafıza notu (ve `MEMORY.md` satırı) güncel durumu ("X bitti, sıradaki Y") gösteriyor mu.
+   - `git status` temiz mi, push bekleyen commit sayısı ne.
+   Sonra yanıtın sonunda: "Devir tamam: …" (tek satır, nereye ne yazıldı) + **"Yeni oturumda yaz:"** ve kullanıcının aynen yapıştıracağı tek cümle (ör. "admin panelinin 5. parçasına geçelim").
 5. **Kapsam**: sadece istenen değişikliği yap (etkilediği yerler dahil, bkz. kural 2); istenmemiş refactor/özellik/doküman ekleme. Ek iş gerekiyorsa önce söyle.
 6. **Keşif**: ilgili dosyaları hedefli oku (`Grep`/`Glob` ile bul, büyük dosyada sadece ilgili satır aralığı); doğru yazmak için gereken tip/fonksiyon/çağıran dosyaya bakmaktan kaçınma. Tüm dizini gezme, `Agent` başlatma, ilgisiz `docs/` dosyası okuma.
 7. **Test sadece istenince** (kullanıcı kararı, 2026-11-26: testler çok zaman alıyor): kullanıcı "test et" demeden e2e, Vitest, `npm run db:check`, `npm run build`, dev sunucu ve ekran görüntüsü **çalıştırma**. Varsayılan doğrulama yalnızca `npx tsc --noEmit && npm run lint` (saniyeler sürer; Vercel build'i lint hatasında durur, 2026-11-30). İstenince sadece ilgili senaryoyu çalıştır, çıktıyı kısalt (`| tail -15`, `grep`).
