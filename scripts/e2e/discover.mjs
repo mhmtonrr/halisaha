@@ -85,7 +85,7 @@ try {
   check("sonuç satırı oyuncu profiline gider", (await body(p)).includes("zeki forvet"));
 
   console.log("Sekmeler ve sıralama");
-  await p.goto(`${BASE}/kesfet?il=Bayburt`);
+  await p.goto(`${BASE}/kesfet?sekme=takim&il=Bayburt`);
   t = await body(p);
   check("1 üyeli takım 'Yeni takımlar' listesinde", t.includes("yeni takımlar") && t.includes("e2e keşfet fk"));
   await p.screenshot({ path: `${SHOTS}/discover-teams.png`, fullPage: true });

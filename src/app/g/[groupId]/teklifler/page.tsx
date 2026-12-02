@@ -57,7 +57,7 @@ export default async function ChallengesPage({
 
       {all.length === 0 && (
         <Card className="text-center text-sm text-muted">
-          Henüz teklif yok. <Link href="/kesfet" className="text-accent">Keşfet</Link> sayfasından bir takım bulup maç teklif edebilirsin.
+          Henüz teklif yok. <Link href="/kesfet?sekme=takim" className="text-accent">Keşfet</Link> sayfasından bir takım bulup maç teklif edebilirsin.
         </Card>
       )}
 

@@ -92,7 +92,7 @@ try {
 
   // Keşfet: il/ilçe filtresi. Keşfet en az 5 hesaplı asıl üyesi olan takımı listeler (MIN_LISTED_MEMBERS, 0037) → 4 üye eklenir
   await admin.from("group_players").insert(users.slice(2).map((u, i) => ({ group_id: groupIds[0], user_id: u.id, display_name: "Üye " + i, position: "MID" })));
-  await P.goto(BASE + "/kesfet"); await P.selectOption('select[name="ilce"]', "Kadıköy"); await P.waitForURL(/ilce=/);
+  await P.goto(BASE + "/kesfet?sekme=takim"); await P.selectOption('select[name="ilce"]', "Kadıköy"); await P.waitForURL(/ilce=/);
   log("keşfet Kadıköy filtresi:", (await P.locator("text=Moda Yıldızları").count()) ? "✓ takım listede" : "HATA");
   await P.selectOption('select[name="ilce"]', "Beşiktaş"); await P.waitForURL(/Be%C5%9Fikta%C5%9F|Beşiktaş/);
   log("keşfet Beşiktaş filtresi:", (await P.locator("text=Moda Yıldızları").count()) === 0 ? "✓ takım listede değil" : "HATA");

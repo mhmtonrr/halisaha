@@ -28,7 +28,8 @@ export default async function DiscoverPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
-  const players = sp.sekme === "oyuncu";
+  // Varsayılan sekme Oyuncular (menüde ilk); takımlar ?sekme=takim
+  const players = !sp.sekme || sp.sekme === "oyuncu";
   const { supabase, user } = await requireUser();
   const { data: profile } = await supabase.from("profiles").select("city").eq("id", user.id).single();
 
@@ -171,7 +172,7 @@ function Tabs({ active, city, district }: { active: DiscoverTab; city: string; d
   const region = new URLSearchParams({ il: city, ...(district ? { ilce: district } : {}) }).toString();
   const tab = (key: DiscoverTab, label: string) => (
     <Link
-      href={`/kesfet?${key === "takim" ? "" : `sekme=${key}&`}${region}`}
+      href={`/kesfet?sekme=${key}&${region}`}
       // Sekmelerin verisi ayrı ve ağır: hepsini sayfayla yüklemek yerine öbürleri arka planda önden yüklenir, tıklayınca anında açılır
       prefetch
       className={cx(

@@ -76,11 +76,11 @@ try {
   await shot(D, "21-takim-disaridan");
 
   // 4) Keşfet: en az 5 oyuncusu olan takım sıralamaya girer (MIN_LISTED_MEMBERS); azı "Yeni takımlar"da
-  await D.goto(BASE + "/kesfet");
+  await D.goto(BASE + "/kesfet?sekme=takim");
   check("3 oyunculu takım sıralamada yok, 'Yeni takımlar'da var", (await D.locator("ol >> text=Kadıköy Kartalları").count()) === 0 && (await D.locator("text=Kadıköy Kartalları").count()) > 0);
   // Misafirler sayılmaz; hesabı olan iki üye daha eklenir
   await admin.from("group_players").insert(users.slice(3).map((u) => ({ group_id: teamId, user_id: u.id, display_name: u.name, position: "MID" })));
-  await D.goto(BASE + "/kesfet"); await shot(D, "22-kesfet");
+  await D.goto(BASE + "/kesfet?sekme=takim"); await shot(D, "22-kesfet");
   check("5 oyuncuya çıkınca Keşfet sıralamasına girer", (await D.locator("ol >> text=Kadıköy Kartalları").count()) > 0);
 } catch (e) {
   console.log("  ✗ ÇÖKTÜ:", e?.message ?? e);

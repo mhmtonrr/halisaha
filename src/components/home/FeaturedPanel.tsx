@@ -235,7 +235,7 @@ export function FeaturedPanel({ initial, ...own }: Viewer & { initial: Featured 
       </SectionTitle>
       {failed && <ErrorNote message="Bölge yüklenemedi, tekrar dene." />}
       <div aria-busy={pending} className={cx("transition-opacity", pending && "opacity-50")}>
-        <SubTitle icon="military_tech" iconClass="text-gold-1" href={`/kesfet?${region}`}>
+        <SubTitle icon="military_tech" iconClass="text-gold-1" href={`/kesfet?${region}&sekme=takim`}>
           Takımlar
         </SubTitle>
         <TeamsTabs f={f} where={where} v={v} />

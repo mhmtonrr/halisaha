@@ -24,7 +24,7 @@ export function DiscoverForm({
 }) {
   return (
     <form className="space-y-2" action="/kesfet">
-      {tab !== "takim" && <input type="hidden" name="sekme" value={tab} />}
+      <input type="hidden" name="sekme" value={tab} />
       <RegionSelect
         key={`${city}-${district ?? ""}`}
         cityName="il"

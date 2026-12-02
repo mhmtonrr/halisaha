@@ -639,7 +639,7 @@ function FirstSteps({ steps }: { steps: Step[] }) {
       </ol>
       {/* Daha hiçbir yerde değilken: bölgedeki takımlara göz atsın */}
       {current === 0 && (
-        <Link href="/kesfet" className="mt-3 flex items-center justify-center gap-1 text-sm font-semibold text-primary">
+        <Link href="/kesfet?sekme=takim" className="mt-3 flex items-center justify-center gap-1 text-sm font-semibold text-primary">
           <Icon name="explore" className="text-[18px]" />
           Önce bölgendeki takımlara göz at
         </Link>
