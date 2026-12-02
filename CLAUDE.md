@@ -13,15 +13,15 @@ Büyük tasarım kararlarını kodlamadan önce kullanıcıyla netleştir; küç
    **Büyük işlerde** (migration/RLS, puanlama, çok dosyalı özellik) önce kısa plan yaz (etki listesi dahil, bkz. kural 2), onay al, sonra kodla.
 2. **Etki analizi — tutarsızlık bırakma**: bir şeyi değiştirmeden önce nerelere dokunduğunu bul: değişen fonksiyon/bileşen/tip/sütun/metin/rota için `Grep` ile tüm kullanımları, ilgili sorgular, RLS/RPC, testler, `docs/` ve arayüzdeki aynı kavramın diğer yerleri (ör. bir etiketi değiştirince her sayfadaki aynı etiket).
    Hepsini aynı işte tutarlı güncelle. Kapsam dışına taşan etki varsa (başka özellik, veri göçü) yapmadan önce söyle. Bitince yanıtta tek satır: "Etkilenen: …".
-3. **Parçalama**: iş 5+ dosyaya, veya migration + UI + test birlikte dokunuyorsa kullanıcıya parçaları öner (örn. 1 veri/DB, 2 UI, 3 test), her parça sonunda commit+push; hepsini tek seferde yapma.
-4. **/clear uyarısı**: konu değişince, bir parça commit+push edilince, veya bağlam şiştiğinde (çok dosya okundu / uzun build-test çıktısı gördün) "şimdi /clear at" diye açıkça söyle. Gereksiz yere clear önerme.
+3. **Parçalama**: iş 5+ dosyaya, veya migration + UI + test birlikte dokunuyorsa kullanıcıya parçaları öner (örn. 1 veri/DB, 2 UI, 3 test), her parça sonunda commit (push kural 8); hepsini tek seferde yapma.
+4. **/clear uyarısı**: konu değişince, bir parça commit edilince, veya bağlam şiştiğinde (çok dosya okundu / uzun build-test çıktısı gördün) "şimdi /clear at" diye açıkça söyle. Gereksiz yere clear önerme.
 5. **Kapsam**: sadece istenen değişikliği yap (etkilediği yerler dahil, bkz. kural 2); istenmemiş refactor/özellik/doküman ekleme. Ek iş gerekiyorsa önce söyle.
 6. **Keşif**: ilgili dosyaları hedefli oku (`Grep`/`Glob` ile bul, büyük dosyada sadece ilgili satır aralığı); doğru yazmak için gereken tip/fonksiyon/çağıran dosyaya bakmaktan kaçınma. Tüm dizini gezme, `Agent` başlatma, ilgisiz `docs/` dosyası okuma.
 7. **Test sadece istenince** (kullanıcı kararı, 2026-11-26: testler çok zaman alıyor): kullanıcı "test et" demeden e2e, Vitest, `npm run db:check`, `npm run build`, dev sunucu ve ekran görüntüsü **çalıştırma**. Varsayılan doğrulama yalnızca `npx tsc --noEmit && npm run lint` (saniyeler sürer; Vercel build'i lint hatasında durur, 2026-11-30). İstenince sadece ilgili senaryoyu çalıştır, çıktıyı kısalt (`| tail -15`, `grep`).
-8. **Commit/push** yalnızca iş bitince ve tek seferde; düzeltme için ek commit yerine mümkünse bitirmeden düzelt.
+8. **Commit/push** (kullanıcı kararı, 2026-12-02: her push canlı build alıyor, küçük işler biriktirilir): iş bitince **yerelde commit** at, **push etme**; yanıtta tek satır "commit edildi, push bekliyor (N commit)". Push yalnızca kullanıcı "yayınla/push et" deyince veya telefonda hemen görmesi gerektiğini söyleyince, biriken commit'lerle tek seferde. İstisna: canlıya migration uygulandıysa ilgili kod hemen push edilir (şema/kod uyumu). Düzeltme için ek commit yerine mümkünse bitirmeden düzelt.
 9. **Yanıtlar kısa**: ne yapıldı + tek paragraf; kod/dosya listesini tekrar etme. Seçenek yığma, öneri ver.
 10. Bu kurallar değişecekse (kullanıcı isterse) burayı güncelle; yeni oturumda tekrar sorma.
-11. **Yayında şeffaflık** (kural 7 ile): `main`e push = canlı yayın; test istenmediyse push yine yapılır ama yanıtta tek satırla "test edilmedi" de. Riskli işte (migration/RLS, yetki, akış) "istersen test edeyim" diye öner, kendiliğinden çalıştırma. Yeni migration için `scripts/db-checks/` kontrolü de istenince yazılır.
+11. **Yayında şeffaflık** (kural 7 ile): `main`e push = canlı yayın (push zamanı kural 8'e göre); test istenmediyse push yine yapılır ama yanıtta tek satırla "test edilmedi" de. Riskli işte (migration/RLS, yetki, akış) "istersen test edeyim" diye öner, kendiliğinden çalıştırma. Yeni migration için `scripts/db-checks/` kontrolü de istenince yazılır.
 12. **Öneriler** (kullanıcı isteği, 2026-11-23): görev bitince (veya görevi alıp plan yazarken) yanıtın sonuna kısa bir **"Öneriler"** bölümü ekle:
     - **Sıradaki**: yol haritasına/bekleyen işlere göre mantıklı sonraki 1-2 adım.
     - **Önerilen düzeltmeler**: iş sırasında fark ettiğin hata, tutarsızlık, eksik test/doküman, güvenlik/hız riski (dosya:satır ile).
@@ -137,4 +137,4 @@ Ertelenenlerin ve sıradaki işlerin tam listesi: `docs/yayin-sonrasi.md`.
 
 ## Git
 
-`main`'e doğrudan commit + push (kullanıcının akışı bu). Riskli işlerde (migration, akış/yetki değişikliği) ayrı dala push edip Vercel önizleme adresinde denemeyi öner, sonra `main`'e al. Commit mesajları Türkçe, ne ve neden.
+`main`'e doğrudan commit; push biriktirilip kullanıcı isteyince tek seferde (kural 8). **Uygulama açılınca** akış değişir: `dev` dalında çalış, Vercel önizleme adresinde dene, sonra `main`'e al (migration'lar o geçişte uygulanır). Riskli işlerde (migration, akış/yetki değişikliği) ayrı dala push edip Vercel önizleme adresinde denemeyi öner, sonra `main`'e al. Commit mesajları Türkçe, ne ve neden.
