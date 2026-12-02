@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { ClosedMatchRow, type ClosedMatch } from "@/components/group/ClosedMatchRow";
 import { ShowMoreList } from "@/components/ShowMoreList";
 import { Header } from "@/components/ui";
-import { loadTeamMatches } from "@/lib/team-stats-data";
+import { closedRows, loadTeamMatches } from "@/lib/team-stats-data";
 
 // Grup/takımın tamamlanmış tüm maçları (en yeni önce); görünürlük RLS'te (grup sayfasıyla aynı)
 export default async function AllMatchesPage({ params }: { params: Promise<{ groupId: string }> }) {
@@ -25,9 +25,7 @@ export default async function AllMatchesPage({ params }: { params: Promise<{ gro
   // Takım dışındakine maç tablosu kapalı (0073): skorlar vitrin fonksiyonundan
   const matches: ClosedMatch[] =
     group.kind === "team" && !isMember
-      ? (await loadTeamMatches(supabase, groupId))
-          .filter((m) => !m.voting)
-          .map((m) => ({ id: m.id, played_at: m.playedAt, venue: m.venue, score_a: m.scoreFor, score_b: m.scoreAgainst, kind: "external", opponent_name: m.opponentName }))
+      ? closedRows(await loadTeamMatches(supabase, groupId))
       : ((rows ?? []) as ClosedMatch[]);
 
   return (

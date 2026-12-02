@@ -18,7 +18,7 @@ import { InviteLink } from "./InviteLink";
 import { blockTeam, openDm, regenerateInvite } from "@/lib/actions";
 import { countIncoming } from "@/lib/challenges-data";
 import { recordOf } from "@/lib/team-stats";
-import { loadTeamMatches } from "@/lib/team-stats-data";
+import { closedRows, loadTeamMatches } from "@/lib/team-stats-data";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { ShowMoreList } from "@/components/ShowMoreList";
 import { ClosedMatchRow } from "@/components/group/ClosedMatchRow";
@@ -142,9 +142,7 @@ export default async function GroupPage({
   // Takım dışındakine maç tablosu kapalı (0073): son maç skorları vitrin fonksiyonundan
   const closed =
     isTeam && !isMember
-      ? teamMatches
-          .filter((m) => !m.voting)
-          .map((m) => ({ id: m.id, played_at: m.playedAt, venue: m.venue, score_a: m.scoreFor, score_b: m.scoreAgainst, kind: "external", opponent_name: m.opponentName }))
+      ? closedRows(teamMatches)
       : (matches ?? []).filter((m) => m.status === "closed");
   const recent = closed.slice(0, 20);
   // 20'den fazla tamamlanmış maç varsa "Tüm maçlar" sayfasına bağlantı (sorgu son 50 maçı okur)
@@ -402,14 +400,16 @@ export default async function GroupPage({
 
       {staff.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {staff.map((p) => (
-            <Link key={p.id} href={`/g/${groupId}/p/${p.id}`}>
-              <Badge tone={p.role === "captain" ? "warn" : "default"}>
+          {staff.map((p) => {
+            const badge = (
+              <Badge key={p.id} tone={p.role === "captain" ? "warn" : "default"}>
                 {p.role === "captain" && <Icon name={isTeam ? "military_tech" : "star"} fill className="text-[14px]" />}
                 {labels[p.role as Role]}: {p.display_name}
               </Badge>
-            </Link>
-          ))}
+            );
+            // Takım dışındakine vitrin: rozet bağlantısız
+            return me ? <Link key={p.id} href={`/g/${groupId}/p/${p.id}`}>{badge}</Link> : badge;
+          })}
         </div>
       )}
 

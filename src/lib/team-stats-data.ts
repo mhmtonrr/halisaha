@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "@/lib/data";
 import type { StatMatch } from "@/lib/team-stats";
+import type { ClosedMatch } from "@/components/group/ClosedMatchRow";
 
 export interface TeamMatch extends StatMatch {
   venue: string | null;
@@ -29,4 +30,11 @@ export async function loadTeamMatches(supabase: SupabaseClient, groupId: string)
       opponentName: m.opponent_name as string | null,
     }))
     .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.id.localeCompare(a.id));
+}
+
+/** Takım dışındakine son maç satırları (vitrin, 0073): sadece kapanmış maçlar, sıra korunur */
+export function closedRows(matches: TeamMatch[]): ClosedMatch[] {
+  return matches
+    .filter((m) => !m.voting)
+    .map((m) => ({ id: m.id, played_at: m.playedAt, venue: m.venue, score_a: m.scoreFor, score_b: m.scoreAgainst, kind: "external", opponent_name: m.opponentName }));
 }
