@@ -146,8 +146,9 @@ try {
   check("herkese açıkken yabancı istatistikleri görür", has(await text(cP), "Form ve performans"));
   await cP.goto(`${BASE}/oyuncu/${a.id}?sekme=maclar`);
   t = await text(cP);
-  check("maç geçmişinde özel grup adı 'Özel grup' olarak gizli", has(t, "Özel grup") && !has(t, "E2E Özel Grup") && has(t, "E2E Takım"));
-  check("özel grup maçı yabancı için bağlantı değil, takım maçı bağlantı", (await cP.locator(`a[href^="/g/${G}/m/"]`).count()) === 0 && (await cP.locator(`a[href^="/g/${T}/m/"]`).count()) === 1);
+  check("maç geçmişinde özel grup adı 'Özel grup' olarak gizli", has(t, "Özel grup") && !has(t, "E2E Özel Grup"));
+  // Takım gizliliği (2026-12-02): başkasının profilinde takım maçları sadece o takımın üyesine listelenir
+  check("takım maçı yabancıya listelenmez, özel grup maçı bağlantı değil", !has(t, "E2E Takım") && (await cP.locator(`a[href^="/g/${G}/m/"], a[href^="/g/${T}/m/"]`).count()) === 0);
   await cP.screenshot({ path: `${SHOTS}/100-profil-acik-maclar.png`, fullPage: true });
 
   // 4) Kendi profilime /oyuncu/ ile gidince /profil'e döner; geçersiz kimlik 404

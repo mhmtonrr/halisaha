@@ -207,7 +207,7 @@ try {
   check("oyuncuda diziliş düzenleme yok", (await A2.locator(radios).count()) === 0 && (await A2.locator('#dizilis input[name="lineup"]').count()) === 0);
   check("rakip oyuncu karşı takımın maç sayfasında da kadroyu görür", await bothSides(B2, teamA, mA, "E2E Kartallar", "1-2-1", "E2E Aslanlar", "2-2"));
   await X.goto(`${BASE}/g/${teamB}/m/${mB}`, { waitUntil: "networkidle" });
-  check("yabancı açık maça giremez (0058)", (await X.locator("text=Bu maça erişimin yok").count()) === 1 && (await X.locator("#dizilis").count()) === 0);
+  check("yabancı açık maça giremez (0058)", (await X.locator("text=/Bu maça erişimin yok|Maç detayları takım oyuncularına açık/").count()) === 1 && (await X.locator("#dizilis").count()) === 0);
   await shot(X, "40b-dizilisler-gorunum");
 
   // 6) Ortak ekran (sonuç formu maç saatinden sonra açılır: iki tarafın maç saati geçmişe alınır)
@@ -286,7 +286,8 @@ try {
   const { data: res } = await admin.from("match_results").select("match_id, is_mvp").in("match_id", [mA, mB]);
   check("iki takımın oyuncuları puanlandı (4 sonuç)", res.length === 4 && res.filter((r) => r.match_id === mA).length === 2);
   await X.goto(`${BASE}/g/${teamA}/m/${mA}`, { waitUntil: "networkidle" });
-  check("kapanmış takım maçını yabancı görür (0058)", (await X.locator("text=Bu maça erişimin yok").count()) === 0 && (await X.locator("text=E2E Aslanlar").count()) > 0);
+  // 0073 takım gizliliği: kapanmış takım maçı da yabancıya kapalı
+  check("kapanmış takım maçını yabancı göremez (0073)", (await X.locator("text=/Bu maça erişimin yok|Maç detayları takım oyuncularına açık/").count()) === 1 && (await X.locator("#dizilis").count()) === 0);
   check("tek maçın adamı (iki takım arasından)", res.filter((r) => r.is_mvp).length <= 1);
 
   // 9) Sonuç: iki takımın puanları, rakip puanlar kendi kartlarını etkilemez
@@ -307,14 +308,15 @@ try {
   check("kadro 8'den az: maç karta işlemedi, kart yazılmadı", skips.every((r) => r.skipped === "roster") && ratedA.length === 0);
 
   // 10) İstatistik: Kartallar 4-2 kazandı
-  await X.goto(`${BASE}/g/${teamA}/istatistik`);
-  check("istatistik herkese açık: 1 maç, 1 galibiyet", (await X.locator("h1:has-text(\"İstatistikler\")").count()) > 0 && (await X.locator("text=Galibiyet %").count()) > 0 && (await X.locator("text=%100").count()) > 0);
-  await X.goto(`${BASE}/g/${teamA}/istatistik?sekme=rakipler`);
-  check("rakipler listesinde Aslanlar", (await X.locator("text=E2E Aslanlar").count()) > 0);
-  await shot(X, "39-istatistik-kartallar");
-  await X.goto(`${BASE}/g/${teamB}/istatistik`);
-  check("Aslanlar: 1 mağlubiyet, rakip Kartallar", (await X.locator("text=E2E Kartallar").count()) > 0 && (await X.locator("text=%0").count()) > 0);
-  await shot(X, "40-istatistik-aslanlar");
+  // 0073: istatistik sadece üyelere; yabancı skoru takım sayfasının vitrininde görür
+  await X.goto(`${BASE}/g/${teamA}/istatistik`, { waitUntil: "networkidle" });
+  check("istatistik yabancıya kilitli", (await X.locator("text=Bu bölüm takım oyuncularına açık").count()) === 1);
+  await X.goto(`${BASE}/g/${teamA}`, { waitUntil: "networkidle" });
+  check("vitrin: son maç vs Aslanlar 4 - 2", (await X.locator("text=vs E2E Aslanlar").count()) > 0 && (await X.locator("text=4 - 2").count()) > 0);
+  await shot(X, "39-vitrin-kartallar");
+  await X.goto(`${BASE}/g/${teamB}`, { waitUntil: "networkidle" });
+  check("vitrin: Aslanlar son maç vs Kartallar 2 - 4", (await X.locator("text=vs E2E Kartallar").count()) > 0 && (await X.locator("text=2 - 4").count()) > 0);
+  await shot(X, "40-vitrin-aslanlar");
 
   // 11) Kapanmış maç iptal edilemez
   const { error: cancelErr } = await admin.rpc("cancel_challenge", { p_challenge_id: ch[0].id });

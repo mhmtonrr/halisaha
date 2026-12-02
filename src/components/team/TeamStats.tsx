@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { blockTeam } from "@/lib/actions";
 import { finalizeExpired } from "@/lib/finalize";
 import { getGroupPlayers, getGroupSummaries, isSquadMember } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
@@ -125,12 +124,6 @@ export async function TeamStats({
 
       {body}
 
-      {!me && (
-        <form action={blockTeam} className="mt-6 text-center">
-          <input type="hidden" name="groupId" value={groupId} />
-          <button className="text-xs text-muted underline">Bu takımı engelle</button>
-        </form>
-      )}
     </main>
   );
 }

@@ -201,7 +201,11 @@ for (const s of ["cancelled", "no_result"]) {
 }
 for (const s of ["played", "voting", "closed"]) {
   await db.exec(`reset role; update matches set status='${s}', score_a=3, score_b=2 where id='${A}'`);
-  ok(`${s} takım maçı herkese açık`, await full(8, A));
+  // 0073: oynanmış takım maçı da takım dışına kapalı; rakip görür, skor vitrin fonksiyonundan
+  ok(`${s} takım maçı yabancıya kapalı, rakip ve üye görür`, (await none(8, A)) && (await full(5, A)) && (await full(2, A)));
+  await as(8);
+  const pub = await q(`select score_a from team_public_results($1) where id=$2`, [T1, A]);
+  ok(`${s}: vitrin skoru ${s === "played" ? "yok (açıklanmadı)" : "var"}`, s === "played" ? pub.length === 0 : pub[0]?.score_a === 3);
 }
 await db.exec(`reset role; insert into match_entries (match_id, user_id, status, source) values ('${A}','${U(8)}','removed','organizer')`);
 ok("çıkarılan, oynanmış maçı da göremez", await none(8, A));

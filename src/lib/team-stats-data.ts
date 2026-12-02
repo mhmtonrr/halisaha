@@ -8,18 +8,13 @@ export interface TeamMatch extends StatMatch {
   voting: boolean;
 }
 
-/** Takımın skoru açıklanmış (oylamada veya kapanmış) rakip maçları, yeniden eskiye. Karne her ekranda bundan hesaplanır. */
+/**
+ * Takımın skoru açıklanmış (oylamada veya kapanmış) rakip maçları, yeniden eskiye. Karne her ekranda bundan hesaplanır.
+ * team_public_results (0073): maç tablosu takım dışına kapalı, skorlar vitrin olarak herkese bu fonksiyondan gelir.
+ */
 export async function loadTeamMatches(supabase: SupabaseClient, groupId: string): Promise<TeamMatch[]> {
-  const rows = await fetchAll((from, to) =>
-    supabase
-      .from("matches")
-      .select("id, played_at, venue, status, score_a, score_b, opponent_name, opponent_group_id")
-      .eq("group_id", groupId)
-      .eq("kind", "external")
-      .in("status", ["voting", "closed"])
-      .order("id")
-      .range(from, to),
-  );
+  type Row = { id: string; played_at: string; venue: string | null; status: string; score_a: number | null; score_b: number | null; opponent_name: string | null; opponent_group_id: string | null };
+  const rows = await fetchAll<Row>((from, to) => supabase.rpc("team_public_results", { p_group: groupId }).order("id").range(from, to));
   return rows
     .map((m) => ({
       id: m.id as string,

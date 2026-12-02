@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { ClosedMatchRow, type ClosedMatch } from "@/components/group/ClosedMatchRow";
 import { ShowMoreList } from "@/components/ShowMoreList";
 import { Header } from "@/components/ui";
+import { loadTeamMatches } from "@/lib/team-stats-data";
 
 // Grup/takımın tamamlanmış tüm maçları (en yeni önce); görünürlük RLS'te (grup sayfasıyla aynı)
 export default async function AllMatchesPage({ params }: { params: Promise<{ groupId: string }> }) {
@@ -10,7 +11,7 @@ export default async function AllMatchesPage({ params }: { params: Promise<{ gro
   const { supabase } = await requireUser();
 
   const [{ data: group }, { data: rows }, { data: isMember }] = await Promise.all([
-    supabase.from("groups").select("id, name").eq("id", groupId).maybeSingle(),
+    supabase.from("groups").select("id, name, kind").eq("id", groupId).maybeSingle(),
     supabase
       .from("matches")
       .select("id, played_at, venue, score_a, score_b, kind, opponent_name")
@@ -21,7 +22,13 @@ export default async function AllMatchesPage({ params }: { params: Promise<{ gro
     supabase.rpc("is_group_member", { p_group_id: groupId }),
   ]);
   if (!group) notFound();
-  const matches = (rows ?? []) as ClosedMatch[];
+  // Takım dışındakine maç tablosu kapalı (0073): skorlar vitrin fonksiyonundan
+  const matches: ClosedMatch[] =
+    group.kind === "team" && !isMember
+      ? (await loadTeamMatches(supabase, groupId))
+          .filter((m) => !m.voting)
+          .map((m) => ({ id: m.id, played_at: m.playedAt, venue: m.venue, score_a: m.scoreFor, score_b: m.scoreAgainst, kind: "external", opponent_name: m.opponentName }))
+      : ((rows ?? []) as ClosedMatch[]);
 
   return (
     <main>

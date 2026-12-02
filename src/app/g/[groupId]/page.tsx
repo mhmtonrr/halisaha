@@ -15,7 +15,7 @@ import { Icon } from "@/components/Icon";
 import { OvrBadge } from "@/components/PlayerCard";
 import { Avatar } from "@/components/Avatar";
 import { InviteLink } from "./InviteLink";
-import { openDm, regenerateInvite } from "@/lib/actions";
+import { blockTeam, openDm, regenerateInvite } from "@/lib/actions";
 import { countIncoming } from "@/lib/challenges-data";
 import { recordOf } from "@/lib/team-stats";
 import { loadTeamMatches } from "@/lib/team-stats-data";
@@ -139,7 +139,13 @@ export default async function GroupPage({
   const ranked = [...members].sort(byRanking);
   const guestRanked = [...guests].sort(byRanking);
   const pendingRivals = new Map(pendingRivalRows.map((r) => [r.match_id, r.name]));
-  const closed = (matches ?? []).filter((m) => m.status === "closed");
+  // Takım dışındakine maç tablosu kapalı (0073): son maç skorları vitrin fonksiyonundan
+  const closed =
+    isTeam && !isMember
+      ? teamMatches
+          .filter((m) => !m.voting)
+          .map((m) => ({ id: m.id, played_at: m.playedAt, venue: m.venue, score_a: m.scoreFor, score_b: m.scoreAgainst, kind: "external", opponent_name: m.opponentName }))
+      : (matches ?? []).filter((m) => m.status === "closed");
   const recent = closed.slice(0, 20);
   // 20'den fazla tamamlanmış maç varsa "Tüm maçlar" sayfasına bağlantı (sorgu son 50 maçı okur)
   const hasMoreClosed = closed.length > recent.length;
@@ -536,6 +542,14 @@ export default async function GroupPage({
             )}
           </Card>
         </>
+      )}
+
+      {/* Takım dışındaki engelleyebilir (eskiden istatistik sayfasındaydı; o sayfa artık üyelere) */}
+      {isTeam && !me && (
+        <form action={blockTeam} className="mt-6 text-center">
+          <input type="hidden" name="groupId" value={groupId} />
+          <button className="text-xs text-muted underline">Bu takımı engelle</button>
+        </form>
       )}
     </main>
   );

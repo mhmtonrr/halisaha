@@ -252,7 +252,8 @@ try {
     await go(q("ozet"));
     same(`karne (${period})`, await readTiles(A), expTiles(ms));
     same(`form, tüm maçlardan (${period})`, await readForm(A), formAll);
-    same(`son maçlar, en yeni 8 (${period})`, await readRecent(A), ms.slice(0, 8).map((m) => m.id));
+    // Liste ilk 3 maçı gösterir, "Daha fazla göster" ile açılır (e8313cb)
+    same(`son maçlar, en yeni 3 (${period})`, await readRecent(A), ms.slice(0, 3).map((m) => m.id));
     check(`oylamadaki maç işaretli (${period})`, (await text()).includes("Oylamada"));
     check(`özet sığıyor (${period})`, !(await fits()), await fits());
     await shot(`ts-${period}-1-ozet`);
@@ -333,19 +334,21 @@ try {
   for (const [label, user, expected] of [["yetkili (admin)", ub, 1], ["organizatör", uc, 0], ["üye", ud, 0], ["yabancı", uz, 0], ["ayrılan", ul, 0]]) {
     const page = await open(user);
     const r = await page.goto(url(G, "?sekme=rakipler"), { waitUntil: "networkidle" });
-    check(`${label}: sayfa açık`, r.status() === 200 && (await page.locator('ul[aria-label="Rakipler"] > li').count()) === 3);
-    check(`${label}: rövanş ${expected ? "var" : "yok"}`, (await page.locator(offer).count()) === expected);
-    const block = await page.locator('button:has-text("Bu takımı engelle")').count();
-    check(`${label}: engelle düğmesi ${[uz, ul].includes(user) ? "var" : "yok"}`, block === ([uz, ul].includes(user) ? 1 : 0));
+    const outsider = [uz, ul].includes(user);
+    if (outsider) {
+      // Takım gizliliği (2026-12-02): istatistikler sadece üyelere; dışarıdakine takım sayfasında G/B/M ve engelle düğmesi
+      check(`${label}: istatistik kilitli`, (await page.locator("body").innerText()).includes("Bu bölüm takım oyuncularına açık"));
+      await page.goto(`${BASE}/g/${G}`, { waitUntil: "networkidle" });
+      check(`${label}: takım sayfasında engelle düğmesi var`, (await page.locator('button:has-text("Bu takımı engelle")').count()) === 1);
+    } else {
+      check(`${label}: sayfa açık`, r.status() === 200 && (await page.locator('ul[aria-label="Rakipler"] > li').count()) === 3);
+      check(`${label}: rövanş ${expected ? "var" : "yok"}`, (await page.locator(offer).count()) === expected);
+    }
     if (user === uz) {
-      await go("", G, page);
-      same("yabancı aynı karneyi görür", await readTiles(page), expTiles(matches));
-      await go("?sekme=rekorlar", G, page);
-      same("yabancı aynı rekorları görür", await readCards(page), expRecords(matches, members));
-      await go("?sekme=oyuncular", G, page);
-      same("yabancı aynı tabloyu görür", sortRows(await readTable(page)), sortRows(expTable));
+      // uz rakip takımın (Aslanlar) kaptanı: Aslanlar'a karşı oynanan maçı görür
       const m = await page.goto(`${BASE}/g/${G}/m/${open_.id}`, { waitUntil: "networkidle" });
-      check("yabancı oylamadaki maçın bağlantısını açabiliyor", m.status() === 200 && !(await page.locator("body").innerText()).includes("Bu maça erişimin yok"));
+      const body = await page.locator("body").innerText();
+      check("rakip kaptan kendi takımına karşı oynanan maçı açabiliyor", m.status() === 200 && !body.includes("erişimin yok") && !body.includes("takım oyuncularına açık"));
     }
     await page.context().close();
   }

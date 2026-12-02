@@ -252,31 +252,26 @@ export default async function MatchPage({
     ]);
   };
   let core = await loadCore();
-  // Çıkarılan / daveti iptal edilen kişiye satır dönmez (0056)
-  if (!core[0].data) return <NoMatchAccess title="Maç" />;
+  // Satır dönmezse: çıkarılan / daveti iptal edilen (0056) ya da takım dışındaki (0073: takım maçı sadece üyeye, maçla
+  // ilgiliye ve rakip takıma; skor ve G/B/M takım sayfasında herkese açık)
+  if (!core[0].data) {
+    const [, , , , { data: grp }, , { data: entry }, { data: member }] = core;
+    return grp?.kind === "team" && !member && !entry ? (
+      <NoMatchAccess
+        title="Maç"
+        back={`/g/${groupId}`}
+        text={{ head: "Maç detayları takım oyuncularına açık", body: "Skor ve takım puanı takım sayfasında herkese açık; kadro, diziliş ve oylama sadece takımda ve maçta olanlara görünür." }}
+      />
+    ) : (
+      <NoMatchAccess title="Maç" />
+    );
+  }
   // Süresi dolan oylama kapanınca maç ve kartlar değişir: yalnızca o zaman yeniden okunur (önbelleksiz istemciyle,
   // yoksa Next aynı çizimdeki ilk yanıtı verir ve sayfa "Oylama" gösterir)
   if (core[0].data.status === "voting" && (await finalizeExpired(groupId)) > 0) core = await loadCore(await createFreshClient());
   const [{ data: match }, roster, allPlayers, { data: canManage }, { data: myTeam }, { data: isAdmin }, { data: myEntry }, { data: isMember }] = core;
   if (!match) notFound();
   const me = roster.find((r) => r.userId === user.id);
-  // Takım maçının detayı takım dışına kapalı (kullanıcı kararı 2026-12-02; skor/istatistik yine herkese açık):
-  // üye, yöneten, kaydı/kadrosu olan ve eşleşmiş rakip takımın üyesi görür. Açık maçlar zaten RLS'te ilgililere
-  // kısıtlı (0058; açık ilandan gelen başvuru yapabilmeli), bu yüzden kontrol oynanmış maçlarda
-  const playedStatus = match.status === "played" || match.status === "voting" || match.status === "closed";
-  if (playedStatus && !isMember && myTeam?.kind === "team" && !canManage && !myEntry && !me) {
-    const { data: rival } = match.opponent_group_id
-      ? await supabase.rpc("is_group_member", { p_group_id: match.opponent_group_id })
-      : { data: false };
-    if (!rival)
-      return (
-        <NoMatchAccess
-          title="Maç"
-          back={`/g/${groupId}`}
-          text={{ head: "Maç detayları takım oyuncularına açık", body: "Skor ve takım istatistikleri takım sayfasında herkese açık; kadro, diziliş ve oylama sadece takımda ve maçta olanlara görünür." }}
-        />
-      );
-  }
   const players = allPlayers.filter((p) => !p.left_at);
   const myTeamName = myTeam?.name ?? "Biz";
   const planned = match.status === "planned";
