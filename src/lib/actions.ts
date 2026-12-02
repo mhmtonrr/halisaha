@@ -627,6 +627,26 @@ export async function decideWithdrawal(fd: FormData) {
 }
 
 /**
+ * Hesabı kalıcı olarak sil ("SİL" yazarak onaylanır). Kurallar `delete_my_account` RPC'sinde: kaptanlık en yetkili
+ * üyeye geçer, tek başına kalınan grup/takım kaldırılır, geçmiş maçlarda ad "Silinmiş oyuncu" olur, auth hesabı silinir.
+ */
+export async function deleteAccount(fd: FormData) {
+  const { supabase, user } = await requireUser();
+  const back = "/profil/ayarlar/guvenlik";
+  if (str(fd, "confirm").trim().toLocaleUpperCase("tr") !== "SİL") fail(back, "Onaylamak için kutuya SİL yaz");
+  const { data: heirs, error } = await supabase.rpc("delete_my_account");
+  if (error) fail(back, rpcMessage(error, "Hesap silinemedi"));
+  for (const id of (heirs as string[] | null) ?? []) announceRole(id, user.id);
+  later(async () => {
+    await createAdminClient().storage.from("avatars").remove([cardPhotoPath(user.id)]);
+  });
+  // Hesap gittiği için sunucuya çıkış isteği atmadan sadece çerezler temizlenir
+  await supabase.auth.signOut({ scope: "local" });
+  revalidatePath("/", "layout");
+  redirect("/login?silindi=1");
+}
+
+/**
  * Kendi isteğiyle gruptan/takımdan ayrıl. Geçmiş (maçlar, oylar, rating) korunur; gelecekteki maçlardan ve açık
  * çağrılardan çıkarılır. Kaptan önce devretmeli; oylaması süren maçı olan bekler (kurallar veritabanında).
  */

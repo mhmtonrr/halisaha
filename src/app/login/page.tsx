@@ -66,9 +66,9 @@ async function previewText(next: string): Promise<[string, string]> {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; silindi?: string }>;
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, silindi } = await searchParams;
   // Zaten giriş yapmışsa giriş ekranını gösterme
   const user = await getAuthUser();
   if (user) redirect(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
@@ -82,6 +82,9 @@ export default async function LoginPage({
         <h1 className="font-display text-3xl font-black tracking-tight">Halısaha</h1>
         <p className="mt-2 text-on-surface-variant">Maçtan sonra puanla, kartını büyüt, takımları adil kur.</p>
       </div>
+      {silindi && (
+        <p className="mb-4 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-center text-sm">Hesabın ve kişisel verilerin silindi. Görüşmek üzere!</p>
+      )}
       <LoginForm next={next?.startsWith("/") ? next : "/"} initialError={error} />
       <p className="mt-6 text-center text-xs text-on-surface-variant">
         Devam ederek{" "}
