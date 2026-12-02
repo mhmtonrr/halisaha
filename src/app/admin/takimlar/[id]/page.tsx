@@ -16,20 +16,11 @@ import { Icon } from "@/components/Icon";
 import { RegionSelect } from "@/components/RegionSelect";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Flash, longDate } from "../../flash";
+import { MATCH_STATUS_LABEL } from "../../maclar/status";
 
 const fieldCls =
   "mt-1 min-h-11 w-full rounded-xl border border-line bg-surface-low px-3 text-sm text-on-surface outline-none focus:border-primary";
 
-/** Maç durumlarının Türkçesi (sayım satırı için) */
-const STATUS_LABEL: Record<string, string> = {
-  gathering: "toplanıyor",
-  planned: "planlı",
-  played: "skor bekliyor",
-  voting: "oylamada",
-  closed: "kapandı",
-  cancelled: "iptal",
-  no_result: "sonuçsuz",
-};
 const OPEN_STATUSES = ["gathering", "planned", "played", "voting"];
 const ROLE_ORDER: Record<string, number> = { captain: 0, admin: 1, organizer: 2, member: 3 };
 
@@ -234,10 +225,20 @@ export default async function AdminGroupPage({
         hesaplı üye ayrılmış sayılır (geçmişi kalır); misafir silinir.
       </p>
 
-      <SectionTitle>Maçlar</SectionTitle>
+      <SectionTitle
+        action={
+          matches?.length ? (
+            <Link href={`/admin/maclar?q=${encodeURIComponent(group.name)}`} className="text-xs text-primary">
+              Maçları gör
+            </Link>
+          ) : undefined
+        }
+      >
+        Maçlar
+      </SectionTitle>
       <Card className="text-sm text-on-surface-variant">
         {matches?.length
-          ? [...counts].map(([s, n]) => `${n} ${STATUS_LABEL[s] ?? s}`).join(" · ")
+          ? [...counts].map(([s, n]) => `${n} ${(MATCH_STATUS_LABEL[s] ?? s).toLocaleLowerCase("tr")}`).join(" · ")
           : "Henüz maçı yok."}
       </Card>
 

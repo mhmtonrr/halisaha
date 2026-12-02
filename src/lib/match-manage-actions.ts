@@ -9,6 +9,7 @@ import { text } from "@/lib/notify-rules";
 import { groupMemberIds, groupName } from "@/lib/recipients";
 import { POSITIONS, type Position } from "@/lib/data";
 import { matchWhen } from "@/lib/match-rules";
+import { cancelSnapshot, notifyMatchCancelled, notifyRivalDropped } from "@/lib/match-notify";
 import { splitTeams } from "@/lib/actions";
 import { extractInviteCode } from "@/lib/invite";
 
@@ -483,11 +484,6 @@ async function otherSide(admin: Admin, challengeId: string, matchId: string) {
   const { data } = await admin.from("matches").select("id, group_id, created_by").eq("challenge_id", challengeId).neq("id", matchId).maybeSingle();
   return data as { id: string; group_id: string; created_by: string | null } | null;
 }
-async function notifyRivalDropped(other: { id: string; group_id: string; created_by: string | null }, fromGroupId: string, actor: string) {
-  const admin = createAdminClient();
-  const users = await managerIds(admin, other.group_id, other.created_by);
-  await notify(users, "match", text.rivalDropped(await groupName(admin, fromGroupId), other.group_id, other.id), { excludeUserId: actor });
-}
 
 /** Kesinleşmeden rakibi bırak: iki maç da kadrosuyla "rakipsiz toplanıyor" kalır */
 export async function dropRival(fd: FormData) {
@@ -498,7 +494,7 @@ export async function dropRival(fd: FormData) {
   const other = before?.challenge_id ? await otherSide(admin, before.challenge_id, matchId) : null;
   const { error } = await supabase.rpc("drop_rival", { p_match: matchId });
   if (error) fail(back, rpcMessage(error, "Rakip bırakılamadı"));
-  if (other) later(() => notifyRivalDropped(other, groupId, user.id));
+  if (other) later(() => notifyRivalDropped(admin, other, groupId, user.id));
   revalidatePath(`/g/${groupId}`);
   revalidatePath("/");
   done(back, "rakip-birakildi");
@@ -509,23 +505,11 @@ export async function cancelMatch(fd: FormData) {
   const { supabase, user } = await requireUser();
   const { groupId, matchId, back } = ids(fd);
   const admin = createAdminClient();
-  const before = await matchInfo(admin, matchId);
-  // Toplanan bağlı maçta yalnızca bizimki iptal olur; rakip eşleşmeden ayrılmış sayılır
-  const other = before?.challenge_id && before.status === "gathering" ? await otherSide(admin, before.challenge_id, matchId) : null;
+  // Bildirim alıcıları iptalden önce okunur (toplanan bağlı maçta rakip bağı kopar)
+  const snap = await cancelSnapshot(admin, matchId);
   const { error } = await supabase.rpc("cancel_match", { p_match: matchId, p_reason: str(fd, "reason").slice(0, 200) || null });
   if (error) fail(back, rpcMessage(error, "Maç iptal edilemedi"));
-  if (other) later(() => notifyRivalDropped(other, groupId, user.id));
-  later(async () => {
-    if (!before) return;
-    const { data: all } = before.challenge_id && !other
-      ? await admin.from("matches").select("id, group_id, opponent_name").eq("challenge_id", before.challenge_id)
-      : { data: [{ id: before.id, group_id: before.group_id, opponent_name: before.opponent_name }] };
-    for (const x of all ?? []) {
-      const users = await entryUsers(admin, x.id as string, ["in", "reserve", "invited", "pending"]);
-      const content = text.matchCancelled(await groupName(admin, x.group_id as string), x.group_id as string, x.id as string, matchWhen(before.played_at, before.time_tbd), x.opponent_name as string | null);
-      await notify(users, "match", content, { excludeUserId: user.id });
-    }
-  });
+  if (snap) later(() => notifyMatchCancelled(admin, snap, user.id));
   revalidatePath(`/g/${groupId}`);
   revalidatePath("/");
   done(back, "iptal");

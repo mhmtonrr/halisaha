@@ -31,6 +31,10 @@ const ACTION_LABEL: Record<string, string> = {
   "group.archive": "Arşivlendi",
   "group.delete": "Silindi",
   "group.reopen": "Arşivden çıkarıldı",
+  "match.cancel": "Maç iptal edildi",
+  "match.close_voting": "Oylama kapatıldı",
+  "match.score": "Skor düzeltildi",
+  "match.reset": "Sonuç sıfırlandı",
 };
 
 const TARGET_LABEL: Record<string, string> = {

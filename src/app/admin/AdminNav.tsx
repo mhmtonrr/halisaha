@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin", label: "Pano", icon: "dashboard" },
   { href: "/admin/kullanicilar", label: "Kullanıcılar", icon: "group" },
   { href: "/admin/takimlar", label: "Takım/Grup", icon: "shield" },
+  { href: "/admin/maclar", label: "Maçlar", icon: "sports_soccer" },
   { href: "/admin/kayit", label: "Kayıt", icon: "history" },
 ];
 

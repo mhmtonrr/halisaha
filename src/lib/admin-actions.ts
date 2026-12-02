@@ -10,7 +10,8 @@ import { cardPhotoPath } from "@/lib/card-photo";
 import { logoPath } from "@/lib/crest";
 import { canonicalDistrict, isProvince } from "@/lib/regions";
 import { FEATURED_TAG } from "@/lib/featured-data";
-import { recomputeAll } from "@/lib/finalize";
+import { finalizeMatch, recomputeAll } from "@/lib/finalize";
+import { cancelSnapshot, notifyMatchCancelled } from "@/lib/match-notify";
 import { announceRole } from "@/lib/membership-notify";
 import { later } from "@/lib/notify";
 
@@ -324,4 +325,119 @@ export async function adminReopenGroup(fd: FormData) {
   revalidatePath("/", "layout");
   revalidateTag(FEATURED_TAG);
   done(back, "Yeniden açıldı");
+}
+
+// ---------------------------------------------------------------------------
+// Maçlar (3b). Kurallar 0082'deki fonksiyonlarda; kapanmış maç değişince rating'ler baştan hesaplanır.
+// ---------------------------------------------------------------------------
+
+const matchPage = (id: string) => `/admin/maclar/${id}`;
+
+type Db = Awaited<ReturnType<typeof requireAdmin>>["db"];
+
+/** Denetim kaydı etiketi: "Grup adı · 3 Ara 2026" */
+async function matchRow(db: Db, id: string) {
+  const { data } = await db
+    .from("matches")
+    .select("id, status, score_a, score_b, played_at, group_id, groups!matches_group_id_fkey(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  const g = Array.isArray(data.groups) ? data.groups[0] : data.groups;
+  const date = new Date(data.played_at as string).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Istanbul" });
+  return { ...data, label: `${(g as { name: string } | null)?.name ?? "?"} · ${date}` };
+}
+
+/** Kapanmış maç değişti: tüm rating'ler baştan; olmazsa admin Kullanıcılar sayfasından elle çalıştırır */
+async function recomputeAfterChange(): Promise<string> {
+  try {
+    await recomputeAll();
+    return "rating'ler yeniden hesaplandı";
+  } catch {
+    return "rating'ler yeniden hesaplanamadı: Kullanıcılar sayfasından elle hesapla";
+  }
+}
+
+/** İptal (toplanan/planlı maç; gerekçe zorunlu, maç sayfasında "Yönetim: …" görünür). Katılanlara bildirim gider. */
+export async function adminCancelMatch(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "matchId");
+  const back = matchPage(id);
+  const reason = reasonOf(fd, back);
+  const m = await matchRow(db, id);
+  if (!m) fail("/admin/maclar", "Maç bulunamadı");
+  const snap = await cancelSnapshot(db, id);
+  const { error } = await db.rpc("cancel_match_core", { p_match: id, p_reason: `Yönetim: ${reason}`.slice(0, 200), p_by: user.id });
+  if (error) fail(back, rpcError(error, "Maç iptal edilemedi"));
+  if (snap) later(() => notifyMatchCancelled(db, snap, user.id));
+  await logAdmin(user.id, "match.cancel", { type: "match", id, label: m.label }, { reason });
+  revalidatePath("/", "layout");
+  done(back, "Maç iptal edildi");
+}
+
+/** Oylamayı şimdi kapatır (en az oy şartı ve bağlı maç engeli adminde yok); sonuçlar açıklanır */
+export async function adminCloseVoting(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "matchId");
+  const back = matchPage(id);
+  const m = await matchRow(db, id);
+  if (!m) fail("/admin/maclar", "Maç bulunamadı");
+  if (m.status !== "voting") fail(back, "Maç oylamada değil");
+  let closed = false;
+  try {
+    closed = await finalizeMatch(id);
+  } catch {
+    fail(back, "Oylama kapatılamadı");
+  }
+  if (!closed) fail(back, "Oylama kapatılamadı (veri değişiyor olabilir); tekrar dene");
+  await logAdmin(user.id, "match.close_voting", { type: "match", id, label: m.label });
+  revalidatePath("/", "layout");
+  revalidateTag(FEATURED_TAG);
+  done(back, "Oylama kapandı, sonuçlar açıklandı");
+}
+
+/**
+ * Skor düzeltme: oylamadaki/kapanmış maçta skor (bağlı maçta iki taraf); kapanmışta rating'ler baştan hesaplanır.
+ * Bağlı maç skor bekliyor veya uyuşmuyorsa iki tarafın skorunu yazıp oylamayı açar.
+ */
+export async function adminSetScore(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "matchId");
+  const back = matchPage(id);
+  const a = Number(str(fd, "scoreA"));
+  const b = Number(str(fd, "scoreB"));
+  if (!Number.isInteger(a) || !Number.isInteger(b) || str(fd, "scoreA") === "" || str(fd, "scoreB") === "") fail(back, "Skoru gir");
+  const reason = reasonOf(fd, back);
+  const m = await matchRow(db, id);
+  if (!m) fail("/admin/maclar", "Maç bulunamadı");
+  const { data: state, error } = await db.rpc("admin_set_match_score", { p_match: id, p_a: a, p_b: b });
+  if (error) fail(back, rpcError(error, "Skor kaydedilemedi"));
+  const note = state === "closed" ? `; ${await recomputeAfterChange()}` : state === "opened" ? "; oylama açıldı" : "";
+  await logAdmin(
+    user.id,
+    "match.score",
+    { type: "match", id, label: m.label },
+    { reason, old: m.score_a == null ? null : `${m.score_a}-${m.score_b}`, new: `${a}-${b}`, state },
+  );
+  revalidatePath("/", "layout");
+  if (state === "closed") revalidateTag(FEATURED_TAG);
+  done(back, `Skor ${a}-${b} oldu${note}`);
+}
+
+/** Sonucu sıfırla ("SIFIRLA" + gerekçe): skor, oylar ve sonuçlar silinir, maç planlıya döner; yetkilisi sonucu yeniden girer */
+export async function adminResetMatch(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "matchId");
+  const back = matchPage(id);
+  if (str(fd, "confirm").toLocaleUpperCase("tr") !== "SIFIRLA") fail(back, "Onaylamak için kutuya SIFIRLA yaz");
+  const reason = reasonOf(fd, back);
+  const m = await matchRow(db, id);
+  if (!m) fail("/admin/maclar", "Maç bulunamadı");
+  const { data: wasClosed, error } = await db.rpc("admin_reset_match", { p_match: id });
+  if (error) fail(back, rpcError(error, "Sonuç sıfırlanamadı"));
+  const note = wasClosed ? `; ${await recomputeAfterChange()}` : "";
+  await logAdmin(user.id, "match.reset", { type: "match", id, label: m.label }, { reason, old_status: m.status, old: m.score_a == null ? null : `${m.score_a}-${m.score_b}` });
+  revalidatePath("/", "layout");
+  if (wasClosed) revalidateTag(FEATURED_TAG);
+  done(back, `Sonuç sıfırlandı, maç planlıya döndü${note}`);
 }

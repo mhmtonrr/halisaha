@@ -43,6 +43,14 @@ Parçalar (her biri ayrı commit):
    Ödünç oyuncu kaptan yapılamaz (0081, kullanıcı ve admin için). Arşivdeki takım panelden yeniden açılır (aktif kaptanı varsa);
    maç geçmişiyle tamamen silme bilerek yok (kullanıcı kararı, 2026-12-02).
    3a test edilmedi (db-checks yazılmadı).
-   **3b sıradaki**: maçlar (iptal, oylama kapatma, skor düzeltme, baştan oynatma; kapanmış maçta değişiklik → `recomputeAll`).
+   **3b yapıldı** (0082): `/admin/maclar` (`admin_search_matches`: takım/grup veya rakip adı, `?durum=<match_status>`, en fazla 50) +
+   `/admin/maclar/[id]` (özet, kadro, işlemler). **İptal** `cancel_match_core` (kullanıcının `cancel_match`ı da onu çağırır;
+   gerekçe maç sayfasında "Yönetim: …"; bildirim `notifyMatchCancelled`, `match-notify.ts`). **Oylamayı kapat** `finalizeMatch`
+   (en az oy şartı ve bağlı maç engeli yok). **Skor** `admin_set_match_score`: oylamadaki/kapanmış maçta skor (bağlı maçta
+   rakibinkine ters); bağlı maç skor bekliyor/uyuşmuyorsa iki tarafı yazıp oylamayı 24 saat açar. **Sonucu sıfırla**
+   `admin_reset_match`: skor, `votes`, `mvp_votes`, `match_results` silinir, maç (bağlı maçta ikisi) `planned`; yetenek oyları
+   ve gelmedi kayıtları kalır, bildirim yok. `matches.results_reopened_at` ile `cron_no_result` 2 günü yeniden sayar.
+   Kapanmış maçta skor/sıfırlama sonrası `recomputeAll` (olmazsa Kullanıcılar sayfasından elle). Skor ve sıfırlamada gerekçe zorunlu.
+   3b test edilmedi.
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme
