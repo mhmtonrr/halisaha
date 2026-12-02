@@ -3,10 +3,10 @@ import { requireAdmin } from "@/lib/admin";
 import { adminUpdateReport } from "@/lib/admin-actions";
 import { one } from "@/lib/data";
 import { REPORT_REASON_LABEL, REPORT_TARGET_LABEL, type ReportReason, type ReportTarget } from "@/lib/reports";
-import { Badge, Card, cx, ErrorNote, SectionTitle } from "@/components/ui";
+import { Badge, Card, ErrorNote, SectionTitle } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Flash, longDate } from "../flash";
+import { Chip, Flash, longDate } from "../flash";
 
 type Name = { display_name: string } | { display_name: string }[] | null;
 
@@ -56,20 +56,6 @@ const fieldCls =
   "mt-1 w-full rounded-xl border border-line bg-surface-low px-3 py-2 text-sm text-on-surface outline-none focus:border-primary";
 
 const uuidRe = /^[0-9a-f-]{36}$/i;
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={cx(
-        "flex min-h-9 shrink-0 items-center rounded-full px-3 text-xs",
-        active ? "bg-primary font-semibold text-on-primary" : "bg-surface-high text-on-surface-variant hover:text-on-surface",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
 
 /**
  * Şikayet kuyruğu: durum (varsayılan açık), tür, kişi (`?kisi=` şikayet edilen) ve hedef (`?hedef=<tür>:<anahtar>`) filtresi, en yeni 50.

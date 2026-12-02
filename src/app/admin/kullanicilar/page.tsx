@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { recomputeRatings } from "@/lib/admin-actions";
-import { Badge, Card, cx, ErrorNote, Input, SectionTitle } from "@/components/ui";
+import { Badge, Card, ErrorNote, Input, SectionTitle } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Flash, isSuspended, shortDate } from "../flash";
+import { Chip, Flash, isSuspended, shortDate } from "../flash";
 
 interface Row {
   id: string;
@@ -31,20 +31,6 @@ const SORTS = [
 
 const pick = <T extends readonly (readonly [string, string])[]>(list: T, v: string | undefined) =>
   (list.find(([k]) => k === v) ?? list[0])[0];
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={cx(
-        "flex min-h-9 shrink-0 items-center rounded-full px-3 text-xs",
-        active ? "bg-primary font-semibold text-on-primary" : "bg-surface-high text-on-surface-variant hover:text-on-surface",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
 
 /** Kullanıcılar: ad/kart adı/e-postayla arama, filtre ve sıralama (en fazla 50 sonuç) */
 export default async function AdminUsersPage({

@@ -1,4 +1,5 @@
-import { ErrorNote } from "@/components/ui";
+import Link from "next/link";
+import { cx, ErrorNote } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 
 /** Panel işlemlerinin sonucu (Server Action'lar `?ok=` / `?error=` ile döner) */
@@ -21,3 +22,18 @@ export const shortDate = (iso: string) =>
 
 export const longDate = (iso: string) =>
   new Date(iso).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
+
+/** Liste sayfalarındaki filtre çipi (bağlantı) */
+export function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className={cx(
+        "flex min-h-9 shrink-0 items-center rounded-full px-3 text-xs",
+        active ? "bg-primary font-semibold text-on-primary" : "bg-surface-high text-on-surface-variant hover:text-on-surface",
+      )}
+    >
+      {children}
+    </Link>
+  );
+}

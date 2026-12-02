@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
-import { Badge, Card, cx, ErrorNote, Input, SectionTitle } from "@/components/ui";
+import { Badge, Card, ErrorNote, Input, SectionTitle } from "@/components/ui";
 import { Icon } from "@/components/Icon";
-import { Flash, shortDate } from "../flash";
+import { Chip, Flash, shortDate } from "../flash";
 
 interface Row {
   id: string;
@@ -26,20 +26,6 @@ const FILTERS = [
   ["arsiv", "Arşiv"],
   ["gizli", "Gizlenen"],
 ] as const;
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={cx(
-        "flex min-h-9 shrink-0 items-center rounded-full px-3 text-xs",
-        active ? "bg-primary font-semibold text-on-primary" : "bg-surface-high text-on-surface-variant hover:text-on-surface",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
 
 /** Takım/Grup: adla arama ve filtre (en fazla 50 sonuç, yeniden eskiye) */
 export default async function AdminGroupsPage({

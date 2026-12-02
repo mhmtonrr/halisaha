@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { matchWhen } from "@/lib/match-rules";
-import { Badge, Card, cx, ErrorNote, Input, SectionTitle } from "@/components/ui";
+import { Badge, Card, ErrorNote, Input, SectionTitle } from "@/components/ui";
 import { Icon } from "@/components/Icon";
-import { Flash } from "../flash";
+import { Chip, Flash } from "../flash";
 import { MATCH_STATUS_LABEL } from "./status";
 
 interface Row {
@@ -32,20 +32,6 @@ const FILTERS = [
   ["no_result", "Sonuçsuz"],
   ["cancelled", "İptal"],
 ] as const;
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={cx(
-        "flex min-h-9 shrink-0 items-center rounded-full px-3 text-xs",
-        active ? "bg-primary font-semibold text-on-primary" : "bg-surface-high text-on-surface-variant hover:text-on-surface",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
 
 /** Maçlar: takım/grup veya rakip adıyla arama, durum filtresi (en fazla 50, maç tarihine göre yeniden eskiye) */
 export default async function AdminMatchesPage({
