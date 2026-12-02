@@ -53,15 +53,17 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
   );
 }
 
-/** Geri bildirim kutusu: durum (varsayılan açık = yeni + okundu) ve tür filtresi, en yeni 50; satırda durum + admin notu */
+/** Geri bildirim kutusu: durum (varsayılan açık = yeni + okundu), tür ve kişi (`?kisi=`) filtresi, en yeni 50; satırda durum + admin notu */
 export default async function AdminFeedbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ durum?: string; tur?: string; ok?: string; error?: string }>;
+  searchParams: Promise<{ durum?: string; tur?: string; kisi?: string; ok?: string; error?: string }>;
 }) {
   const sp = await searchParams;
   const status = (STATUS.find(([k]) => k === sp.durum) ?? STATUS[0])[0];
   const category = (CATEGORY.find(([k]) => k === sp.tur) ?? CATEGORY[0])[0];
+  // Kullanıcı detayından gelince yalnızca o kişinin geri bildirimleri
+  const person = sp.kisi && /^[0-9a-f-]{36}$/i.test(sp.kisi) ? sp.kisi : null;
   const { db } = await requireAdmin();
 
   let query = db
@@ -72,6 +74,7 @@ export default async function AdminFeedbackPage({
   if (status === "acik") query = query.in("status", ["yeni", "okundu"]);
   else if (status !== "tumu") query = query.eq("status", status);
   if (category !== "tumu") query = query.eq("category", category);
+  if (person) query = query.eq("user_id", person);
   const { data, error: loadError } = await query;
   const rows = (data ?? []) as Row[];
 
@@ -79,6 +82,7 @@ export default async function AdminFeedbackPage({
     const p = new URLSearchParams();
     if (s !== "acik") p.set("durum", s);
     if (c !== "tumu") p.set("tur", c);
+    if (person) p.set("kisi", person);
     const qs = p.toString();
     return `/admin/geri-bildirim${qs ? `?${qs}` : ""}`;
   };
@@ -101,6 +105,16 @@ export default async function AdminFeedbackPage({
           </Chip>
         ))}
       </div>
+
+      {person && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-on-surface-variant">
+          <Icon name="person" className="text-[16px]" />
+          Yalnızca bir kişinin geri bildirimleri.
+          <Link href="/admin/geri-bildirim" className="text-primary">
+            Filtreyi kaldır
+          </Link>
+        </p>
+      )}
 
       <SectionTitle>{`Geri bildirimler (${rows.length}${rows.length === 50 ? "+" : ""})`}</SectionTitle>
       {loadError && <ErrorNote message="Geri bildirimler yüklenemedi" />}

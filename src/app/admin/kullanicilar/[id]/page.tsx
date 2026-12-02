@@ -31,7 +31,11 @@ function Reason() {
   );
 }
 
-/** Kullanıcı detayı: hesap bilgisi, üyelikler, kart ve yönetim işlemleri */
+const FEEDBACK_CATEGORY: Record<string, string> = { hata: "Hata", oneri: "Öneri", genel: "Genel" };
+const FEEDBACK_STATUS: Record<string, string> = { yeni: "Yeni", okundu: "Okundu", cozuldu: "Çözüldü" };
+
+/** Kullanıcı detayı: hesap bilgisi, üyelikler, kart, geri bildirimleri ve yönetim işlemleri */
+
 export default async function AdminUserPage({
   params,
   searchParams,
@@ -43,7 +47,7 @@ export default async function AdminUserPage({
   const { db, user: me } = await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const [{ data: profile }, { data: auth }, { data: rating }, { data: members }, { data: isAdmin }] = await Promise.all([
+  const [{ data: profile }, { data: auth }, { data: rating }, { data: members }, { data: isAdmin }, feedback] = await Promise.all([
     db
       .from("profiles")
       .select("display_name, card_name, photo_url, city, district, birth_date, preferred_position, created_at, onboarded_at")
@@ -57,7 +61,14 @@ export default async function AdminUserPage({
       .eq("user_id", id)
       .order("created_at", { ascending: false }),
     db.from("app_admins").select("user_id").eq("user_id", id).maybeSingle(),
+    db
+      .from("feedback")
+      .select("id, category, message, status, created_at", { count: "exact" })
+      .eq("user_id", id)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
+  const feedbackRows = (feedback.data ?? []) as { id: string; category: string; message: string; status: string; created_at: string }[];
   if (!profile) notFound();
 
   const authUser = auth?.user;
@@ -127,6 +138,31 @@ export default async function AdminUserPage({
         <Card className="text-center text-sm text-muted">Aktif üyeliği yok.</Card>
       )}
       {past > 0 && <p className="mt-2 px-1 text-xs text-muted">Ayrıldığı {past} takım/grup daha var.</p>}
+
+      {feedbackRows.length > 0 && (
+        <>
+          <SectionTitle
+            action={
+              <Link href={`/admin/geri-bildirim?durum=tumu&kisi=${id}`} className="text-sm text-primary">
+                Tümü
+              </Link>
+            }
+          >
+            {`Geri bildirimleri (${feedback.count ?? feedbackRows.length})`}
+          </SectionTitle>
+          <Card className="divide-y divide-line p-0">
+            {feedbackRows.map((f) => (
+              <div key={f.id} className="px-4 py-2.5 text-sm">
+                <p className="flex items-center gap-2 text-xs text-on-surface-variant">
+                  <span>{FEEDBACK_CATEGORY[f.category] ?? f.category}</span>·<span>{FEEDBACK_STATUS[f.status] ?? f.status}</span>
+                  <span className="ml-auto text-muted">{longDate(f.created_at)}</span>
+                </p>
+                <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words">{f.message}</p>
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Kart</SectionTitle>
       <Card className="space-y-2">

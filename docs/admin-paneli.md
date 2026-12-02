@@ -54,7 +54,7 @@ Parçalar (her biri ayrı commit):
    3b: e2e yok; db-checks geçti. Admin skoru oylamayı açınca "oylama açıldı" bildirimi gider (`notifyVotingOpened`, `match-notify.ts`).
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
    **4a yapıldı** (migration yok): `/admin/geri-bildirim` (durum `?durum=acik|yeni|okundu|cozuldu|tumu`, varsayılan açık = yeni+okundu;
-   tür `?tur=hata|oneri|genel`; en yeni 50). Satırda hızlı durum düğmeleri ve admin notu (`adminUpdateFeedback`, işlem `feedback.update`,
+   tür `?tur=hata|oneri|genel`, kişi `?kisi=<id>`; en yeni 50). Kullanıcı detayında son 5 geri bildirimi ve "Tümü" (kişi filtresi). Satırda hızlı durum düğmeleri ve admin notu (`adminUpdateFeedback`, işlem `feedback.update`,
    denetimde `details.status` "eski → yeni"). Not yalnızca panelde; kullanıcıya bildirim gitmez (kullanıcı kararı). Pano kutucuğu sayfaya bağlı.
    **4b sıradaki** (duyuru, 0083).
    Hazır olan: `feedback.status` ('yeni'|'okundu'|'cozuldu') ve `admin_note` (0077; service role yazar), denetim hedef türleri
