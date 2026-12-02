@@ -17,8 +17,8 @@ import { text, type Content, type NotificationType } from "@/lib/notify-rules";
 import { sourceKey, sourceOf } from "@/lib/notification-groups";
 import { loadMenuData } from "@/lib/menu-data";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { groupMemberIds, groupName, linkedMatches, matchAccountIds } from "@/lib/recipients";
-import { notifySpotOpened } from "@/lib/match-notify";
+import { groupMemberIds, groupName, matchAccountIds } from "@/lib/recipients";
+import { notifySpotOpened, notifyVotingOpened } from "@/lib/match-notify";
 import { announceJoin, announceRole } from "@/lib/membership-notify";
 import { balanceTeams, pickVariant, type TeamCandidate } from "@/lib/teams";
 import { formatDate, getGroupPlayers, MIN_AGE, POSITIONS, validBirthDate, type Position } from "@/lib/data";
@@ -940,14 +940,7 @@ function announceScore(matchId: string, mismatch: boolean, ownA: number, ownB: n
 
 /** Oylama açıldı: maçın (bağlı maçta iki takımın) hesap sahiplerine "oy ver" */
 function announceVoting(matchId: string, actorId: string) {
-  later(async () => {
-    const admin = createAdminClient();
-    const matches = await linkedMatches(admin, matchId);
-    for (const m of matches) {
-      const ids = await matchAccountIds(admin, [m.id]);
-      await notify(ids, "vote", text.voteOpened(m.group_id, m.id, m.kind === "external" ? m.opponent_name : null), { excludeUserId: actorId });
-    }
-  });
+  later(() => notifyVotingOpened(createAdminClient(), matchId, actorId));
 }
 
 export async function submitVotes(fd: FormData) {

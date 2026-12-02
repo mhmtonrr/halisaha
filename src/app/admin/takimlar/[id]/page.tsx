@@ -183,7 +183,8 @@ export default async function AdminGroupPage({
               </div>
               {m.role !== "captain" && (
                 <div className="flex flex-wrap items-center gap-2">
-                  {m.user_id && (
+                  {/* Ödünç oyuncuya rol verilemez (0015 guard_loan_role) */}
+                  {m.user_id && !m.is_loan && (
                     <form action={adminSetMemberRole} className="flex flex-1 items-center gap-2">
                       <input type="hidden" name="groupId" value={id} />
                       <input type="hidden" name="playerId" value={m.id} />
@@ -193,8 +194,7 @@ export default async function AdminGroupPage({
                         aria-label="Rol"
                         className="min-h-10 min-w-0 flex-1 rounded-xl border border-line bg-surface-low px-2 text-sm"
                       >
-                        {/* Ödünç oyuncu kaptan yapılamaz (0081) */}
-                        {(m.is_loan ? (["admin", "organizer", "member"] as const) : (["captain", "admin", "organizer", "member"] as const)).map((r) => (
+                        {(["captain", "admin", "organizer", "member"] as const).map((r) => (
                           <option key={r} value={r}>
                             {ROLE_LABEL[kind][r]}
                           </option>

@@ -30,7 +30,7 @@ src/lib/listings-data.ts Maç özeti (match_overview) ve Keşfet "İlanlar" ilan
 src/lib/match-rules.ts   Maç kuralları (saf, testli): varsayılan kadro, saat belli değil metni, direkt kesin mi
 src/lib/join-actions.ts  Katılma isteği: gönder, geri al, karar (kabul/ret) + bildirimler
 src/lib/proposal-actions.ts  Üye maç önerisi eylemleri (öner, onayla → toplanan maç, geri çek) + bildirimler
-src/lib/match-notify.ts  Kadroda yer açılınca (yedek varsa) maçı yönetenlere, maç iptalinde ve rakip bırakılınca bildirim (service role; kullanıcı ve admin iptali ortak)
+src/lib/match-notify.ts  Maç bildirimleri (service role; kullanıcı ve admin ortak): yer açıldı (yedek varsa yönetenlere), maç iptali, rakip bırakıldı, oylama açıldı
 src/lib/membership-notify.ts  Üye katıldı (yetkililere) ve rol değişti (kişiye) bildirimleri
 src/app/g/[groupId]/GroupExtras.tsx  Grup sayfası ekleri: geçici/dağıtılmış takım şeridi, sessize al, maç önerisi formu, öneri kararları (ProposalDecisions)
 src/app/g/[groupId]/GroupPreview.tsx  Üye olmayana Keşfet'e açık topluluk önizlemesi (servis anahtarı; üyeler + son maçlar, detay bağlantısız, katılma isteği)

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/notify";
 import { text } from "@/lib/notify-rules";
-import { groupMemberIds, groupName } from "@/lib/recipients";
+import { groupMemberIds, groupName, linkedMatches, matchAccountIds } from "@/lib/recipients";
 import { matchWhen } from "@/lib/match-rules";
 
 /**
@@ -79,5 +79,13 @@ export async function notifyMatchCancelled(admin: SupabaseClient, snap: CancelSn
       x.opponent_name as string | null,
     );
     await notify(users, "match", content, { excludeUserId: actorId });
+  }
+}
+
+/** Oylama açıldı: maçın (bağlı maçta iki takımın) hesap sahiplerine "oy ver" (sonuç girişi ve admin skoru) */
+export async function notifyVotingOpened(admin: SupabaseClient, matchId: string, actorId: string) {
+  for (const m of await linkedMatches(admin, matchId)) {
+    const ids = await matchAccountIds(admin, [m.id]);
+    await notify(ids, "vote", text.voteOpened(m.group_id, m.id, m.kind === "external" ? m.opponent_name : null), { excludeUserId: actorId });
   }
 }

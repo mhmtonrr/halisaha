@@ -40,9 +40,9 @@ Parçalar (her biri ayrı commit):
    **Gizleme** = `groups.admin_hidden`: tetikleyici gizliyken `discoverable`'ı hep false tutar ve bayrağı
    `authenticated`/`anon` değiştiremez; `set_group_discovery` açmayı reddeder, yönetim formunda kutu kilitli.
    Gizleme kaldırılınca Keşfet kapalı kalır, kaptan açar. Gizleme ve kaldırmada gerekçe zorunlu; rol değişince kişiye bildirim.
-   Ödünç oyuncu kaptan yapılamaz (0081, kullanıcı ve admin için). Arşivdeki takım panelden yeniden açılır (aktif kaptanı varsa);
+   Ödünç oyuncuya hiç rol verilemez (0015 `guard_loan_role`; 0081 kaptanlık için açık mesaj), panelde rol listesi görünmez. Arşivdeki takım panelden yeniden açılır (aktif kaptanı varsa);
    maç geçmişiyle tamamen silme bilerek yok (kullanıcı kararı, 2026-12-02).
-   3a test edilmedi (db-checks yazılmadı).
+   Yetki kontrolü (3a+3b): `scripts/db-checks/admin-groups-matches.mjs` (geçti).
    **3b yapıldı** (0082): `/admin/maclar` (`admin_search_matches`: takım/grup veya rakip adı, `?durum=<match_status>`, en fazla 50) +
    `/admin/maclar/[id]` (özet, kadro, işlemler). **İptal** `cancel_match_core` (kullanıcının `cancel_match`ı da onu çağırır;
    gerekçe maç sayfasında "Yönetim: …"; bildirim `notifyMatchCancelled`, `match-notify.ts`). **Oylamayı kapat** `finalizeMatch`
@@ -51,6 +51,6 @@ Parçalar (her biri ayrı commit):
    `admin_reset_match`: skor, `votes`, `mvp_votes`, `match_results` silinir, maç (bağlı maçta ikisi) `planned`; yetenek oyları
    ve gelmedi kayıtları kalır, bildirim yok. `matches.results_reopened_at` ile `cron_no_result` 2 günü yeniden sayar.
    Kapanmış maçta skor/sıfırlama sonrası `recomputeAll` (olmazsa Kullanıcılar sayfasından elle). Skor ve sıfırlamada gerekçe zorunlu.
-   3b test edilmedi.
+   3b: e2e yok; db-checks geçti. Admin skoru oylamayı açınca "oylama açıldı" bildirimi gider (`notifyVotingOpened`, `match-notify.ts`).
 4. Geri bildirim kutusu (durum + not) + duyuru (herkese/bölgeye bildirim + push)
 5. Şikayet sistemi: kullanıcı oyuncu/mesaj/takım şikayet eder, admin kuyruğu, mesaj silme

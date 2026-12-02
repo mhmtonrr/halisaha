@@ -11,7 +11,7 @@ import { logoPath } from "@/lib/crest";
 import { canonicalDistrict, isProvince } from "@/lib/regions";
 import { FEATURED_TAG } from "@/lib/featured-data";
 import { finalizeMatch, recomputeAll } from "@/lib/finalize";
-import { cancelSnapshot, notifyMatchCancelled } from "@/lib/match-notify";
+import { cancelSnapshot, notifyMatchCancelled, notifyVotingOpened } from "@/lib/match-notify";
 import { announceRole } from "@/lib/membership-notify";
 import { later } from "@/lib/notify";
 
@@ -412,6 +412,7 @@ export async function adminSetScore(fd: FormData) {
   if (!m) fail("/admin/maclar", "Maç bulunamadı");
   const { data: state, error } = await db.rpc("admin_set_match_score", { p_match: id, p_a: a, p_b: b });
   if (error) fail(back, rpcError(error, "Skor kaydedilemedi"));
+  if (state === "opened") later(() => notifyVotingOpened(db, id, user.id));
   const note = state === "closed" ? `; ${await recomputeAfterChange()}` : state === "opened" ? "; oylama açıldı" : "";
   await logAdmin(
     user.id,
