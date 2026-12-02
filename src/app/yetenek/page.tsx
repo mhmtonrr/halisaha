@@ -47,7 +47,20 @@ export default async function SkillRatingPage({
     const inQueue = queue.some((q) => q.playerId === current.playerId);
     return (
       <main>
-        <Header title="Yetenek değerlendirmesi" back="/yetenek" />
+        {/* Geri oku aynı yoldaki kayıtları atlar (liste de /yetenek) → formdan hep listeye dönsün diye sabit bağlantı */}
+        <Header
+          title="Yetenek değerlendirmesi"
+          leading={
+            <Link
+              href="/yetenek"
+              replace
+              aria-label="Geri"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pitch-900 text-on-surface shadow-sm transition active:scale-95 hover:text-accent"
+            >
+              <Icon name="arrow_back" className="text-[22px]" />
+            </Link>
+          }
+        />
         <ErrorNote message={error} />
         {savedNote}
         {inQueue && total > 1 && (
