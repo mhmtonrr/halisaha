@@ -634,9 +634,11 @@ export async function deleteAccount(fd: FormData) {
   const { supabase, user } = await requireUser();
   const back = "/profil/ayarlar/guvenlik";
   if (str(fd, "confirm").trim().toLocaleUpperCase("tr") !== "SİL") fail(back, "Onaylamak için kutuya SİL yaz");
-  const { data: heirs, error } = await supabase.rpc("delete_my_account");
+  const { data, error } = await supabase.rpc("delete_my_account");
   if (error) fail(back, rpcMessage(error, "Hesap silinemedi"));
-  for (const id of (heirs as string[] | null) ?? []) announceRole(id, user.id);
+  const { heirs = [], deleted = [] } = (data ?? {}) as { heirs?: string[]; deleted?: string[] };
+  for (const id of heirs) announceRole(id, user.id);
+  for (const groupId of deleted) removeDeletedGroupLogo(groupId);
   later(async () => {
     await createAdminClient().storage.from("avatars").remove([cardPhotoPath(user.id)]);
   });
