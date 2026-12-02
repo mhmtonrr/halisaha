@@ -19,7 +19,7 @@ function when(iso: string) {
 export default async function InboxPage() {
   const { supabase, user } = await requireUser();
 
-  const [memberships, groupUnread, dmUnread, { data: threads }] = await Promise.all([
+  const [memberships, groupUnread, dmUnread, { data: threads }, { data: dmCleared }] = await Promise.all([
     getMemberships(supabase, user.id),
     supabase.rpc("unread_counts"),
     supabase.rpc("dm_unread_counts"),
@@ -28,36 +28,49 @@ export default async function InboxPage() {
       .select("id, user_a, user_b, status, requested_by, last_message_at, last_author_id, last_body")
       .order("last_message_at", { ascending: false })
       .limit(100),
+    supabase.from("dm_reads").select("thread_id, cleared_at").eq("user_id", user.id).not("cleared_at", "is", null),
   ]);
 
   const gUnread = new Map<string, number>((groupUnread.data ?? []).map((r: { group_id: string; unread: number }) => [r.group_id, r.unread]));
   const dUnread = new Map<string, number>((dmUnread.data ?? []).map((r: { thread_id: string; unread: number }) => [r.thread_id, r.unread]));
 
-  // Grup/takım: son mesaj
-  const lastMessages = await Promise.all(
-    memberships.map(async (m) => {
+  // Silinen sohbetler (sadece benim için): yeni mesaj gelene kadar listede yok
+  const dmClearedAt = new Map((dmCleared ?? []).map((r) => [r.thread_id as string, r.cleared_at as string]));
+  // Grup/takım: son mesaj (+ silme işaretlerim, aynı turda)
+  const [groupCleared, ...lastMessages] = await Promise.all([
+    memberships.length
+      ? supabase.from("chat_reads").select("player_id, cleared_id").in("player_id", memberships.map((m) => m.playerId)).not("cleared_at", "is", null).then((r) => r.data ?? [])
+      : Promise.resolve([] as { player_id: string; cleared_id: number }[]),
+    ...memberships.map(async (m) => {
       const { data } = await supabase
         .from("group_messages")
-        .select("body, kind, created_at, deleted_at")
+        .select("id, body, kind, created_at, deleted_at")
         .eq("group_id", m.group.id)
         .order("id", { ascending: false })
         .limit(1)
         .maybeSingle();
       return data;
     }),
-  );
+  ]);
+  const groupClearedId = new Map((groupCleared as { player_id: string; cleared_id: number }[]).map((r) => [r.player_id, Number(r.cleared_id)]));
 
   // Kişiler
-  const visible = (threads ?? []).filter((t) => t.status !== "declined");
+  const visible = (threads ?? []).filter((t) => {
+    if (t.status === "declined") return false;
+    const cleared = dmClearedAt.get(t.id);
+    return !cleared || new Date(t.last_message_at) > new Date(cleared);
+  });
   const otherIds = visible.map((t) => (t.user_a === user.id ? t.user_b : t.user_a));
   const { data: people } = otherIds.length
     ? await supabase.from("profiles").select("id, display_name, photo_url").in("id", otherIds)
     : { data: [] as { id: string; display_name: string; photo_url: string | null }[] };
   const personOf = new Map((people ?? []).map((p) => [p.id, p]));
 
-  const groupRows: (InboxRow & { at: string })[] = memberships.map((m, i) => {
+  const groupRows: (InboxRow & { at: string })[] = memberships.flatMap((m, i) => {
     const last = lastMessages[i];
-    return {
+    const cleared = groupClearedId.get(m.playerId);
+    if (cleared !== undefined && (!last || last.id <= cleared)) return [];
+    return [{
       key: `g:${m.group.id}`,
       href: `/g/${m.group.id}/sohbet`,
       title: m.group.name,
@@ -70,7 +83,7 @@ export default async function InboxPage() {
       groupId: m.group.id,
       logo: m.group.logo,
       hint: m.group.kind === "team" ? "Takım" : "Grup",
-    };
+    }];
   });
 
   const requests: (InboxRow & { at: string })[] = [];

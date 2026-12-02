@@ -51,6 +51,7 @@ export function ChatRoom({
   members: initialMembers,
   initial,
   hasMore: initialHasMore,
+  clearedId = 0,
 }: {
   groupId: string;
   groupName: string;
@@ -62,6 +63,8 @@ export function ChatRoom({
   members: ChatMember[];
   initial: ChatMessage[];
   hasMore: boolean;
+  /** Sohbeti sildiğim andaki son mesaj: bu ve öncesi bana gösterilmez */
+  clearedId?: number;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
@@ -76,6 +79,7 @@ export function ChatRoom({
   const tempId = useRef(-1);
 
   const upsert = useCallback((msg: ChatMessage) => {
+    if (msg.id > 0 && msg.id <= clearedId) return;
     setMessages((prev) => {
       const i = prev.findIndex((m) => m.id === msg.id);
       if (i >= 0) {
@@ -85,7 +89,7 @@ export function ChatRoom({
       }
       return [...prev, msg].sort((a, b) => (a.id < 0 ? 1 : b.id < 0 ? -1 : a.id - b.id));
     });
-  }, []);
+  }, [clearedId]);
 
   // Okundu işareti (gelen mesajlarda, sayfa görünürken)
   const markRead = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,8 +103,8 @@ export function ChatRoom({
   // Kaçırılan mesajları yakala: (yeniden) bağlanınca ve sekme öne gelince
   const lastId = useRef(0);
   useEffect(() => {
-    lastId.current = messages.reduce((a, m) => (m.id > a ? m.id : a), 0);
-  }, [messages]);
+    lastId.current = messages.reduce((a, m) => (m.id > a ? m.id : a), clearedId);
+  }, [messages, clearedId]);
   const catchUp = useCallback(async () => {
     const { data } = await supabase
       .from("group_messages")
@@ -172,6 +176,7 @@ export function ChatRoom({
       .select("id, author_id, kind, body, match_id, deleted_at, created_at")
       .eq("group_id", groupId)
       .lt("id", oldest.id)
+      .gt("id", clearedId)
       .order("id", { ascending: false })
       .limit(50);
     setLoadingOlder(false);

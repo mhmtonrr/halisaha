@@ -1382,6 +1382,18 @@ export async function respondDmRequest(threadId: string, accept: boolean) {
   return { ok: !error, error: error ? rpcMessage(error, "İşlem yapılamadı") : undefined };
 }
 
+/** Sohbeti sadece kendim için sil (listeden kalkar, geçmiş bana gizlenir; yeni mesajla geri gelir). key: "g:<grup>" | "d:<konuşma>" */
+export async function clearChat(key: string) {
+  const { supabase } = await requireUser();
+  const [kind, id] = [key.slice(0, 1), key.slice(2)];
+  const { error } =
+    kind === "g"
+      ? await supabase.rpc("clear_group_chat", { p_group_id: id })
+      : await supabase.rpc("clear_dm", { p_thread_id: id });
+  revalidatePath("/sohbet");
+  return { ok: !error, error: error ? rpcMessage(error, "Sohbet silinemedi") : undefined };
+}
+
 /** Bildirim kutusunu okundu işaretle (boşsa hepsi) */
 export async function markNotificationsRead(ids?: string[]) {
   const { supabase } = await requireUser();

@@ -25,12 +25,16 @@ export default async function DmPage({ params }: { params: Promise<{ threadId: s
   if (thread.status === "declined" && thread.requested_by === user.id) redirect("/sohbet");
 
   const otherId = thread.user_a === user.id ? thread.user_b : thread.user_a;
+  // Sohbeti sildiysem eski mesajlar bana gösterilmez
+  const { data: read } = await supabase.from("dm_reads").select("cleared_id").eq("thread_id", threadId).eq("user_id", user.id).maybeSingle();
+  const clearedId = Number(read?.cleared_id ?? 0);
   const [{ data: other }, { data: messages }] = await Promise.all([
     supabase.from("profiles").select("id, display_name, photo_url").eq("id", otherId).maybeSingle(),
     supabase
       .from("dm_messages")
       .select("id, author_id, kind, body, invite_id, card, match_id, revoked_at, deleted_at, created_at")
       .eq("thread_id", threadId)
+      .gt("id", clearedId)
       .order("id", { ascending: false })
       .limit(PAGE_SIZE),
   ]);
@@ -91,6 +95,7 @@ export default async function DmPage({ params }: { params: Promise<{ threadId: s
         invites={(invites ?? []) as InviteInfo[]}
         refStatus={refStatus}
         live={live}
+        clearedId={clearedId}
       />
     </>
   );

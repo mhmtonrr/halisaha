@@ -61,6 +61,7 @@ export function DmRoom({
   invites,
   refStatus,
   live: liveCards = {},
+  clearedId = 0,
 }: {
   threadId: string;
   meId: string;
@@ -73,6 +74,8 @@ export function DmRoom({
   refStatus: Record<string, string>;
   /** Maç kartlarının canlı özeti (maç id → sayaç/durum) */
   live?: Record<string, LiveMatch>;
+  /** Sohbeti sildiğim andaki son mesaj: bu ve öncesi bana gösterilmez */
+  clearedId?: number;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -93,6 +96,7 @@ export function DmRoom({
   const alreadyAsked = waiting && messages.some((m) => m.author_id === meId && m.kind === "text" && !m.failed);
 
   const upsert = useCallback((msg: DmMessage) => {
+    if (msg.id > 0 && msg.id <= clearedId) return;
     setMessages((prev) => {
       const i = prev.findIndex((m) => m.id === msg.id);
       if (i >= 0) {
@@ -102,7 +106,7 @@ export function DmRoom({
       }
       return [...prev, msg].sort((a, b) => (a.id < 0 ? 1 : b.id < 0 ? -1 : a.id - b.id));
     });
-  }, []);
+  }, [clearedId]);
 
   // Bağlantı koptuğunda kaçan iptaller sayfa yenilenince işlensin
   useEffect(() => {
@@ -121,8 +125,8 @@ export function DmRoom({
 
   const lastId = useRef(0);
   useEffect(() => {
-    lastId.current = messages.reduce((a, m) => (m.id > a ? m.id : a), 0);
-  }, [messages]);
+    lastId.current = messages.reduce((a, m) => (m.id > a ? m.id : a), clearedId);
+  }, [messages, clearedId]);
   const catchUp = useCallback(async () => {
     const { data } = await supabase.from("dm_messages").select(COLS).eq("thread_id", threadId).gt("id", lastId.current).order("id").limit(100);
     for (const m of (data ?? []) as DmMessage[]) upsert(m);
@@ -172,7 +176,7 @@ export function DmRoom({
     if (!oldest) return;
     setLoadingOlder(true);
     const before = document.body.scrollHeight;
-    const { data } = await supabase.from("dm_messages").select(COLS).eq("thread_id", threadId).lt("id", oldest.id).order("id", { ascending: false }).limit(50);
+    const { data } = await supabase.from("dm_messages").select(COLS).eq("thread_id", threadId).lt("id", oldest.id).gt("id", clearedId).order("id", { ascending: false }).limit(50);
     setLoadingOlder(false);
     if (!data) return;
     setHasMore(data.length === 50);
