@@ -64,31 +64,28 @@ try {
   const { data: g1 } = await admin.from("groups").select("discoverable, join_requests_open").eq("id", G).single();
   check("ayar kaydedildi (görünür, istek açık)", g1.discoverable === true && g1.join_requests_open === true);
 
-  // 3) Keşfet "Gruplar" sekmesinden istek: gönder → geri al → mesajla tekrar gönder
+  // 3) Keşfet "Gruplar" sekmesinden istek (kartın sağındaki küçük düğme, notsuz): gönder → geri al → tekrar gönder
   const IP = await login(I);
   const kesfet = `${BASE}/kesfet?sekme=grup&il=%C4%B0stanbul&ilce=Kad%C4%B1k%C3%B6y`;
   await IP.goto(kesfet);
   const card = IP.locator("div.rounded-xl", { hasText: "E2E İstek Topluluğu" }).last();
   check("Keşfet Gruplar sekmesinde topluluk listede", (await card.count()) >= 1);
   await IP.screenshot({ path: `${SHOTS}/join-00-kesfet.png`, fullPage: true });
-  await card.locator("summary").click();
-  await card.locator('button:has-text("katılma isteği gönder")').click();
+  await card.locator('button:has-text("Katıl")').click();
   await IP.waitForURL(/istek=gonderildi/, { timeout: 20000 }); await IP.waitForLoadState("networkidle");
-  check("istek gönderildi (Keşfet)", (await body(IP)).includes("İsteğin gönderildi") && (await body(IP)).includes("İsteğin onay bekliyor"));
+  check("istek gönderildi (Keşfet)", (await body(IP)).includes("İsteğin gönderildi") && (await card.locator('button:has-text("Bekliyor")').count()) === 1);
   await IP.screenshot({ path: `${SHOTS}/join-00b-kesfet-bekliyor.png`, fullPage: true });
-  await IP.locator('button:has-text("Geri al")').click();
+  await card.locator('button:has-text("Bekliyor")').click();
   for (let i = 0; i < 40 && (await admin.from("group_join_requests").select("id").eq("group_id", G).eq("status", "pending")).data.length; i++) await sleep(500);
   check("istek geri alındı", (await admin.from("group_join_requests").select("id").eq("group_id", G).eq("status", "pending")).data.length === 0);
   await IP.goto(kesfet);
-  await card.locator("summary").click();
-  await card.locator('input[name="message"]').fill("Salı akşamları boşum");
-  await card.locator('button:has-text("katılma isteği gönder")').click();
+  await card.locator('button:has-text("Katıl")').click();
   await IP.waitForURL(/istek=gonderildi/, { timeout: 20000 });
   let nK = null;
   for (let i = 0; i < 15 && !nK; i++) { nK = (await admin.from("notifications").select("title, url").eq("user_id", K.id).like("title", "%Katılma isteği%")).data?.[0]; if (!nK) await sleep(1000); }
   check("kurucuya 'Katılma isteği' bildirimi gitti", !!nK);
   const cr = await asUser(R);
-  r = await cr.rpc("request_join", { p_group: G });
+  r = await cr.rpc("request_join", { p_group: G, p_message: "Salı akşamları boşum" });
   check("ikinci istek gönderildi", !r.error);
 
   // 4) Ana sayfa yapılacaklar + grup sayfası

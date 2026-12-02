@@ -53,7 +53,7 @@ export async function matchExtras(supabase: SupabaseClient, ids: string[]): Prom
 }
 
 /**
- * Keşfet "Adam arayan": bölgedeki herkese açık ilanların maçları (yer olanlar), engellediğim kişi/takım hariç.
+ * Keşfet "İlanlar": bölgedeki herkese açık ilanların maçları (yer olanlar), engellediğim kişi/takım hariç.
  * Her satırda başvuru için ilan kimliği de döner.
  */
 export async function openListings(supabase: SupabaseClient, city?: string, district?: string): Promise<(MatchOverview & { listing_id: string; created_by: string | null })[]> {

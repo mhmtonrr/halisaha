@@ -12,7 +12,7 @@ import { CALL_SORTS, GROUP_SORTS, parseCallSort, parseGroupSort, sortCalls, sort
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadCandidates } from "@/lib/players-data";
 import { fold, parseFilter, searchCandidates } from "@/lib/player-search";
-import { PAGE_SIZE, PlayerFilters, PlayerResults } from "./PlayerSearch";
+import { PAGE_SIZE, PlayerFilters, PlayerResults, type FriendState } from "./PlayerSearch";
 import { Badge, Card, ErrorNote, Header, LinkButton, SectionTitle, cx } from "@/components/ui";
 import { OvrBadge } from "@/components/PlayerCard";
 import { TeamBadge } from "@/components/TeamBadge";
@@ -20,7 +20,7 @@ import { Icon } from "@/components/Icon";
 import { matchExtras, openListings } from "@/lib/listings-data";
 import { feeText, matchWhen, opponentLabel } from "@/lib/match-rules";
 import { POSITION_NAME, type Position } from "@/lib/data";
-import { JoinRequest } from "@/components/JoinRequest";
+import { JoinRequestCompact } from "@/components/JoinRequest";
 
 export default async function DiscoverPage({
   searchParams,
@@ -182,7 +182,7 @@ function Tabs({ active, city, district }: { active: DiscoverTab; city: string; d
       {label}
     </Link>
   );
-  return <div className="mb-3 flex gap-1 rounded-xl border border-line bg-pitch-900/80 p-1">{tab("takim", "Takımlar")}{tab("oyuncu", "Oyuncular")}{tab("mac", "Adam arayan")}{tab("grup", "Gruplar")}</div>;
+  return <div className="mb-3 flex gap-1 rounded-xl border border-line bg-pitch-900/80 p-1">{tab("oyuncu", "Oyuncular")}{tab("takim", "Takımlar")}{tab("grup", "Gruplar")}{tab("mac", "İlanlar")}</div>;
 }
 
 interface DiscoverGroup {
@@ -234,35 +234,28 @@ async function GroupsTab({ sp, city, district }: { sp: Record<string, string | u
         <Card className="text-center text-sm text-muted">Bu bölgede listelenen grup yok. Gruplar, kurucusu &quot;Keşfet&apos;te görünsün&quot; derse burada çıkar.</Card>
       ) : (
         <div className="space-y-2">
-          {groups.map((g) => {
-            const head = (
-              <div className="flex items-center gap-3">
+          {groups.map((g) => (
+            <Card key={g.group_id} className="flex items-center gap-3 p-3">
+              {/* Üye olmayan da açar: üyeler ve son maçlar önizlemesi */}
+              <Link href={`/g/${g.group_id}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <TeamBadge id={g.group_id} name={g.name} color={g.color} logo={g.logo} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{g.name}</div>
                   <div className="truncate text-xs text-muted">
                     {[g.district, g.city].filter(Boolean).join(", ") || "Bölge yok"} · {g.member_count} üye
                   </div>
+                  {g.description && <p className="line-clamp-1 text-xs text-on-surface-variant">{g.description}</p>}
                 </div>
-                {g.is_member && <Badge tone="accent">Üyesin</Badge>}
-              </div>
-            );
-            return (
-              <Card key={g.group_id} className="space-y-2 p-3">
-                {/* Üye olmayan da açar: üyeler ve son maçlar önizlemesi */}
-                <Link href={`/g/${g.group_id}`} className="block">
-                  {head}
-                </Link>
-                {g.description && <p className="line-clamp-2 text-xs text-on-surface-variant">{g.description}</p>}
-                {!g.is_member &&
-                  (g.my_request === "pending" || g.accepts_requests ? (
-                    <JoinRequest groupId={g.group_id} back={back} pending={g.my_request === "pending"} isTeam={false} />
-                  ) : (
-                    <p className="text-[11px] text-muted">Grup şu an katılma isteği almıyor.</p>
-                  ))}
-              </Card>
-            );
-          })}
+              </Link>
+              {g.is_member ? (
+                <Badge tone="accent">Üyesin</Badge>
+              ) : g.my_request === "pending" || g.accepts_requests ? (
+                <JoinRequestCompact groupId={g.group_id} back={back} pending={g.my_request === "pending"} />
+              ) : (
+                <span className="shrink-0 text-[11px] text-muted">İstek almıyor</span>
+              )}
+            </Card>
+          ))}
         </div>
       )}
       <InviteCode href="/katil?tur=grup" label="Gruba katıl" />
@@ -291,7 +284,7 @@ async function FillCallsTab({ sp, city, district }: { sp: Record<string, string 
       </DiscoverForm>
 
       <SectionTitle>
-        {where(city, district)} · adam arayan maçlar · {calls.length}
+        {where(city, district)} · oyuncu arayan maç ilanları · {calls.length}
       </SectionTitle>
       {calls.length === 0 ? (
         <Card className="text-center text-sm text-muted">
@@ -367,9 +360,19 @@ async function PlayersTab({
   const { filter, sort } = parseFilter(sp);
   const page = Math.max(1, Math.min(50, Number(sp.sayfa) || 1));
   const admin = createAdminClient();
-  // Engellediklerim aramada görünmez
-  const { data: blocks } = await admin.from("user_blocks").select("blocked_user_id").eq("blocker_id", userId).not("blocked_user_id", "is", null);
+  // Engellediklerim aramada görünmez; arkadaşlık durumları satırdaki düğme için
+  const [{ data: blocks }, { data: fr }] = await Promise.all([
+    admin.from("user_blocks").select("blocked_user_id").eq("blocker_id", userId).not("blocked_user_id", "is", null),
+    admin.from("friendships").select("user_a, user_b, status, requested_by").or(`user_a.eq.${userId},user_b.eq.${userId}`),
+  ]);
   const blocked = new Set((blocks ?? []).map((b) => b.blocked_user_id as string));
+  const friends = new Map<string, FriendState>(
+    (fr ?? []).map((f) => [
+      (f.user_a === userId ? f.user_b : f.user_a) as string,
+      f.status === "accepted" ? "friends" : f.requested_by === userId ? "sent" : "received",
+    ]),
+  );
+  const back = `/kesfet?${new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => e[1] !== undefined && e[0] !== "error")).toString()}`;
   const allCandidates = await loadCandidates(admin, {
     city: city || undefined,
     district,
@@ -400,6 +403,8 @@ async function PlayersTab({
         userId={userId}
         skill={isSkillKey(sort) ? sort : filter.skill}
         rising={rising}
+        friends={friends}
+        back={back}
         moreHref={items.length < found.length ? `/kesfet?${more.toString()}` : null}
       />
       <p className="mt-2 text-center text-xs text-muted">

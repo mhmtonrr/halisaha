@@ -7,6 +7,27 @@ import { Input } from "@/components/ui";
  * Katılma isteği düğmesi (0044): bekleyen istek varsa "Geri al", yoksa isteğe bağlı mesajla "İstek gönder".
  * Keşfet "Gruplar" sekmesi ve üye olmayanın takım sayfası kullanır. `back`: eylemden sonra dönülecek uygulama içi yol.
  */
+/** Kartın sağına sığan küçük sürüm (Keşfet Gruplar): notsuz tek dokunuşla istek, bekliyorsa "Bekliyor" ile geri alınır */
+export function JoinRequestCompact({ groupId, back, pending }: { groupId: string; back: string; pending: boolean }) {
+  return (
+    <form action={pending ? cancelJoinRequest : requestJoin} className="shrink-0">
+      <input type="hidden" name="groupId" value={groupId} />
+      <input type="hidden" name="back" value={back} />
+      {pending ? (
+        <SubmitButton variant="ghost" title="İsteği geri al" className="min-h-8 gap-1 border border-amber-400/40 bg-amber-400/10 px-2.5 text-xs text-amber-200" pendingLabel="…">
+          <Icon name="hourglass_top" className="text-[16px]" />
+          Bekliyor
+        </SubmitButton>
+      ) : (
+        <SubmitButton title="İsteğin beklerken istatistiklerin ve maç geçmişin yöneticilere görünür" className="min-h-8 gap-1 px-2.5 text-xs" pendingLabel="…">
+          <Icon name="person_add" className="text-[16px]" />
+          Katıl
+        </SubmitButton>
+      )}
+    </form>
+  );
+}
+
 export function JoinRequest({ groupId, back, pending, isTeam }: { groupId: string; back: string; pending: boolean; isTeam: boolean }) {
   if (pending) {
     return (

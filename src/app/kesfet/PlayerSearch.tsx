@@ -1,6 +1,6 @@
 import { Icon } from "@/components/Icon";
 import Link from "next/link";
-import { openDm } from "@/lib/actions";
+import { friendAction, openDm } from "@/lib/actions";
 import { DiscoverForm } from "./DiscoverForm";
 import { FilterSort, SortSelect } from "./DiscoverControls";
 import { Button, Card, Label, cx } from "@/components/ui";
@@ -8,7 +8,7 @@ import { OvrBadge, PositionChip } from "@/components/PlayerCard";
 import { FOOT_NAME, POSITIONS, POSITION_NAME } from "@/lib/data";
 import { formatRegion } from "@/lib/regions";
 import { reliability } from "@/lib/reliability";
-import { ALL_SKILLS } from "@/lib/skills";
+import { ALL_SKILLS, skillSet } from "@/lib/skills";
 import { SORT_OPTIONS, activeFilterCount, type PlayerCandidate, type PlayerFilter, type PlayerSort } from "@/lib/player-search";
 
 const select =
@@ -139,55 +139,74 @@ export function PlayerFilters({
   );
 }
 
-/** Arama sonucu satırı */
-export function PlayerRow({ c, me, skill, delta }: { c: PlayerCandidate; me: boolean; skill?: string; delta?: number }) {
+/** Arkadaşlık durumu (ben açısından): istek attım / bana geldi / arkadaşız */
+export type FriendState = "sent" | "received" | "friends";
+
+const iconBtn = "flex h-9 w-9 items-center justify-center rounded-lg bg-pitch-800 hover:text-accent";
+
+/** Arama sonucu satırı: solda puan, ortada ad + 6 yetenek yan yana, sağda arkadaş ekle ve mesaj */
+export function PlayerRow({ c, me, skill, delta, friend, back }: { c: PlayerCandidate; me: boolean; skill?: string; delta?: number; friend?: FriendState; back: string }) {
   const rel = reliability(c.matches, c.noShows);
-  const topSkills = Object.entries(c.skills)
-    .filter((e): e is [string, number] => typeof e[1] === "number")
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
-  const shown = skill && typeof c.skills[skill] === "number" ? [[skill, c.skills[skill] as number] as [string, number]] : topSkills;
+  const meta = [
+    formatRegion(c.city, c.district) || "Bölge yok",
+    c.matches > 0 ? `${c.matches} maç` : "yeni oyuncu",
+    rel.pct !== null && rel.tone !== "new" ? `%${rel.pct} güvenilir` : null,
+    c.teams.length ? `${c.teams[0].name}${c.teams.length > 1 ? ` +${c.teams.length - 1}` : ""}` : "Takımsız",
+  ].filter(Boolean).join(" · ");
   return (
-    <div className="flex items-center transition hover:bg-pitch-800">
-    <Link href={me ? "/profil" : `/oyuncu/${c.userId}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
-      <OvrBadge overall={c.overall} className={c.matches === 0 ? "opacity-50" : ""} />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-1.5">
-          <span className="min-w-0 break-words font-medium">{c.name}</span>
-          {me && <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent">Sen</span>}
-          <PositionChip position={c.position} />
-          {c.secondary.map((p) => <PositionChip key={p} position={p} className="opacity-60" />)}
+    <div className="flex items-center gap-2 pr-3 transition hover:bg-pitch-800">
+      <Link href={me ? "/profil" : `/oyuncu/${c.userId}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
+        <OvrBadge overall={c.overall} className={c.matches === 0 ? "opacity-50" : ""} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-1.5">
+            <span className="min-w-0 break-words font-medium">{c.name}</span>
+            {me && <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent">Sen</span>}
+            <PositionChip position={c.position} />
+            {c.secondary.map((p) => <PositionChip key={p} position={p} className="opacity-60" />)}
+            {delta !== undefined && <span className="rounded bg-accent/15 px-1.5 text-[11px] font-semibold text-accent">+{delta}</span>}
+          </div>
+          <div className="truncate text-xs text-muted">{meta}</div>
+          <div className="mt-1 grid grid-cols-6 gap-1 text-center">
+            {skillSet(c.position === "GK").map((s) => {
+              const v = c.skills[s.key];
+              return (
+                <div key={s.key} className={cx("rounded bg-pitch-800 py-0.5 leading-tight", skill === s.key && "bg-accent/15 text-accent")}>
+                  <div className="text-[9px] text-muted">{s.key}</div>
+                  <div className="text-xs font-bold tabular-nums">{typeof v === "number" ? v : "—"}</div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="truncate text-xs text-muted">{formatRegion(c.city, c.district) || "Bölge yok"}</div>
-        <div className="text-xs text-muted">
-          {c.matches > 0 ? `${c.matches} maç` : "yeni oyuncu"}
-          {rel.pct !== null && rel.tone !== "new" && <span className={cx(rel.tone === "bad" && "text-red-300")}>{` · %${rel.pct} güvenilir`}</span>}
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          {c.teams.length > 0 ? (
-            <span className="flex min-w-0 items-center gap-1 text-muted">
-              <span className="inline-block h-3 w-3 shrink-0 rounded" style={{ background: c.teams[0].color ?? "#1a5a36" }} />
-              <span className="truncate">{c.teams[0].name}{c.teams.length > 1 ? ` +${c.teams.length - 1}` : ""}</span>
-            </span>
+      </Link>
+      {!me && (
+        <div className="flex shrink-0 flex-col gap-1.5">
+          {friend ? (
+            <Link
+              href={`/oyuncu/${c.userId}`}
+              aria-label={friend === "friends" ? "Arkadaşsınız" : friend === "sent" ? "Arkadaşlık isteği gönderildi" : "Arkadaşlık isteğini yanıtla"}
+              className={cx(iconBtn, friend === "received" ? "text-accent" : "text-muted")}
+            >
+              <Icon name={friend === "friends" ? "how_to_reg" : friend === "sent" ? "hourglass_top" : "person_add"} className="text-[18px]" />
+            </Link>
           ) : (
-            <span className="text-emerald-300/90">Takımsız</span>
+            <form action={friendAction}>
+              <input type="hidden" name="op" value="add" />
+              <input type="hidden" name="userId" value={c.userId} />
+              <input type="hidden" name="back" value={back} />
+              <button aria-label={`${c.name} arkadaş ekle`} className={iconBtn}>
+                <Icon name="person_add" className="text-[18px]" />
+              </button>
+            </form>
           )}
-          {delta !== undefined && <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-semibold text-accent">+{delta}</span>}
-          {shown.map(([k, v]) => (
-            <span key={k} className="shrink-0 rounded bg-pitch-700 px-1.5 py-0.5 font-semibold">{k} {v}</span>
-          ))}
+          <form action={openDm}>
+            <input type="hidden" name="userId" value={c.userId} />
+            <button aria-label={`${c.name} ile mesajlaş`} className={iconBtn}>
+              <Icon name="chat" className="text-[18px]" />
+            </button>
+          </form>
         </div>
-      </div>
-      <span className="text-muted">›</span>
-    </Link>
-    {!me && (
-      <form action={openDm} className="shrink-0 pl-1 pr-3">
-        <input type="hidden" name="userId" value={c.userId} />
-        <button aria-label={`${c.name} ile mesajlaş`} className="rounded-lg bg-pitch-800 px-2.5 py-1.5 text-sm hover:text-accent">
-          <Icon name="chat" className="text-[18px]" />
-        </button>
-      </form>
-    )}
+      )}
     </div>
   );
 }
@@ -198,6 +217,8 @@ export function PlayerResults({
   userId,
   skill,
   rising,
+  friends,
+  back,
   moreHref,
 }: {
   items: PlayerCandidate[];
@@ -206,6 +227,10 @@ export function PlayerResults({
   skill?: string;
   /** Yükselenler sıralamasında satıra yazılan rating artışı */
   rising?: Map<string, number>;
+  /** Arkadaşlık durumları (oyuncu id → durum) */
+  friends: Map<string, FriendState>;
+  /** Arkadaş ekledikten sonra dönülecek adres */
+  back: string;
   moreHref: string | null;
 }) {
   if (total === 0) {
@@ -217,7 +242,7 @@ export function PlayerResults({
         <ul className="divide-y divide-line">
           {items.map((c) => (
             <li key={c.userId}>
-              <PlayerRow c={c} me={c.userId === userId} skill={skill} delta={rising?.get(c.userId)} />
+              <PlayerRow c={c} me={c.userId === userId} skill={skill} delta={rising?.get(c.userId)} friend={friends.get(c.userId)} back={back} />
             </li>
           ))}
         </ul>

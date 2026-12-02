@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Card, Input, LinkButton } from "@/components/ui";
 import { openMatchByCode, type JoinMatchState } from "@/lib/match-manage-actions";
 
-/** Maça katıl: maç davet kodu (veya bağlantısı) girişi ve Keşfet'teki adam arayan maçlar (ana sayfa boşken kart olarak, doluyken açılır pencerede) */
+/** Maça katıl: maç davet kodu (veya bağlantısı) girişi ve Keşfet'teki ilanlar (ana sayfa boşken kart olarak, doluyken açılır pencerede) */
 export function JoinMatchCard() {
   const [state, action] = useActionState<JoinMatchState, FormData>(openMatchByCode, {});
   return (
@@ -29,7 +29,7 @@ export function JoinMatchCard() {
         <span className="h-px flex-1 bg-line" />
       </div>
       <LinkButton href="/kesfet?sekme=mac" variant="secondary" className="w-full">
-        Adam arayan maçlara bak
+        İlanlara bak
       </LinkButton>
     </Card>
   );

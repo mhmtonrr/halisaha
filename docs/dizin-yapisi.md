@@ -26,7 +26,7 @@ src/app/g/[groupId]/m/[matchId]/RosterBoard.tsx  Kadro panosu: toplanırken Kadr
 src/app/g/[groupId]/m/[matchId]/AddPlayer.tsx  Oyuncu ekle: arkadaşlardan / uygulamada arayarak davet, misafir (GuestForm)
 src/app/g/[groupId]/m/[matchId]/InviteBox.tsx  Davet bağlantısı kutusu; RivalSection.tsx açık maçta rakip durumu; RivalChooser.tsx maç ekranında rakip seçimi (components/RivalPicker.tsx: Maç ayarla ile ortak)
 src/app/g/[groupId]/m/[matchId]/GatheringPanel.tsx  Toplanan/kesin maç şeridi: sayaç, benim durumum, Geliyorum/Gelemem
-src/lib/listings-data.ts Maç özeti (match_overview) ve Keşfet "Adam arayan" ilanları (open_listings, engellenen süzülür)
+src/lib/listings-data.ts Maç özeti (match_overview) ve Keşfet "İlanlar" ilanları (open_listings, engellenen süzülür)
 src/lib/match-rules.ts   Maç kuralları (saf, testli): varsayılan kadro, saat belli değil metni, direkt kesin mi
 src/lib/join-actions.ts  Katılma isteği: gönder, geri al, karar (kabul/ret) + bildirimler
 src/lib/proposal-actions.ts  Üye maç önerisi eylemleri (öner, onayla → toplanan maç, geri çek) + bildirimler
@@ -63,7 +63,7 @@ src/lib/team-stats.ts    Takım karnesi, form, seri, rakip geçmişi, takım rek
 src/components/group/RecordsPanel.tsx  Grup rekorları sekmesi; AttendanceList.tsx katılım sekmesi; PairsPanel.tsx ikililer sekmesi
 src/components/group/GroupStats.tsx  Grup istatistik ekranı (dönem + sekmeler); StandingsTable.tsx sıralanabilir tablo; stats-href.ts sekmeler ve adres
 src/components/group/StatsNav.tsx  Grup ve takım istatistiklerinin sekme + dönem seçici; RecordCards.tsx ortak rekor kartları
-src/lib/discover-sort.ts  Keşfet grup ve "Adam arayan" sıralamaları (saf, testli)
+src/lib/discover-sort.ts  Keşfet grup ve "İlanlar" sıralamaları (saf, testli)
 src/lib/team-sort.ts      Keşfet takım sıralama seçenekleri (saf, testli)
 src/app/kesfet/           DiscoverForm (ortak arama formu), DiscoverControls (sıralama/filtre düğmesi), PlayerSearch (oyuncu filtreleri/sonuçları)
 src/lib/player-search.ts  Oyuncu arama süzgeçleri/sıralama/URL ayrıştırma (saf, testli); veri: src/lib/players-data.ts (service role, sadece `discoverable` kişiler)
@@ -131,6 +131,6 @@ scripts/sim/              Puanlama simülasyonu (canlıda kullanılmaz; tasarım
 ```
 
 Sayfalar: `/tanitim` (girişsiz `/` buraya yönlenir: örnek kart, özellikler, "Google ile başla"; components/GoogleButton.tsx) · `/login` (e-posta+şifre, Google, şifremi unuttum) · `/hosgeldin` (ilk giriş sihirbazı: ad/kart adı/doğum tarihi → il/ilçe → mevki ve fizik → kart fotoğrafı; sonda tek seferde kaydeder)
-· `/` ana sayfa · `/kesfet` takım sıralaması (`?sekme=oyuncu` oyuncu arama, `?sekme=mac` adam arayan maçlar) · `/profil` · `/takim-kur` · `/grup-kur` · `/sifre-yenile`
+· `/` ana sayfa · `/kesfet` takım sıralaması (`?sekme=oyuncu` oyuncu arama, `?sekme=mac` ilanlar (oyuncu arayan maçlar)) · `/profil` · `/takim-kur` · `/grup-kur` · `/sifre-yenile`
 · `/profil/ayarlar/{kisisel,futbolcu,iletisim,guvenlik,engellenenler}` · `/sohbet` (genel sohbet: takım/grup/kişi; `/sohbet/[threadId]` birebir) · `/sosyal` (arkadaşlar ve istekler, takımlarım, gruplarım) · `/bildirimler` (bildirim kutusu, son 50) · `/admin` (yalnızca uygulama adminleri: pano, `/admin/kayit` denetim kaydı; bkz. docs/admin-paneli.md) · `/privacy` (gizlilik) · `/yardim` · `/geri-bildirim` · `/yetenek` (yetenek değerlendirmesi) · `/oyuncu/[userId]` (başkasının profili) · `/katil` (davet koduyla takıma/gruba katıl; `?tur=takim|grup`) · `/join/[code]` · `/mac-ayarla` (Maç ayarla sihirbazı: `MatchSetupForm` + `components/RivalPicker`; `?grup=&rakip=&adim=`) · `/davet/m/[code]` (maç davet bağlantısı: özet, kadro, Başvur) · `/g/[id]` grup/takım · `/g/[id]/{players,kadro,maclar,sohbet,cagri/[pollId],m/[matchId],p/[playerId]}` (`matches/new` ve `cagri/yeni` → `/mac-ayarla`)
 · takımlara özel: `/g/[id]/teklif` (bu takıma maç teklif et: takım seçip `/mac-ayarla?grup=&rakip=`'e yönlenir) · `/g/[id]/teklifler` (gelen/giden/kabul edilen) · `/g/[id]/istatistik` (herkese açık; grupta aynı adres sadece üyelere, `?sekme=siralama|rekorlar|katilim|ikililer&donem=yil|son10&sirala=`)

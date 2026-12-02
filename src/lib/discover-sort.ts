@@ -1,4 +1,4 @@
-// Keşfet "Gruplar" ve "Adam arayan" sıralamaları (saf, testli)
+// Keşfet "Gruplar" ve "İlanlar" sıralamaları (saf, testli)
 
 export const GROUP_SORTS = [
   { value: "onerilen", label: "Katılabileceklerim önce" },

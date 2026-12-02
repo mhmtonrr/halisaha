@@ -1,7 +1,7 @@
-// Oyuncu ekle (davet) + canlı maç kartı + Keşfet "Adam arayan" + ana sayfa yapılacaklar (yeniden tasarım 5a):
+// Oyuncu ekle (davet) + canlı maç kartı + Keşfet "İlanlar" + ana sayfa yapılacaklar (yeniden tasarım 5a):
 // kaptan maç ekranındaki "Oyuncu ekle"den arkadaşa ve aramayla bulunan yabancıya davet gönderir (kişiye özel davet, 0043);
 // gizli profil aramada yok; davetli sohbette canlı sayacı ve "Davetlisin"i görür, maça bakıp "Geliyorum" der (üye değil → ödünç);
-// Keşfet ilanı il süzgeciyle "Adam arayan"da, yabancı oradan başvurur; takım üyesi ana sayfadan hızlı "Geliyorum" der.
+// Keşfet ilanı il süzgeciyle "İlanlar"da, yabancı oradan başvurur; takım üyesi ana sayfadan hızlı "Geliyorum" der.
 // Canlı Supabase'e karşı çalışır; test verisini sonunda siler.
 import { createRequire } from "module";
 import fs from "fs";
@@ -88,11 +88,11 @@ try {
   await PU.waitForLoadState("networkidle"); await sleep(1500);
   check("hızlı yanıtla kadroya girdi, ana sayfada kaldı", (await admin.from("match_entries").select("status").eq("match_id", M).eq("user_id", U.id).single()).data?.status === "in" && PU.url() === BASE + "/");
 
-  // --- Keşfet ilanı → "Adam arayan" (il süzgeci) → yabancı başvurur
+  // --- Keşfet ilanı → "İlanlar" (il süzgeci) → yabancı başvurur
   must(await kc.rpc("create_listing", { p_match: M, p_target: null, p_positions: ["GK"], p_note: null }));
   const PX = await login(X);
   await PX.goto(`${BASE}/kesfet?sekme=mac&il=Edirne`, { waitUntil: "networkidle" });
-  check("Keşfet 'Adam arayan'da maç, sayaç 3/5 ve mevki", (await PX.locator(`text=Kart Takimi ${stamp % 1000}`).count()) >= 1 && (await PX.locator("text=3/5").count()) >= 1 && (await PX.locator("text=Aranan: Kaleci").count()) >= 1);
+  check("Keşfet İlanlarda maç, sayaç 3/5 ve mevki", (await PX.locator(`text=Kart Takimi ${stamp % 1000}`).count()) >= 1 && (await PX.locator("text=3/5").count()) >= 1 && (await PX.locator("text=Aranan: Kaleci").count()) >= 1);
   await PX.goto(`${BASE}/kesfet?sekme=mac&il=Bolu`, { waitUntil: "networkidle" });
   check("başka il süzgecinde yok", (await PX.locator(`text=Kart Takimi ${stamp % 1000}`).count()) === 0);
   await PX.goto(`${BASE}/kesfet?sekme=mac&il=Edirne`, { waitUntil: "networkidle" });
