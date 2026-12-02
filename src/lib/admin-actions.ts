@@ -15,7 +15,7 @@ import { cancelSnapshot, notifyMatchCancelled, notifyVotingOpened } from "@/lib/
 import { announceRole } from "@/lib/membership-notify";
 import { later, notify } from "@/lib/notify";
 import { text } from "@/lib/notify-rules";
-import { REPORT_TARGET_LABEL, type ReportTarget } from "@/lib/reports";
+import { REMOVED_TEXT, REPORT_TARGET_LABEL, type ReportTarget } from "@/lib/reports";
 import { one } from "@/lib/data";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -541,6 +541,54 @@ export async function adminUpdateReport(fd: FormData) {
   }
   revalidatePath("/admin", "layout");
   done(back, closing ? `Şikayet ${REPORT_STATUS_LABEL[status]}; şikayet edene bildirildi` : "Not kaydedildi");
+}
+
+/**
+ * Şikayet edilen mesajı kaldırır: sohbette "Bu mesaj yönetim tarafından kaldırıldı" görünür, metnin kopyası şikayette kalır.
+ * Şikayeti kendiliğinden çözmez (ayrıca Çöz denir). Özel mesajda son mesajsa konuşma önizlemesi de değişir.
+ */
+export async function adminRemoveMessage(fd: FormData) {
+  const { db, user } = await requireAdmin();
+  const id = str(fd, "reportId");
+  const rawBack = str(fd, "back");
+  const back = rawBack.startsWith("/admin/sikayetler") ? rawBack : "/admin/sikayetler";
+  const reason = reasonOf(fd, back);
+  const { data: report } = await db
+    .from("reports")
+    .select("target_type, target_label, message_body, group_message_id, dm_message_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (!report) fail(back, "Şikayet bulunamadı");
+  const isGroup = report.target_type === "group_message";
+  const messageId = (isGroup ? report.group_message_id : report.dm_message_id) as number | null;
+  if (!isGroup && report.target_type !== "dm_message") fail(back, "Bu şikayet bir mesaj hakkında değil");
+  if (!messageId) fail(back, "Mesaj artık yok");
+  const table = isGroup ? "group_messages" : "dm_messages";
+  const { data: msg } = await db
+    .from(table)
+    .select(isGroup ? "id, deleted_at" : "id, deleted_at, thread_id")
+    .eq("id", messageId)
+    .maybeSingle<{ id: number; deleted_at: string | null; thread_id?: string }>();
+  if (!msg) fail(back, "Mesaj artık yok");
+  if (msg.deleted_at) fail(back, "Mesaj zaten silinmiş");
+  const { error } = await db
+    .from(table)
+    .update({ deleted_at: new Date().toISOString(), body: "—", removed_by_admin: true })
+    .eq("id", messageId)
+    .is("deleted_at", null);
+  if (error) fail(back, "Mesaj kaldırılamadı");
+  if (!isGroup && msg.thread_id) {
+    const { count } = await db
+      .from("dm_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("thread_id", msg.thread_id)
+      .gt("id", messageId);
+    if (!count) await db.from("dm_threads").update({ last_body: REMOVED_TEXT }).eq("id", msg.thread_id);
+  }
+  const preview = String(report.message_body ?? "").replace(/\s+/g, " ").slice(0, 40);
+  await logAdmin(user.id, "message.remove", { type: "message", id: String(messageId), label: `${report.target_label}: ${preview}` }, { reason });
+  revalidatePath("/admin", "layout");
+  done(back, "Mesaj kaldırıldı; şikayeti ayrıca çözmeyi unutma");
 }
 
 // ---------------------------------------------------------------------------

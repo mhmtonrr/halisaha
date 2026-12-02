@@ -29,6 +29,8 @@ export interface DmMessage {
   /** Maç daveti iptal edildi (0056) */
   revoked_at?: string | null;
   deleted_at: string | null;
+  /** Yönetim kaldırdı (şikayet sonucu, 0084) */
+  removed_by_admin?: boolean;
   created_at: string;
   pending?: boolean;
   failed?: boolean;
@@ -43,7 +45,7 @@ export interface InviteInfo {
   inviter_id: string;
 }
 
-const COLS = "id, author_id, kind, body, invite_id, card, match_id, revoked_at, deleted_at, created_at";
+const COLS = "id, author_id, kind, body, invite_id, card, match_id, revoked_at, deleted_at, removed_by_admin, created_at";
 const INVITE_STATUS: Record<InviteInfo["status"], string> = {
   pending: "Yanıt bekliyor",
   accepted: "Kabul edildi",

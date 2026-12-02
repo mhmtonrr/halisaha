@@ -29,3 +29,6 @@ export const REPORT_TARGET_LABEL: Record<ReportTarget, string> = {
 };
 
 export const REPORT_DETAILS_MAX = 500;
+
+/** Admin şikayet sonucu mesajı kaldırınca sohbette ve önizlemede görünen metin */
+export const REMOVED_TEXT = "Bu mesaj yönetim tarafından kaldırıldı";

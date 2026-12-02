@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
-import { adminUpdateReport } from "@/lib/admin-actions";
+import { adminRemoveMessage, adminUpdateReport } from "@/lib/admin-actions";
 import { one } from "@/lib/data";
 import { REPORT_REASON_LABEL, REPORT_TARGET_LABEL, type ReportReason, type ReportTarget } from "@/lib/reports";
 import { Badge, Card, ErrorNote, SectionTitle } from "@/components/ui";
@@ -28,7 +28,11 @@ interface Row {
   reporter: Name;
   resolver: Name;
   group: { name: string } | { name: string }[] | null;
+  gmsg: MessageState | MessageState[] | null;
+  dmsg: MessageState | MessageState[] | null;
 }
+
+type MessageState = { deleted_at: string | null; removed_by_admin: boolean };
 
 const STATUS = [
   ["acik", "Açık"],
@@ -77,7 +81,7 @@ export default async function AdminReportsPage({
   let query = db
     .from("reports")
     .select(
-      "id, reporter_id, target_type, target_key, target_user_id, target_group_id, target_label, message_body, reason, details, status, admin_note, resolved_at, created_at, reporter:profiles!reports_reporter_id_fkey(display_name), resolver:profiles!reports_resolved_by_fkey(display_name), group:groups(name)",
+      "id, reporter_id, target_type, target_key, target_user_id, target_group_id, target_label, message_body, reason, details, status, admin_note, resolved_at, created_at, reporter:profiles!reports_reporter_id_fkey(display_name), resolver:profiles!reports_resolved_by_fkey(display_name), group:groups(name), gmsg:group_messages(deleted_at, removed_by_admin), dmsg:dm_messages(deleted_at, removed_by_admin)",
     )
     .order("created_at", { ascending: false })
     .limit(50);
@@ -150,6 +154,8 @@ export default async function AdminReportsPage({
             const resolver = one(r.resolver)?.display_name;
             const groupName = one(r.group)?.name;
             const isMessage = r.target_type === "group_message" || r.target_type === "dm_message";
+            const msg = one(r.target_type === "group_message" ? r.gmsg : r.dmsg);
+            const msgState = !msg ? "Mesaj artık yok" : msg.removed_by_admin ? "Mesaj yönetim tarafından kaldırıldı" : msg.deleted_at ? "Mesajı yazarı sildi" : null;
             const sameOpen = openCount.get(`${r.target_type}:${r.target_key}`) ?? 0;
             const sameHref = `/admin/sikayetler?hedef=${r.target_type}:${r.target_key}`;
             return (
@@ -182,6 +188,12 @@ export default async function AdminReportsPage({
                   <blockquote className="whitespace-pre-wrap break-words rounded-xl border-l-2 border-line bg-surface-high px-3 py-2 text-sm">
                     {r.message_body}
                   </blockquote>
+                )}
+                {isMessage && msgState && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted">
+                    <Icon name="block" className="text-[16px]" />
+                    {msgState}
+                  </p>
                 )}
 
                 <p className="text-sm">
@@ -226,6 +238,24 @@ export default async function AdminReportsPage({
                     <QuickStatus id={r.id} back={back} status="reddedildi" label="Reddet" />
                     <span className="text-xs text-muted">Şikayet edene bildirim gider</span>
                   </div>
+                )}
+
+                {isMessage && !msgState && (
+                  <details>
+                    <summary className="cursor-pointer text-xs font-semibold text-red-300">Mesajı kaldır</summary>
+                    <form action={adminRemoveMessage} className="mt-2 space-y-2">
+                      <input type="hidden" name="reportId" value={r.id} />
+                      <input type="hidden" name="back" value={back} />
+                      <label className="block text-xs text-on-surface-variant">
+                        Gerekçe (denetim kaydında görünür)
+                        <input name="reason" required minLength={3} maxLength={500} autoComplete="off" className={fieldCls} />
+                      </label>
+                      <p className="text-xs text-muted">Sohbette “Bu mesaj yönetim tarafından kaldırıldı” görünür. Şikayet açık kalır; ayrıca çöz.</p>
+                      <SubmitButton variant="danger" className="w-full" pendingLabel="Kaldırılıyor…">
+                        Mesajı kaldır
+                      </SubmitButton>
+                    </form>
+                  </details>
                 )}
 
                 <details>

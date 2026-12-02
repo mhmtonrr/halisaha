@@ -1,4 +1,5 @@
 import { cx } from "@/components/ui";
+import { REMOVED_TEXT } from "@/lib/reports";
 import { dayKey, dayLabel, Linkify, time } from "./format";
 
 export function LoadOlder({ loading, onClick }: { loading: boolean; onClick: () => void }) {
@@ -33,7 +34,7 @@ export function TextBubble({
   avatar,
   author,
 }: {
-  message: { id: number; body: string; created_at: string; deleted_at: string | null; pending?: boolean; failed?: boolean };
+  message: { id: number; body: string; created_at: string; deleted_at: string | null; removed_by_admin?: boolean; pending?: boolean; failed?: boolean };
   mine: boolean;
   continued: boolean;
   selected: boolean;
@@ -61,7 +62,7 @@ export function TextBubble({
             m.failed && "ring-1 ring-red-400",
           )}
         >
-          {m.deleted_at ? "Bu mesaj silindi" : <Linkify text={m.body} />}
+          {m.deleted_at ? (m.removed_by_admin ? REMOVED_TEXT : "Bu mesaj silindi") : <Linkify text={m.body} />}
           <span className={cx("ml-2 inline-block align-bottom text-[10px]", mine && !m.deleted_at ? "text-pitch-900/70" : "text-muted")}>
             {m.failed ? "gönderilemedi" : m.pending ? "…" : time(m.created_at)}
           </span>

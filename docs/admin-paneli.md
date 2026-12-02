@@ -29,7 +29,7 @@ Parçalar (her biri ayrı commit):
    Parça 2 test edilmedi (askı → giriş mesajı → askı kaldırma akışı bir test hesabıyla denenebilir).
 3. Takım/Grup + Maçlar: düzenleme, kaptan değiştirme, üye çıkarma, Keşfet'ten gizleme, silme; maç iptali, skor düzeltme, oylama kapatma/baştan oynatma
    Kalıp (2. parçadaki gibi): işlemler `src/lib/admin-actions.ts`'e (requireAdmin → `db` → logAdmin → `?ok=`/`?error=`), sayfalar
-   `src/app/admin/<bölüm>/`, sonuç `Flash` (`admin/flash.tsx`), sekme `AdminNav.tsx` `TABS`, işlem adı `audit.tsx` `ACTION_LABEL`.
+   `src/app/admin/<bölüm>/`, sonuç `Flash` ve filtre çipi `Chip` (`admin/flash.tsx`), sekme `AdminNav.tsx` `TABS`, işlem adı `audit.tsx` `ACTION_LABEL`.
    Kural mevcut RPC'de `auth.uid()`'ye bağlıysa (ör. `disband_team`, kaptan kontrolleri) 0078'deki gibi `p_uid`/hedef alan
    service-role sürümüne ayır, kullanıcı sürümü onu çağırsın (kurallar tek yerde). Grup logosu silinirse depodan da kaldır (`logoPath`).
    **3a yapıldı** (0080): `/admin/takimlar` (`admin_search_groups`: ad, filtre `?filtre=takim|grup|arsiv|gizli`, en fazla 50) +
@@ -83,7 +83,7 @@ Parçalar (her biri ayrı commit):
    kapanmış şikayet yeniden açılmaz (not düzenlenebilir; ikinci bildirim ve `reports_one_open` çakışması olmasın diye). Açıktan kapanınca yalnızca şikayet edene
    `report` bildirimi (`text.reportReviewed`, tercihsiz: `PREF_OF` null; bildirim kutusunda "Şikayetlerin" kartı, `notification-groups` `kind: "report"`).
    Pano kutucuğu "Açık şikayet", kullanıcı detayında "Hakkındaki şikayetler" (son 5 + Tümü). Test edilmedi.
-   **5b-2 — sıradaki**: mesajı kaldırma (şikayet kartında "Mesajı kaldır", gerekçe zorunlu, işlem `message.remove`; `deleted_at` + `removed_by_admin`, body '—';
-   dm ise ve son mesajsa `dm_threads.last_body` = "Bu mesaj yönetim tarafından kaldırıldı"; kaldırmak şikayeti kendiliğinden çözmez). Sohbette `Messages.tsx`
-   "Bu mesaj yönetim tarafından kaldırıldı"; ChatRoom/DmRoom ve iki `page.tsx` select'ine `removed_by_admin` (Realtime UPDATE tüm satırı taşır); `/sohbet` grup önizlemesi.
-   Kartta mesajın şimdiki durumu (silindi/kaldırıldı) da görünsün. Migration gerekmez (service role); sıradaki migration yine 0085.
+   **5b-2 yapıldı** (migration yok): şikayet kartında "Mesajı kaldır" (`adminRemoveMessage`, gerekçe zorunlu, işlem `message.remove`): `deleted_at` +
+   `removed_by_admin`, body '—'; özel mesajda son mesajsa `dm_threads.last_body` = `REMOVED_TEXT` (`src/lib/reports.ts`). Kaldırmak şikayeti çözmez.
+   Kartta mesajın şimdiki durumu (yazarı sildi / yönetim kaldırdı / artık yok). Sohbette `TextBubble` ve `/sohbet` grup önizlemesi `REMOVED_TEXT` gösterir
+   (ChatRoom/DmRoom ve iki sayfa sorgusunda `removed_by_admin`; Realtime UPDATE tüm satırı taşır). Test edilmedi. **Parça 5 bitti; admin paneli tamam.** Sıradaki migration 0085.

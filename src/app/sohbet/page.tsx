@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/supabase/server";
 import { getMemberships } from "@/lib/teams-data";
 import { inList } from "@/lib/live";
+import { REMOVED_TEXT } from "@/lib/reports";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { Header } from "@/components/ui";
 import { InboxList, type InboxRow } from "./InboxList";
@@ -44,7 +45,7 @@ export default async function InboxPage() {
     ...memberships.map(async (m) => {
       const { data } = await supabase
         .from("group_messages")
-        .select("id, body, kind, created_at, deleted_at")
+        .select("id, body, kind, created_at, deleted_at, removed_by_admin")
         .eq("group_id", m.group.id)
         .order("id", { ascending: false })
         .limit(1)
@@ -74,7 +75,7 @@ export default async function InboxPage() {
       key: `g:${m.group.id}`,
       href: `/g/${m.group.id}/sohbet`,
       title: m.group.name,
-      preview: last ? (last.deleted_at ? "Bu mesaj silindi" : last.body) : "Henüz mesaj yok",
+      preview: last ? (last.deleted_at ? (last.removed_by_admin ? REMOVED_TEXT : "Bu mesaj silindi") : last.body) : "Henüz mesaj yok",
       at: last?.created_at ?? "1970-01-01T00:00:00Z",
       time: last ? when(last.created_at) : "",
       unread: gUnread.get(m.group.id) ?? 0,

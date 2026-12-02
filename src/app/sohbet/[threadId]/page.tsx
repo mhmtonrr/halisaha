@@ -32,7 +32,7 @@ export default async function DmPage({ params }: { params: Promise<{ threadId: s
     supabase.from("profiles").select("id, display_name, photo_url").eq("id", otherId).maybeSingle(),
     supabase
       .from("dm_messages")
-      .select("id, author_id, kind, body, invite_id, card, match_id, revoked_at, deleted_at, created_at")
+      .select("id, author_id, kind, body, invite_id, card, match_id, revoked_at, deleted_at, removed_by_admin, created_at")
       .eq("thread_id", threadId)
       .gt("id", clearedId)
       .order("id", { ascending: false })

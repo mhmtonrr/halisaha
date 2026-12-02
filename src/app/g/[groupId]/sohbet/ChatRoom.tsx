@@ -22,6 +22,8 @@ export interface ChatMessage {
   body: string;
   match_id: string | null;
   deleted_at: string | null;
+  /** Yönetim kaldırdı (şikayet sonucu, 0084) */
+  removed_by_admin?: boolean;
   created_at: string;
   /** Gönderiliyor (iyimser) */
   pending?: boolean;
@@ -110,7 +112,7 @@ export function ChatRoom({
   const catchUp = useCallback(async () => {
     const { data } = await supabase
       .from("group_messages")
-      .select("id, author_id, kind, body, match_id, deleted_at, created_at")
+      .select("id, author_id, kind, body, match_id, deleted_at, removed_by_admin, created_at")
       .eq("group_id", groupId)
       .gt("id", lastId.current)
       .order("id")
@@ -175,7 +177,7 @@ export function ChatRoom({
     const before = document.body.scrollHeight;
     const { data } = await supabase
       .from("group_messages")
-      .select("id, author_id, kind, body, match_id, deleted_at, created_at")
+      .select("id, author_id, kind, body, match_id, deleted_at, removed_by_admin, created_at")
       .eq("group_id", groupId)
       .lt("id", oldest.id)
       .gt("id", clearedId)
@@ -210,7 +212,7 @@ export function ChatRoom({
     const { data, error } = await supabase
       .from("group_messages")
       .insert({ group_id: groupId, author_id: meId, body })
-      .select("id, author_id, kind, body, match_id, deleted_at, created_at")
+      .select("id, author_id, kind, body, match_id, deleted_at, removed_by_admin, created_at")
       .single();
     if (error || !data) {
       setMessages((prev) => prev.map((m) => (m.id === temp.id ? { ...m, pending: false, failed: true } : m)));

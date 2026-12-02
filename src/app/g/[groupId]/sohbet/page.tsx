@@ -23,7 +23,7 @@ export default async function ChatPage({ params }: { params: Promise<{ groupId: 
   const clearedId = Number(read?.cleared_id ?? 0);
   const { data: messages } = await supabase
     .from("group_messages")
-    .select("id, author_id, kind, body, match_id, deleted_at, created_at")
+    .select("id, author_id, kind, body, match_id, deleted_at, removed_by_admin, created_at")
     .eq("group_id", groupId)
     .gt("id", clearedId)
     .order("id", { ascending: false })
